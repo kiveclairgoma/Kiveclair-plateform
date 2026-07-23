@@ -26,7 +26,7 @@ const mailtoUrl = (email: string, role: string) => {
 
   <section><div class="section-head"><div><small>ANNUAIRE</small><h2>{members.length} membres</h2></div></div>
     <div class="team-grid">{members.length === 0 ? <div class="empty">Aucun membre.</div> : members.map((member) => (
-      <article class="member-card"><span class="member-avatar">{member.nom.split(" ").map((part) => part[0]).slice(0,2).join("")}</span><div><h3>{member.nom}</h3><p>{member.presentation.label}</p><small>{member.statut}{member.scopes.length ? ` · ${member.scopes.join(" · ")}` : ""}</small></div></article>
+      <article class="member-card"><span class="member-avatar">{member.nom.split(" ").map((part) => part[0]).slice(0,2).join("")}</span><div><h3>{member.nom}</h3><p>{member.presentation.label}</p><small>{member.statut}{member.scopes?.length ? ` · ${member.scopes.join(" · ")}` : ""}</small></div></article>
     ))}</div>
   </section>
 
