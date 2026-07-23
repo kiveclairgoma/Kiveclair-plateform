@@ -78,3 +78,12 @@ test("l’Admin démarre en thème clair avec des couleurs de texte WCAG AAA", a
     assert.ok(contrastRatio(color) >= 7, `${color} doit atteindre le niveau WCAG AAA sur blanc`);
   }
 });
+
+test("le compose production applique les migrations avant de démarrer l’Admin", async () => {
+  const compose = await readFile("docker-compose.prod.yml", "utf8");
+  const migrationImage = await readFile("packages/db/Dockerfile", "utf8");
+
+  assert.match(compose, /migrate:[\s\S]*dockerfile: packages\/db\/Dockerfile/);
+  assert.match(compose, /admin:[\s\S]*VAULT_ENCRYPTION_KEY:[\s\S]*migrate:[\s\S]*condition: service_completed_successfully/);
+  assert.match(migrationImage, /CMD \["pnpm", "migrate"\]/);
+});
