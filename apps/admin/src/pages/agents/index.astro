@@ -10,7 +10,6 @@ const { scopes, agents } = await listAgentCards(membre.id, membre.role);
 const conversation = await listConversationMessages(membre.id);
 const access = rolePresentation(membre.role, scopes);
 const activeCount = agents.filter((agent) => agent.status === "active" || agent.status === "running").length;
-const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 
 const statusLabel: Record<string, string> = {
   paused: "En pause",
@@ -58,6 +57,13 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
       <h1 class="font-title text-2xl font-black text-gray-900 mt-1">Centre des Agents IA</h1>
     </div>
     <div class="flex items-center gap-3">
+      <button 
+        id="open-worker-modal" 
+        type="button" 
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
+      >
+        + Nouveau Worker
+      </button>
       <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-200">
         <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
         {activeCount} / {agents.length} agents actifs
@@ -79,9 +85,12 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
 
         return (
           <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs space-y-3">
-            <div class="border-b border-gray-100 pb-2">
-              <h2 class="font-title text-xs font-extrabold uppercase tracking-wider text-gray-900">{pole.label}</h2>
-              <p class="text-[11px] text-gray-400 mt-0.5">{pole.description}</p>
+            <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+              <div>
+                <h2 class="font-title text-xs font-extrabold uppercase tracking-wider text-gray-900">{pole.label}</h2>
+                <p class="text-[11px] text-gray-400 mt-0.5">{pole.description}</p>
+              </div>
+              <button data-open-worker-pole={pole.id} class="text-[10px] font-bold text-emerald-600 hover:underline">+ Ajouter</button>
             </div>
 
             <div class="space-y-2">
@@ -261,12 +270,104 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
 
   </div>
 
+  <!-- Modal "Nouveau Worker" (Style AgenticOS Screenshot 3) -->
+  <dialog id="worker-modal" class="w-full max-w-lg rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl backdrop:bg-gray-900/50 backdrop:backdrop-blur-sm">
+    <div class="space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h2 class="font-title text-lg font-bold text-gray-900">Nouveau worker — Studio IA</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Un worker = un outil. L'agent naît avec son profil complet et son outil apparaît dans le pôle.</p>
+        </div>
+        <button type="button" data-close-worker-modal class="text-gray-400 hover:text-gray-600 text-xl font-bold">×</button>
+      </div>
+
+      <form id="worker-form" class="space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">NOM DE L'AGENT</label>
+          <input name="name" maxlength="80" required placeholder="Marcel, Nina, Léo..." class="w-full rounded-xl border border-emerald-500/60 p-3 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">SON RÔLE (OPTIONNEL)</label>
+          <input name="role" maxlength="120" placeholder="Comptable, Rédacteur, Analyste..." class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">PÔLE D'ATTRIBUTION</label>
+          <select name="pole" class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none">
+            <option value="media">Pôle Média & Contenu</option>
+            <option value="events">Pôle Événements & Communauté</option>
+            <option value="strategy">Pôle Stratégie & Veille</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">LE NOM DE SON OUTIL</label>
+          <input name="toolName" maxlength="120" placeholder="Factures, Newsletter, Prospection..." class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">MODÈLE (OPTIONNEL)</label>
+          <select name="model" class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none">
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Recommandé par défaut)</option>
+            <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+            <option value="gpt-4o">GPT-4o</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">ICÔNE DE L'ONGLET</label>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800 cursor-pointer">Étincelles</span>
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-600 cursor-pointer">Veille</span>
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-600 cursor-pointer">Recherche</span>
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-600 cursor-pointer">Document</span>
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-600 cursor-pointer">Rédaction</span>
+            <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-600 cursor-pointer">Créatif</span>
+          </div>
+        </div>
+
+        <!-- Footnote Checkmarks -->
+        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200/80 space-y-1 text-[11px] text-gray-600">
+          <p class="flex items-center gap-1.5 font-semibold text-gray-800">
+            <span class="text-emerald-600">✓</span> L'agent est créé (profil complet, sous le manager du pôle)
+          </p>
+          <p class="flex items-center gap-1.5 font-semibold text-gray-800">
+            <span class="text-emerald-600">✓</span> Son onglet apparaît dans « Outils du pôle »
+          </p>
+          <p class="flex items-center gap-1.5 font-semibold text-emerald-700">
+            <span>🚀</span> Tu équipes ensuite l'outil avec Gemini / Claude (guidé, ~2 min)
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" data-close-worker-modal class="rounded-xl border border-gray-300 px-4 py-2 font-bold text-gray-600 hover:bg-gray-50">Annuler</button>
+          <button type="submit" class="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white hover:bg-emerald-700 shadow-sm transition">Créer le worker + son outil</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <script is:inline>
     (function () {
-      // Gestion des Onglets AgenticOS
+      // Modale Worker
+      var workerModal = document.getElementById("worker-modal");
+      var openWorkerBtn = document.getElementById("open-worker-modal");
+      if (openWorkerBtn && workerModal) {
+        openWorkerBtn.addEventListener("click", function () { workerModal.showModal(); });
+      }
+      document.querySelectorAll("[data-open-worker-pole]").forEach(function (btn) {
+        btn.addEventListener("click", function () { if (workerModal) workerModal.showModal(); });
+      });
+      if (workerModal) {
+        workerModal.querySelectorAll("[data-close-worker-modal]").forEach(function (btn) {
+          btn.addEventListener("click", function () { workerModal.close(); });
+        });
+      }
+
+      // Tabs AgenticOS
       var tabBtns = document.querySelectorAll(".tab-btn");
       var tabContents = document.querySelectorAll(".tab-content");
-
       tabBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
           var targetTab = btn.getAttribute("data-tab");
@@ -276,10 +377,7 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
           });
           btn.classList.add("active", "border-amber-500", "text-amber-600");
           btn.classList.remove("border-transparent", "text-gray-500");
-
-          tabContents.forEach(function (c) {
-            c.classList.add("hidden");
-          });
+          tabContents.forEach(function (c) { c.classList.add("hidden"); });
           var target = document.getElementById("tab-" + targetTab);
           if (target) target.classList.remove("hidden");
         });
