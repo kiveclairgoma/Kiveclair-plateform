@@ -46,6 +46,24 @@ services:
       postgres:
         condition: service_healthy
 
+  vault-key-init:
+    image: node:20-alpine
+    restart: "no"
+    command:
+      - node
+      - -e
+      - |
+        const fs = require("node:fs");
+        const crypto = require("node:crypto");
+        const path = "/vault/vault.key";
+        if (!fs.existsSync(path)) fs.writeFileSync(path, crypto.randomBytes(32).toString("base64"), { mode: 0o444 });
+        const value = fs.readFileSync(path, "utf8").trim();
+        const decoded = Buffer.from(value, "base64");
+        if (decoded.length !== 32 || decoded.toString("base64") !== value) throw new Error("Invalid persistent vault key");
+        fs.chmodSync(path, 0o444);
+    volumes:
+      - admin_secrets:/vault
+
   vitrine:
     build:
       context: .
@@ -114,11 +132,16 @@ services:
       N8N_AGENT_CHAT_WEBHOOK_URL: ${N8N_AGENT_CHAT_WEBHOOK_URL:-}
       N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-}
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
+      VAULT_ENCRYPTION_KEY_FILE: /run/vault/vault.key
+    volumes:
+      - admin_secrets:/run/vault:ro
     expose: ["4321"]
     depends_on:
       postgres:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      vault-key-init:
         condition: service_completed_successfully
     healthcheck: *ssr-healthcheck
 
@@ -130,3 +153,4 @@ services:
 
 volumes:
   pgdata:
+  admin_secrets:

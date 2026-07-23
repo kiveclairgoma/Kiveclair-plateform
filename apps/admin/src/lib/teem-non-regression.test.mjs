@@ -85,5 +85,9 @@ test("le compose production applique les migrations avant de démarrer l’Admin
 
   assert.match(compose, /migrate:[\s\S]*dockerfile: packages\/db\/Dockerfile/);
   assert.match(compose, /admin:[\s\S]*VAULT_ENCRYPTION_KEY:[\s\S]*migrate:[\s\S]*condition: service_completed_successfully/);
+  assert.match(compose, /vault-key-init:[\s\S]*admin_secrets:\/vault/);
+  assert.match(compose, /VAULT_ENCRYPTION_KEY_FILE: \/run\/vault\/vault\.key/);
+  assert.match(compose, /admin_secrets:\/run\/vault:ro/);
+  assert.match(compose, /vault-key-init:[\s\S]*condition: service_completed_successfully/);
   assert.match(migrationImage, /CMD \["pnpm", "migrate"\]/);
 });

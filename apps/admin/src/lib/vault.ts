@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 export interface VaultCiphertext {
   ciphertext: string;
@@ -15,7 +16,19 @@ function canonicalBase64(value: string): boolean {
   }
 }
 
-export function parseVaultKey(encoded = process.env.VAULT_ENCRYPTION_KEY ?? ""): Buffer {
+function configuredVaultKey(): string {
+  const environmentKey = process.env.VAULT_ENCRYPTION_KEY?.trim();
+  if (environmentKey) return environmentKey;
+  const keyFile = process.env.VAULT_ENCRYPTION_KEY_FILE?.trim();
+  if (!keyFile) return "";
+  try {
+    return readFileSync(keyFile, "utf8").trim();
+  } catch {
+    throw new Error("Fichier de clé du coffre inaccessible");
+  }
+}
+
+export function parseVaultKey(encoded = configuredVaultKey()): Buffer {
   if (!canonicalBase64(encoded)) throw new Error("VAULT_ENCRYPTION_KEY doit être en base64 canonique");
   const key = Buffer.from(encoded, "base64");
   if (key.length !== 32) throw new Error("VAULT_ENCRYPTION_KEY doit contenir exactement 32 octets");
