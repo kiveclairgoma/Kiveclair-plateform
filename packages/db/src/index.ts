@@ -3,8 +3,9 @@ import postgres from "postgres";
 import * as schemaBase from "./schema";
 import * as schemaAi from "./schema_ai";
 import * as schemaGovernance from "./schema_governance";
+import * as schemaTeem from "./schema_teem";
 
-const schema = { ...schemaBase, ...schemaAi, ...schemaGovernance };
+const schema = { ...schemaBase, ...schemaAi, ...schemaGovernance, ...schemaTeem };
 
 const connectionString =
   process.env.DATABASE_URL ??
@@ -24,6 +25,7 @@ if (process.env.NODE_ENV !== "production") {
 
 export const db = drizzle(client, { schema });
 export { schema };
+export * from "./schema_teem";
 export { clampPageSize, parseCursor, toCursorPage } from "./pagination";
 export type { CursorPage } from "./pagination";
 
