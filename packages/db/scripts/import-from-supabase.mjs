@@ -2,6 +2,9 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 const DEFAULT_CHECKPOINT = resolve("packages/db/.teem-import-checkpoint.json");
 const DEFAULT_RESET_LIST = resolve("packages/db/teem-password-reset-required.json");
@@ -215,6 +218,13 @@ function createSourceClient(url, serviceRoleKey, fetchImpl) {
       const total = range?.split("/")[1] === "*" ? null : Number(range?.split("/")[1]);
       return { rows, total: Number.isFinite(total) ? total : null };
     },
+    async tableExists(table) {
+      const response = await fetchImpl(`${root}/rest/v1/${table}?select=id&limit=0`, {
+        headers,
+        signal: AbortSignal.timeout(10_000),
+      });
+      return response.ok;
+    },
     async authUsers() {
       const users = [];
       for (let page = 1; ; page += 1) {
@@ -297,7 +307,7 @@ export async function runImport(options, dependencies = {}) {
   let sql = dependencies.sql;
   if (options.apply && !sql) {
     const databaseUrl = nonEmpty(env.DATABASE_URL, "DATABASE_URL");
-    const postgres = (await import("postgres")).default;
+    const postgres = require("/app/node_modules/.pnpm/postgres@3.4.9/node_modules/postgres/cjs/src/index.js");
     sql = postgres(databaseUrl, { max: 1, prepare: false });
   }
 
@@ -354,6 +364,10 @@ export async function runImport(options, dependencies = {}) {
     summary.tables.profiles = profileStats;
 
     for (const [sourceTable, targetTable, mapper] of TABLES) {
+      if (!(await source.tableExists(sourceTable))) {
+        console.log(`[SKIP] ${sourceTable} → ${targetTable} : table source introuvable`);
+        continue;
+      }
       let tableOffset = checkpoint.tables[sourceTable]?.offset ?? 0;
       const stats = { source: 0, valid: 0, skipped: 0, upserted: 0, validated: 0 };
       while (true) {

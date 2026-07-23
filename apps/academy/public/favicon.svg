@@ -1,0 +1,7 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="256" cy="256" r="240" fill="#111827" stroke="#F2BF30" stroke-width="16" />
+  <circle cx="256" cy="256" r="215" fill="none" stroke="#F2BF30" stroke-width="4" opacity="0.6" />
+  <g transform="translate(116, 116) scale(1.1)" fill="#F2BF30">
+    <path fill-rule="evenodd" d="M 19,167 L 23,173 L 43,192 L 55,200 L 74,209 L 189,209 L 202,203 L 218,193 L 235,178 L 246,164 L 232,159 L 219,152 L 205,141 L 189,122 L 178,102 L 172,87 L 168,68 L 166,45 L 162,45 L 142,73 L 141,78 L 163,80 L 101,146 L 101,143 L 106,132 L 126,96 L 126,94 L 109,91 L 134,45 L 134,42 L 109,42 L 107,44 L 105,50 L 104,61 L 98,88 L 87,112 L 79,124 L 70,135 L 53,150 L 40,159 Z" />
+  </g>
+</svg>

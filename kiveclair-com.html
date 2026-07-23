@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en" class="dark" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<script>
+			const theme = localStorage.getItem('theme') ?? document.documentElement.dataset.theme;
+			if (theme === 'dark') {
+				document.documentElement.classList.add('dark');
+			} else if (theme === 'light') {
+				document.documentElement.classList.remove('dark');
+			} else {
+				if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+					document.documentElement.classList.add('dark');
+				} else {
+					document.documentElement.classList.remove('dark');
+				}
+			}
+		</script>
+		
+		<link href="./_app/immutable/assets/0.2c0ebd0d.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/CmsDesign.3858efd5.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/TinySlider.74f442b1.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/Picture.c1d98be5.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/TagWidget.b896da58.css" rel="stylesheet">
+		<link href="./_app/immutable/assets/Select.6205cf6a.css" rel="stylesheet"><title>Home</title><!-- HEAD_svelte-107wmsd_START --><meta name="viewport" content="width=device-width"><meta name="description" content="kiveclair"><link rel="stylesheet" href="/style/variables.css?v=10"><link rel="icon" href="/favicon/logo-kiveclair-whit-png-0-FZHsR0"><script lang="javascript" src="/script/language/en.js?v=7e4383da794252aa16406fe6c23e57b21d7e0c45-0"></script><!-- HEAD_svelte-107wmsd_END --><!-- HEAD_svelte-1n643ec_START --><!-- HEAD_svelte-1n643ec_END -->
+	</head>
+
+	<body>
+		<div style="display: contents">    <div data-sveltekit-preload-data="hover" style="display: contents;"><header class="header items-center flex h-[100px] print:hidden"><div class="mx-auto max-w-7xl px-6 flex items-center gap-6 grow"><a class="flex items-center gap-4" href="/"> <img alt="LOGO KIVECLAIR whit.png-0" width="264" height="281" src="/picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/264?v=1 264w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/241?v=1 241w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/120?v=1 120w" srcset="/picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/264?v=1 264w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/241?v=1 241w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/120?v=1 120w" sizes="60px" class="dark:hidden h-[60px] w-[60px] rounded-full svelte-1fxomsv" style="  ;">  <img alt="LOGO KIVECLAIR whit.png-0" width="264" height="281" src="/picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/264?v=1 264w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/241?v=1 241w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/120?v=1 120w" srcset="/picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/264?v=1 264w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/241?v=1 241w, /picture/raw/logo-kiveclair-whit-png-0-FZHsR0/format/120?v=1 120w" sizes="60px" class="hidden dark:inline h-[60px] w-[60px] rounded-full svelte-1fxomsv" style="  ;"> <span class="header-shopName font-bold text-[24px]">Kiveclair</span></a> <span class="grow body-mainPlan"></span> <nav class="flex gap-10 text-[22px] font-semibold header-tab"></nav> <button class="inline-flex flex-col justify-center hidden cursor-pointer text-4xl transition header-tab"><svg viewBox="0 0 1024 1024" width="1.2em" height="1.2em"><!-- HTML_TAG_START --><path fill="currentColor" d="M904 160H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8zm0 624H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8zm0-312H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8z"/><!-- HTML_TAG_END --></svg></button></div></header>  <header class="navbar h-[66px] items-center flex print:hidden"><div class="mx-auto max-w-7xl px-6 flex items-center gap-6 grow"><nav class="flex gap-6 font-light items-center"><button class="inline-flex flex-col justify-center lg:hidden cursor-pointer text-2xl transition"><svg viewBox="0 0 1024 1024" width="1.2em" height="1.2em"><!-- HTML_TAG_START --><path fill="currentColor" d="M904 160H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8zm0 624H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8zm0-312H120c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8z"/><!-- HTML_TAG_END --></svg></button> <a href="/home" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Accueil</a><a href="/programmes" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Programmes</a><a href="/ressources" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Ressources</a><a href="/nos-piliers" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Nos piliers</a><a href="/acceptez-bitcoin" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Acceptez Bitcoin</a><a href="/rejoindre" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Nous rejoindre</a><a href="/a-propos" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">A propos</a><a href="/contact" class="hidden lg:inline" target="_self" data-sveltekit-preload-data="off">Contact</a></nav> <div class="flex items-center ml-auto gap-2"><div class="flex flex-row relative"><a href="/cart" class="flex gap-2 items-center"><svg width="29" height="26" viewBox="0 0 29 26" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.9375 20.0313C10.9375 20.461 10.5859 20.8125 10.1562 20.8125C9.72656 20.8125 9.375 20.461 9.375 20.0313V15.3438C9.375 14.9141 9.72656 14.5625 10.1562 14.5625C10.5859 14.5625 10.9375 14.9141 10.9375 15.3438V20.0313ZM14.0625 14.5625C14.4922 14.5625 14.8438 14.9141 14.8438 15.3438V20.0313C14.8438 20.461 14.4922 20.8125 14.0625 20.8125C13.6328 20.8125 13.2812 20.461 13.2812 20.0313V15.3438C13.2812 14.9141 13.6328 14.5625 14.0625 14.5625ZM18.75 20.0313C18.75 20.461 18.3984 20.8125 17.9688 20.8125C17.5391 20.8125 17.1875 20.461 17.1875 20.0313V15.3438C17.1875 14.9141 17.5391 14.5625 17.9688 14.5625C18.3984 14.5625 18.75 14.9141 18.75 15.3438V20.0313ZM17.0801 0.887861L22.3242 9.87502H27.3438C27.7734 9.87502 28.125 10.2266 28.125 10.6563C28.125 11.086 27.7734 11.4375 27.3438 11.4375H26.1719L23.2471 23.1319C22.8564 24.5235 21.6504 25.5 20.2148 25.5H7.86621C6.47461 25.5 5.22461 24.5235 4.87695 23.1319L1.95312 11.4375H0.78125C0.349805 11.4375 0 11.086 0 10.6563C0 10.2266 0.349805 9.87502 0.78125 9.87502H5.80078L11.0449 0.887861C11.2598 0.515146 11.7383 0.389277 12.1143 0.60666C12.4854 0.824091 12.6123 1.30227 12.3926 1.67531L7.6123 9.87502H20.5127L15.7324 1.67531C15.5127 1.30227 15.6396 0.824091 16.0107 0.60666C16.3867 0.389277 16.8652 0.515146 17.0801 0.887861ZM6.3916 22.7559C6.56738 23.4492 7.19238 23.9375 7.86621 23.9375H20.2148C20.9326 23.9375 21.5576 23.4492 21.7334 22.7559L24.5605 11.4375H3.56348L6.3916 22.7559Z" fill="currentColor"></path></svg> 0</a>  <div class="flex relative"><button class="ml-4 flex items-center gap-2 rounded text-xl"><svg class="w-5 h-5" fill="none" width="29" height="26" viewBox="-5.5 0 32 32" version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M11.875 6v2.469c0 0.844-0.375 1.25-1.156 1.25s-1.156-0.406-1.156-1.25v-2.469c0-0.813 0.375-1.219 1.156-1.219s1.156 0.406 1.156 1.219zM14.219 9.25l1.438-2.031c0.469-0.625 1.063-0.75 1.656-0.313s0.656 1 0.188 1.688l-1.438 2c-0.469 0.688-1.031 0.75-1.656 0.313-0.594-0.438-0.656-0.969-0.188-1.656zM5.781 7.25l1.469 2c0.469 0.688 0.406 1.219-0.219 1.656-0.594 0.469-1.156 0.375-1.625-0.313l-1.469-2c-0.469-0.688-0.406-1.219 0.219-1.656 0.594-0.469 1.156-0.375 1.625 0.313zM10.719 11.125c2.688 0 4.875 2.188 4.875 4.875 0 2.656-2.188 4.813-4.875 4.813s-4.875-2.156-4.875-4.813c0-2.688 2.188-4.875 4.875-4.875zM1.594 11.813l2.375 0.75c0.781 0.25 1.063 0.719 0.813 1.469-0.219 0.75-0.75 0.969-1.563 0.719l-2.313-0.75c-0.781-0.25-1.063-0.75-0.844-1.5 0.25-0.719 0.75-0.938 1.531-0.688zM17.5 12.563l2.344-0.75c0.813-0.25 1.313-0.031 1.531 0.688 0.25 0.75-0.031 1.25-0.844 1.469l-2.313 0.781c-0.781 0.25-1.281 0.031-1.531-0.719-0.219-0.75 0.031-1.219 0.813-1.469zM10.719 18.688c1.5 0 2.719-1.219 2.719-2.688 0-1.5-1.219-2.719-2.719-2.719s-2.688 1.219-2.688 2.719c0 1.469 1.188 2.688 2.688 2.688zM0.906 17.969l2.344-0.75c0.781-0.25 1.313-0.063 1.531 0.688 0.25 0.75-0.031 1.219-0.813 1.469l-2.375 0.781c-0.781 0.25-1.281 0.031-1.531-0.719-0.219-0.75 0.063-1.219 0.844-1.469zM18.219 17.219l2.344 0.75c0.781 0.25 1.063 0.719 0.813 1.469-0.219 0.75-0.719 0.969-1.531 0.719l-2.344-0.781c-0.813-0.25-1.031-0.719-0.813-1.469 0.25-0.75 0.75-0.938 1.531-0.688zM3.938 23.344l1.469-1.969c0.469-0.688 1.031-0.781 1.625-0.313 0.625 0.438 0.688 0.969 0.219 1.656l-1.469 1.969c-0.469 0.688-1.031 0.813-1.656 0.375-0.594-0.438-0.656-1.031-0.188-1.719zM16.063 21.375l1.438 1.969c0.469 0.688 0.406 1.281-0.188 1.719s-1.188 0.281-1.656-0.344l-1.438-2c-0.469-0.688-0.406-1.219 0.188-1.656 0.625-0.438 1.188-0.375 1.656 0.313zM11.875 23.469v2.469c0 0.844-0.375 1.25-1.156 1.25s-1.156-0.406-1.156-1.25v-2.469c0-0.844 0.375-1.25 1.156-1.25s1.156 0.406 1.156 1.25z" fill="currentColor"></path></svg></button> </div> <select class="ml-4 border-0 cursor-pointer rounded appearance-none bg-none bg-transparent text-xl p-0" size="0"><option style="background-color: var(--navbar-backgroundColor);" value="en">en </option><option style="background-color: var(--navbar-backgroundColor);" value="es-sv">es-sv </option><option style="background-color: var(--navbar-backgroundColor);" value="fr">fr </option><option style="background-color: var(--navbar-backgroundColor);" value="nl">nl </option><option style="background-color: var(--navbar-backgroundColor);" value="it">it </option><option style="background-color: var(--navbar-backgroundColor);" value="de">de </option><option style="background-color: var(--navbar-backgroundColor);" value="pt">pt </option></select></div></div></div></header>  <div class="grow body-mainPlan"> <main class="mx-auto max-w-7xl px-6"> <div class="contents"><div class="prose max-w-full body"><div class="my-5"> <!-- HTML_TAG_START --><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiveclair | Autonomiser la jeunesse africaine</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #f7931a; /* Orange Bitcoin */
+            --black: #000;
+            --dark: #0d0d0d;
+            --gray: #999;
+            --light: #fff;
+            --transition: all .4s cubic-bezier(.23, 1, .32, 1);
+        }
+
+        /* --- RESET & BASE --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--black);
+            color: var(--light);
+            overflow-x: hidden;
+            line-height: 1.6;
+            width: 100%;
+        }
+
+        /* --- LAYOUT --- */
+        section {
+            padding: clamp(50px, 10vh, 100px) 5%;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .text-center { text-align: center; }
+        h1, h2, h3 { font-weight: 900; line-height: 1.1; }
+        h1 { font-size: clamp(2.2rem, 7vw, 4.5rem); letter-spacing: -2px; margin-bottom: 20px; }
+        h2 { font-size: clamp(1.8rem, 5vw, 3rem); margin-bottom: 30px; letter-spacing: -1.5px; }
+        h3 { font-size: 1.4rem; margin-bottom: 10px; }
+        p { color: var(--gray); font-size: 1.1rem; max-width: 800px; }
+        .m-auto { margin-left: auto; margin-right: auto; }
+
+        /* --- BUTTONS --- */
+        .btn-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-top: 40px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 240px;
+            padding: 18px 30px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            font-size: 0.85rem;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--black);
+            box-shadow: 0 4px 15px rgba(247, 147, 26, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(247, 147, 26, 0.4);
+            background: #ffaa45;
+        }
+
+        .btn-outline {
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--light);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(247, 147, 26, 0.05);
+            transform: translateY(-5px);
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.85)), 
+                        url('https://timechainforum.com/picture/raw/acceils-jpeg-0-yWGyiK/format/1280?v=1');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hero h2 { font-weight: 400; color: var(--light); opacity: 0.9; font-size: clamp(1.1rem, 2.5vw, 1.4rem); margin-top: 20px; max-width: 900px; margin-left: auto; margin-right: auto; }
+
+        /* --- GRIDS (Stats, Missions, Pilotes) --- */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .card {
+            padding: 40px;
+            background: var(--dark);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            transform: translateY(-10px);
+        }
+
+        .card h3 { color: var(--primary); text-transform: uppercase; font-size: 1.2rem; }
+
+        /* --- STATS --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-top: 50px;
+        }
+
+        .stat-item {
+            padding: 40px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--primary);
+        }
+
+        /* --- TESTIMONIALS --- */
+        .testimonial-card {
+            background: var(--dark);
+            padding: 30px;
+            border-radius: 20px;
+            border-left: 4px solid var(--primary);
+            font-style: italic;
+        }
+
+        /* --- PARTNERS --- */
+        .partner-grid {
+            display: flex; 
+            flex-wrap: wrap;
+            justify-content: center; 
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .partner-card {
+            background: #0a0a0a;
+            border: 1px solid #1a1a1a;
+            border-radius: 15px;
+            height: 120px;
+            width: calc(33% - 20px); 
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .partner-card { width: 100%; }
+            .btn { width: 100%; }
+            .hero { background-attachment: scroll; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="hero">
+        <div class="hero-content" style="max-width: 1100px; width: 100%;">
+            <div style="background: rgba(247, 147, 26, 0.1); border: 1px solid var(--primary); display: inline-block; padding: 10px 20px; border-radius: 50px; color: var(--primary); font-weight: 700; margin-bottom: 30px; font-size: 0.75rem; text-transform: uppercase;">
+                BITCOIN • IA • ÉDUCATION NUMÉRIQUE
+            </div>
+            <h1>Autonomiser la jeunesse africaine grâce à la technologie.</h1>
+            <h2>Kiveclair est une initiative qui forme une nouvelle génération capable d’utiliser les technologies ouvertes pour bâtir plus de liberté, de résilience et d’opportunités en Afrique.</h2>
+            
+            <div class="btn-container">
+                <a href="/rejoindre" class="btn btn-primary">Rejoindre la communauté</a>
+                <a href="/contact" class="btn btn-outline">Nous contacter</a>
+            </div>
+        </div>
+    </header>
+
+    <section>
+        <div class="text-center">
+            <h2>Notre impact concret</h2>
+            <p class="m-auto">Des actions mesurables au service du changement.</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-number">5</span>
+                <p>Ans d'existence</p>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">+500</span>
+                <p>Membres</p>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">+50</span>
+                <p>Événements</p>
+            </div>
+        </div>
+    </section>
+
+    <section style="background: rgba(255,255,255,0.02); border-radius: 40px;">
+        <div class="text-center">
+            <h2>Notre mission</h2>
+            <p class="m-auto">Former, connecter et accompagner les jeunes générations afin qu’elles puissent comprendre, adopter et utiliser les technologies émergentes au service de leur autonomie.</p>
+        </div>
+        <div class="grid-3">
+            <div class="card">
+                <h3>Éduquer</h3>
+                <p>Vulgariser Bitcoin, l’intelligence artificielle, le logiciel libre et l’innovation technologique.</p>
+            </div>
+            <div class="card">
+                <h3>Connecter</h3>
+                <p>Créer une communauté locale forte, ouverte, curieuse et ambitieuse.</p>
+            </div>
+            <div class="card">
+                <h3>Accompagner</h3>
+                <p>Soutenir des initiatives, des projets et des entrepreneurs issus du terrain.</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="text-center">
+            <h2>Nos 4 piliers d’action</h2>
+        </div>
+        <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+            <div class="card">
+                <h3 style="color:var(--light)">Bitcoin</h3>
+                <p>Un outil concret de souveraineté financière, bien au-delà d'une simple mode.</p>
+            </div>
+            <div class="card">
+                <h3 style="color:var(--light)">IA</h3>
+                <p>Apprendre plus vite, travailler mieux et créer de nouvelles opportunités.</p>
+            </div>
+            <div class="card">
+                <h3 style="color:var(--light)">Logiciel Libre</h3>
+                <p>Promouvoir l’autonomie numérique à travers des outils ouverts et décentralisés.</p>
+            </div>
+            <div class="card">
+                <h3 style="color:var(--light)">Entrepreneuriat</h3>
+                <p>Transformer les idées des jeunes en projets concrets à fort impact local.</p>
+            </div>
+        </div>
+        <div class="btn-container">
+            <a href="/nos-piliers" class="btn btn-outline">Découvrir nos piliers</a>
+        </div>
+    </section>
+
+    <section style="background: var(--dark); border-radius: 40px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; align-items: center;">
+            <div>
+                <h2>Nos meetups mensuels</h2>
+                <p style="margin-bottom: 20px;">Chaque dernier week-end du mois à Goma, nous organisons un rendez-vous communautaire propice aux échanges et à l'apprentissage.</p>
+                <p style="margin-bottom: 20px; border-left: 2px solid var(--primary); padding-left: 20px;">Une véritable culture locale de partage, souvent accompagnée de discussions passionnantes autour d’un bon verre de vin.</p>
+                <a href="/programmes" class="btn btn-primary">Participer au prochain meetup</a>
+            </div>
+            <img src="https://timechainforum.com/picture/raw/1-t9-a5521-jpg-jpeg-0-UcorG2/format/2048?v=1" alt="Meetup Kiveclair" style="width: 100%; border-radius: 30px;">
+        </div>
+    </section>
+
+    <section>
+        <div class="text-center">
+            <h2>Timechain Forum</h2>
+            <p class="m-auto" style="margin-bottom: 30px;">L'événement majeur qui connecte l'Afrique aux innovations de la Timechain.</p>
+            <a href="timechainforum.com" class="btn btn-outline">En savoir plus</a>
+        </div>
+    </section>
+
+    <section style="background: rgba(247, 147, 26, 0.03); border-radius: 40px;">
+        <div class="text-center">
+            <h2>Projets de la communauté</h2>
+            <p class="m-auto" style="margin-bottom: 40px;">Kiveclair soutient l’émergence d’initiatives locales portées par ses membres.</p>
+        </div>
+        <div class="partner-grid">
+            <div class="partner-card" style="font-weight: 900; color: var(--primary);">MWASI NA BITCOIN</div>
+            <div class="partner-card" style="font-weight: 900; color: var(--primary);">FONDS HODARI</div>
+            <div class="partner-card" style="font-weight: 900; color: var(--primary);">UBUNTU BITCOIN CLUB</div>
+        </div>
+        <div class="btn-container">
+            <a href="/rejoindre" class="btn btn-primary">Rejoindre la communauté</a>
+        </div>
+    </section>
+
+    <section>
+        <div class="text-center">
+            <h2>Ce que disent nos membres</h2>
+            <p class="m-auto" style="margin-bottom: 50px;">Kiveclair grandit grâce à une communauté curieuse et engagée.</p>
+        </div>
+        <div class="grid-3">
+            <div class="testimonial-card">
+                <p>“Avant Kiveclair, Bitcoin me semblait complexe et lointain. Aujourd’hui, j’en comprends l’utilité concrète dans notre contexte.”</p>
+            </div>
+            <div class="testimonial-card">
+                <p>“J’ai trouvé ici bien plus qu’une formation : une communauté, des idées et une nouvelle manière de penser l’avenir.”</p>
+            </div>
+            <div class="testimonial-card">
+                <p>“Kiveclair m’a aidé à voir la technologie non comme un luxe, mais comme un véritable outil d’émancipation.”</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="text-center">
+            <h2>Ils nous font confiance</h2>
+            <p class="m-auto">L’éducation est le moteur de notre transformation commune.</p>
+        </div>
+        <div class="partner-grid">
+            <div class="partner-card"><img src="" alt="Partenaire"></div>
+            <div class="partner-card"><img src="" alt="Partenaire"></div>
+        </div>
+        <div class="btn-container">
+            <a href="mailto:partenaires@kiveclair.com" class="btn btn-outline">Devenir partenaire</a>
+        </div>
+    </section>
+
+</body>
+</html><!-- HTML_TAG_END --> </div></div></div> </main></div> <footer class="footer h-auto items-center flex print:hidden"><div class="mx-auto max-w-7xl px-6 py-6 items-start justify-between gap-y-8 w-full grid grid-cols-1 lg:flex lg:flex-wrap gap-4">   <div class="flex flex-col gap-4 items-end lg:items-center"><div class="flex items-end lg:flex-row flex-col gap-2"></div> <div class="flex flex-row gap-1"></div></div> <div class="justify-center lg:justify-normal flex w-full"><a class="items-center gap-4" href="https://be-bop.io?lang=en" target="_blank"><span class="font-light">Powered by</span> <img class="h-[40px] w-auto hidden dark:inline" src="/_app/immutable/assets/bebop-light.82ef1df4.svg" alt=""> <img class="h-[40px] w-auto dark:hidden inline" src="/_app/immutable/assets/bebop-dark.e24dea1d.svg" alt=""></a></div></div></footer></div> 
+			
+			<script>
+				{
+					__sveltekit_1qtzcxq = {
+						base: new URL(".", location).pathname.slice(0, -1),
+						env: {"PUBLIC_S3_ENDPOINT_URL":"https://s3.kiveclair.com"}
+					};
+
+					const element = document.currentScript.parentElement;
+
+					const data = [{"type":"data","data":{analyticsScriptSnippet:"",language:"en",themeChangeNumber:10,enUpdatedAt:new Date(0),faviconPictureId:"logo-kiveclair-whit-png-0-FZHsR0",languageUpdatedAt:new Date(0),websiteTitle:"Kiveclair",websiteShortDescription:"kiveclair",viewportWidth:"width=device-width",contactModes:["email","nostr"],contactModesForceOption:false,hideFromSearchEngines:false,ageRestriction:{enabled:false,legalReason:""},bolt12Address:""},"uses":{}},{"type":"data","data":(function(a){a._id="logo-kiveclair-whit-png-0-FZHsR0";a.name="LOGO KIVECLAIR whit.png-0";a.storage={original:{key:"pictures/logo-kiveclair-whit-png-0-FZHsR0.png",width:264,height:281,size:8686},formats:[{width:264,height:281,key:"pictures/logo-kiveclair-whit-png-0-FZHsR0-264x281.webp",size:5886},{width:241,height:256,key:"pictures/logo-kiveclair-whit-png-0-FZHsR0-241x256.webp",size:10590},{width:120,height:128,key:"pictures/logo-kiveclair-whit-png-0-FZHsR0-120x128.webp",size:5112}]};a.createdAt=new Date(1776607094014);a.updatedAt=new Date(1776608273342);return {isMaintenance:false,vatExempted:false,exchangeRate:{SAT:100000000,AED:241509,AFN:4340145,ALL:5391778,AMD:24009594,ANG:117710,AOA:60190880,ARS:97498589,AUD:93972,AWG:118449,AZN:111791,BAM:112649,BBD:131519,BDT:8099289,BGN:112759,BHD:24757,BIF:195942445,BMD:65759,BND:84804,BOB:713242,BRL:332587,BSD:65759,BTN:6344717,BWP:894081,BYN:189123,BZD:132093,CAD:92627,CDF:149938723,CHF:53596,CLP:61568974,CNY:445298,COP:211722049,CRC:29794075,CUP:1668654,CVE:6350939,CZK:1394858,DJF:11684889,DKK:431014,DOP:3819339,DZD:8751469,EGP:3373703,ERN:4724978,ETB:10592004,EUR:57652,FJD:147532,FKP:49207,GBP:49206,GEL:172709,GHS:762848,GIP:49207,GMD:4839748,GNF:575806202,GTQ:500951,GYD:13726495,HKD:515657,HNL:1757440,HRK:434388,HTG:8578387,HUF:21009517,IDR:1179104554,ILS:201954,INR:6621938,IQD:85951761,IRR:90436137445,ISK:8267155,JMD:10412924,JOD:46623,JPY:10742613,KES:8512767,KGS:5750692,KHR:265065664,KMF:28387666,KRW:96661536,KWD:20369,KYD:54737,KZT:30736047,LAK:1484154998,LBP:5874968496,LKR:22071844,LRD:11878174,LSL:1080509,LTL:232912,LYD:421107,MAD:616033,MDL:1156008,MGA:280348427,MKD:3542603,MMK:138084687,MNT:172520782,MOP:530497,MRO:30902026,MRU:2622882,MUR:3103204,MVR:1016646,MWK:113793518,MXN:1146952,MYR:268891,MZN:4200076,NAD:1080526,NGN:90130244,NIO:2414675,NOK:631279,NPR:10145980,NZD:113499,OMR:25286,PAB:65759,PEN:223205,PGK:293617,PHP:4060962,PKR:18228058,PLN:249335,PYG:397670293,QAR:239192,RON:301734,RSD:6770346,RUB:5159700,RWF:96541427,SAR:246733,SBD:531199,SCR:886798,SDG:39488747,SEK:639412,SGD:84869,SHP:49207,SOS:37747120,SRD:2482158,SVC:574741,SZL:1080005,THB:2223362,TJS:606975,TMT:230816,TND:194196,TOP:158333,TRY:3106136,TTD:445312,TWD:2123420,TZS:173593324,UAH:2942980,UGX:245673788,USD:65757,UYU:2637061,UZS:790684545,VES:48462296,VND:1730543888,VUV:7646876,WST:181512,XAF:37933359,XCD:177635,XOF:37818852,XPF:6880000,YER:15690019,ZAR:1079568,ZMK:426323430,ZMW:1206811,ZWD:31012611,SYP:33721286},countryCode:"RW",vatProfiles:[],email:void 0,roleId:void 0,emailFromSso:void 0,npub:void 0,sso:void 0,userId:void 0,hasPosOptions:void 0,vatSingleCountry:true,vatCountry:"FR",vatNullOutsideSellerCountry:false,displayVatIncludedInProduct:false,currencies:{main:"BTC",secondary:"EUR",priceReference:"SAT"},brandName:"Kiveclair",locales:["en","es-sv","fr","nl","it","de","pt"],logoPicture:a,logoPictureDark:a,logo:{isWide:false,pictureId:"logo-kiveclair-whit-png-0-FZHsR0"},footerLogoId:"",ticketLogoId:"",footerPicture:void 0,usersDarkDefaultTheme:false,employeesDarkefaulTheme:false,displayPoweredBy:true,displayCompanyInfo:false,displayMainShopInfo:true,disableZoomProductPicture:false,viewportContentWidth:1000,viewportFor:"everyone",links:{footer:[],navbar:[{href:"/home",label:"Accueil"},{href:"/programmes",label:"Programmes"},{href:"/ressources",label:"Ressources"},{href:"/nos-piliers",label:"Nos piliers"},{href:"/acceptez-bitcoin",label:"Acceptez Bitcoin"},{href:"/rejoindre",label:"Nous rejoindre"},{href:"/a-propos",label:"A propos"},{href:"/contact",label:"Contact"}],topbar:[],socialNetworkIcons:[]},visitorDarkLightMode:"dark",employeeDarkLightMode:"dark",sellerIdentity:null,shopInformation:null,deliveryFees:{mode:"flatFee",applyFlatFeeToEachItem:false,onlyPayHighest:false,allowFreeForPOS:false,deliveryFees:{default:{amount:0,currency:"EUR"}}},websiteLink:"https://kiveclair.com",cart:{items:[],freeProductUnits:{},priceInfo:{currency:"SAT",discount:0,partialPrice:0,partialPriceWithVat:0,partialVat:0,perItem:[],physicalVatAtCustoms:false,singleVatCountry:true,totalPrice:0,totalPriceWithVat:0,totalVat:0,vat:[{country:"FR",rate:20,price:{amount:0,currency:"SAT"},partialPrice:{amount:0,currency:"SAT"}}],vatRates:[]}},confirmationBlocksThresholds:{currency:"SAT",thresholds:[],defaultBlocks:1},cartMaxSeparateItems:null,physicalCartMinAmount:null,disableLanguageSelector:false,hideCartInToolbar:false,hideCmsZonesOnMobile:false,displayFullWidthHeader:false,displayFullWidthNavbar:false,displayFullWidthFooter:false,displayFullWidthProductPages:false,displayFullWidthCmsPages:false,mergeMobileMenus:false,hideThemeSelectorInToolbar:false,notResponsive:false,cartPreviewInteractive:false,removePopinProductPrice:false,sessionAcceptAgeLimitation:void 0}}({})),"uses":{"dependencies":["data:cart"]}},{"type":"data","data":{cmsPage:{_id:"home",fullScreen:false,maintenanceDisplay:false,hasEmployeeContent:false,hasMobileContent:false,shortDescription:"",title:"Home"},cmsData:{tokens:{desktop:[{type:"html",raw:"\u003C!DOCTYPE html>\r\n\u003Chtml lang=\"fr\">\r\n\u003Chead>\r\n    \u003Cmeta charset=\"UTF-8\">\r\n    \u003Cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n    \u003Ctitle>Kiveclair | Autonomiser la jeunesse africaine\u003C/title>\r\n\r\n    \u003Clink href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap\" rel=\"stylesheet\">\r\n\r\n    \u003Cstyle>\r\n        :root {\r\n            --primary: #f7931a; /* Orange Bitcoin */\r\n            --black: #000;\r\n            --dark: #0d0d0d;\r\n            --gray: #999;\r\n            --light: #fff;\r\n            --transition: all .4s cubic-bezier(.23, 1, .32, 1);\r\n        }\r\n\r\n        /* --- RESET & BASE --- */\r\n        * { margin: 0; padding: 0; box-sizing: border-box; }\r\n        html { scroll-behavior: smooth; }\r\n        body {\r\n            font-family: 'Inter', sans-serif;\r\n            background: var(--black);\r\n            color: var(--light);\r\n            overflow-x: hidden;\r\n            line-height: 1.6;\r\n            width: 100%;\r\n        }\r\n\r\n        /* --- LAYOUT --- */\r\n        section {\r\n            padding: clamp(50px, 10vh, 100px) 5%;\r\n            max-width: 1400px;\r\n            margin: auto;\r\n        }\r\n\r\n        .text-center { text-align: center; }\r\n        h1, h2, h3 { font-weight: 900; line-height: 1.1; }\r\n        h1 { font-size: clamp(2.2rem, 7vw, 4.5rem); letter-spacing: -2px; margin-bottom: 20px; }\r\n        h2 { font-size: clamp(1.8rem, 5vw, 3rem); margin-bottom: 30px; letter-spacing: -1.5px; }\r\n        h3 { font-size: 1.4rem; margin-bottom: 10px; }\r\n        p { color: var(--gray); font-size: 1.1rem; max-width: 800px; }\r\n        .m-auto { margin-left: auto; margin-right: auto; }\r\n\r\n        /* --- BUTTONS --- */\r\n        .btn-container {\r\n            display: flex;\r\n            gap: 15px;\r\n            justify-content: center;\r\n            align-items: center;\r\n            margin-top: 40px;\r\n            flex-wrap: wrap;\r\n        }\r\n\r\n        .btn {\r\n            display: inline-flex;\r\n            align-items: center;\r\n            justify-content: center;\r\n            min-width: 240px;\r\n            padding: 18px 30px;\r\n            font-weight: 800;\r\n            text-transform: uppercase;\r\n            letter-spacing: 1px;\r\n            border-radius: 12px;\r\n            cursor: pointer;\r\n            transition: var(--transition);\r\n            text-decoration: none;\r\n            font-size: 0.85rem;\r\n            border: 2px solid transparent;\r\n            text-align: center;\r\n        }\r\n\r\n        .btn-primary {\r\n            background: var(--primary);\r\n            color: var(--black);\r\n            box-shadow: 0 4px 15px rgba(247, 147, 26, 0.2);\r\n        }\r\n\r\n        .btn-primary:hover {\r\n            transform: translateY(-5px);\r\n            box-shadow: 0 12px 30px rgba(247, 147, 26, 0.4);\r\n            background: #ffaa45;\r\n        }\r\n\r\n        .btn-outline {\r\n            border-color: rgba(255, 255, 255, 0.2);\r\n            color: var(--light);\r\n            background: rgba(255, 255, 255, 0.05);\r\n            backdrop-filter: blur(10px);\r\n        }\r\n\r\n        .btn-outline:hover {\r\n            border-color: var(--primary);\r\n            color: var(--primary);\r\n            background: rgba(247, 147, 26, 0.05);\r\n            transform: translateY(-5px);\r\n        }\r\n\r\n        /* --- HERO SECTION --- */\r\n        .hero {\r\n            min-height: 100vh;\r\n            display: flex;\r\n            align-items: center;\r\n            justify-content: center;\r\n            background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.85)), \r\n                        url('https://timechainforum.com/picture/raw/acceils-jpeg-0-yWGyiK/format/1280?v=1');\r\n            background-size: cover;\r\n            background-position: center;\r\n            background-attachment: fixed;\r\n            text-align: center;\r\n            padding: 20px;\r\n        }\r\n\r\n        .hero h2 { font-weight: 400; color: var(--light); opacity: 0.9; font-size: clamp(1.1rem, 2.5vw, 1.4rem); margin-top: 20px; max-width: 900px; margin-left: auto; margin-right: auto; }\r\n\r\n        /* --- GRIDS (Stats, Missions, Pilotes) --- */\r\n        .grid-3 {\r\n            display: grid;\r\n            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));\r\n            gap: 30px;\r\n            margin-top: 60px;\r\n        }\r\n\r\n        .card {\r\n            padding: 40px;\r\n            background: var(--dark);\r\n            border-radius: 20px;\r\n            border: 1px solid rgba(255,255,255,0.05);\r\n            transition: var(--transition);\r\n        }\r\n\r\n        .card:hover {\r\n            border-color: var(--primary);\r\n            transform: translateY(-10px);\r\n        }\r\n\r\n        .card h3 { color: var(--primary); text-transform: uppercase; font-size: 1.2rem; }\r\n\r\n        /* --- STATS --- */\r\n        .stats-grid {\r\n            display: grid;\r\n            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));\r\n            gap: 20px;\r\n            margin-top: 50px;\r\n        }\r\n\r\n        .stat-item {\r\n            padding: 40px;\r\n            background: rgba(255,255,255,0.02);\r\n            border-radius: 20px;\r\n            text-align: center;\r\n        }\r\n\r\n        .stat-number {\r\n            display: block;\r\n            font-size: 3.5rem;\r\n            font-weight: 900;\r\n            color: var(--primary);\r\n        }\r\n\r\n        /* --- TESTIMONIALS --- */\r\n        .testimonial-card {\r\n            background: var(--dark);\r\n            padding: 30px;\r\n            border-radius: 20px;\r\n            border-left: 4px solid var(--primary);\r\n            font-style: italic;\r\n        }\r\n\r\n        /* --- PARTNERS --- */\r\n        .partner-grid {\r\n            display: flex; \r\n            flex-wrap: wrap;\r\n            justify-content: center; \r\n            gap: 20px;\r\n            margin-top: 40px;\r\n        }\r\n\r\n        .partner-card {\r\n            background: #0a0a0a;\r\n            border: 1px solid #1a1a1a;\r\n            border-radius: 15px;\r\n            height: 120px;\r\n            width: calc(33% - 20px); \r\n            min-width: 200px;\r\n            display: flex;\r\n            align-items: center;\r\n            justify-content: center;\r\n            padding: 20px;\r\n            transition: var(--transition);\r\n        }\r\n\r\n        /* --- RESPONSIVE --- */\r\n        @media (max-width: 768px) {\r\n            .partner-card { width: 100%; }\r\n            .btn { width: 100%; }\r\n            .hero { background-attachment: scroll; }\r\n        }\r\n    \u003C/style>\r\n\u003C/head>\r\n\r\n\u003Cbody>\r\n\r\n    \u003Cheader class=\"hero\">\r\n        \u003Cdiv class=\"hero-content\" style=\"max-width: 1100px; width: 100%;\">\r\n            \u003Cdiv style=\"background: rgba(247, 147, 26, 0.1); border: 1px solid var(--primary); display: inline-block; padding: 10px 20px; border-radius: 50px; color: var(--primary); font-weight: 700; margin-bottom: 30px; font-size: 0.75rem; text-transform: uppercase;\">\r\n                BITCOIN • IA • ÉDUCATION NUMÉRIQUE\r\n            \u003C/div>\r\n            \u003Ch1>Autonomiser la jeunesse africaine grâce à la technologie.\u003C/h1>\r\n            \u003Ch2>Kiveclair est une initiative qui forme une nouvelle génération capable d’utiliser les technologies ouvertes pour bâtir plus de liberté, de résilience et d’opportunités en Afrique.\u003C/h2>\r\n            \r\n            \u003Cdiv class=\"btn-container\">\r\n                \u003Ca href=\"/rejoindre\" class=\"btn btn-primary\">Rejoindre la communauté\u003C/a>\r\n                \u003Ca href=\"/contact\" class=\"btn btn-outline\">Nous contacter\u003C/a>\r\n            \u003C/div>\r\n        \u003C/div>\r\n    \u003C/header>\r\n\r\n    \u003Csection>\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Notre impact concret\u003C/h2>\r\n            \u003Cp class=\"m-auto\">Des actions mesurables au service du changement.\u003C/p>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"stats-grid\">\r\n            \u003Cdiv class=\"stat-item\">\r\n                \u003Cspan class=\"stat-number\">5\u003C/span>\r\n                \u003Cp>Ans d'existence\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"stat-item\">\r\n                \u003Cspan class=\"stat-number\">+500\u003C/span>\r\n                \u003Cp>Membres\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"stat-item\">\r\n                \u003Cspan class=\"stat-number\">+50\u003C/span>\r\n                \u003Cp>Événements\u003C/p>\r\n            \u003C/div>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection style=\"background: rgba(255,255,255,0.02); border-radius: 40px;\">\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Notre mission\u003C/h2>\r\n            \u003Cp class=\"m-auto\">Former, connecter et accompagner les jeunes générations afin qu’elles puissent comprendre, adopter et utiliser les technologies émergentes au service de leur autonomie.\u003C/p>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"grid-3\">\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3>Éduquer\u003C/h3>\r\n                \u003Cp>Vulgariser Bitcoin, l’intelligence artificielle, le logiciel libre et l’innovation technologique.\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3>Connecter\u003C/h3>\r\n                \u003Cp>Créer une communauté locale forte, ouverte, curieuse et ambitieuse.\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3>Accompagner\u003C/h3>\r\n                \u003Cp>Soutenir des initiatives, des projets et des entrepreneurs issus du terrain.\u003C/p>\r\n            \u003C/div>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection>\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Nos 4 piliers d’action\u003C/h2>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"grid-3\" style=\"grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\">\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3 style=\"color:var(--light)\">Bitcoin\u003C/h3>\r\n                \u003Cp>Un outil concret de souveraineté financière, bien au-delà d'une simple mode.\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3 style=\"color:var(--light)\">IA\u003C/h3>\r\n                \u003Cp>Apprendre plus vite, travailler mieux et créer de nouvelles opportunités.\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3 style=\"color:var(--light)\">Logiciel Libre\u003C/h3>\r\n                \u003Cp>Promouvoir l’autonomie numérique à travers des outils ouverts et décentralisés.\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"card\">\r\n                \u003Ch3 style=\"color:var(--light)\">Entrepreneuriat\u003C/h3>\r\n                \u003Cp>Transformer les idées des jeunes en projets concrets à fort impact local.\u003C/p>\r\n            \u003C/div>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"btn-container\">\r\n            \u003Ca href=\"/nos-piliers\" class=\"btn btn-outline\">Découvrir nos piliers\u003C/a>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection style=\"background: var(--dark); border-radius: 40px;\">\r\n        \u003Cdiv style=\"display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; align-items: center;\">\r\n            \u003Cdiv>\r\n                \u003Ch2>Nos meetups mensuels\u003C/h2>\r\n                \u003Cp style=\"margin-bottom: 20px;\">Chaque dernier week-end du mois à Goma, nous organisons un rendez-vous communautaire propice aux échanges et à l'apprentissage.\u003C/p>\r\n                \u003Cp style=\"margin-bottom: 20px; border-left: 2px solid var(--primary); padding-left: 20px;\">Une véritable culture locale de partage, souvent accompagnée de discussions passionnantes autour d’un bon verre de vin.\u003C/p>\r\n                \u003Ca href=\"/programmes\" class=\"btn btn-primary\">Participer au prochain meetup\u003C/a>\r\n            \u003C/div>\r\n            \u003Cimg src=\"https://timechainforum.com/picture/raw/1-t9-a5521-jpg-jpeg-0-UcorG2/format/2048?v=1\" alt=\"Meetup Kiveclair\" style=\"width: 100%; border-radius: 30px;\">\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection>\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Timechain Forum\u003C/h2>\r\n            \u003Cp class=\"m-auto\" style=\"margin-bottom: 30px;\">L'événement majeur qui connecte l'Afrique aux innovations de la Timechain.\u003C/p>\r\n            \u003Ca href=\"timechainforum.com\" class=\"btn btn-outline\">En savoir plus\u003C/a>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection style=\"background: rgba(247, 147, 26, 0.03); border-radius: 40px;\">\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Projets de la communauté\u003C/h2>\r\n            \u003Cp class=\"m-auto\" style=\"margin-bottom: 40px;\">Kiveclair soutient l’émergence d’initiatives locales portées par ses membres.\u003C/p>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"partner-grid\">\r\n            \u003Cdiv class=\"partner-card\" style=\"font-weight: 900; color: var(--primary);\">MWASI NA BITCOIN\u003C/div>\r\n            \u003Cdiv class=\"partner-card\" style=\"font-weight: 900; color: var(--primary);\">FONDS HODARI\u003C/div>\r\n            \u003Cdiv class=\"partner-card\" style=\"font-weight: 900; color: var(--primary);\">UBUNTU BITCOIN CLUB\u003C/div>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"btn-container\">\r\n            \u003Ca href=\"/rejoindre\" class=\"btn btn-primary\">Rejoindre la communauté\u003C/a>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection>\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Ce que disent nos membres\u003C/h2>\r\n            \u003Cp class=\"m-auto\" style=\"margin-bottom: 50px;\">Kiveclair grandit grâce à une communauté curieuse et engagée.\u003C/p>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"grid-3\">\r\n            \u003Cdiv class=\"testimonial-card\">\r\n                \u003Cp>“Avant Kiveclair, Bitcoin me semblait complexe et lointain. Aujourd’hui, j’en comprends l’utilité concrète dans notre contexte.”\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"testimonial-card\">\r\n                \u003Cp>“J’ai trouvé ici bien plus qu’une formation : une communauté, des idées et une nouvelle manière de penser l’avenir.”\u003C/p>\r\n            \u003C/div>\r\n            \u003Cdiv class=\"testimonial-card\">\r\n                \u003Cp>“Kiveclair m’a aidé à voir la technologie non comme un luxe, mais comme un véritable outil d’émancipation.”\u003C/p>\r\n            \u003C/div>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n    \u003Csection>\r\n        \u003Cdiv class=\"text-center\">\r\n            \u003Ch2>Ils nous font confiance\u003C/h2>\r\n            \u003Cp class=\"m-auto\">L’éducation est le moteur de notre transformation commune.\u003C/p>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"partner-grid\">\r\n            \u003Cdiv class=\"partner-card\">\u003Cimg src=\"\" alt=\"Partenaire\">\u003C/div>\r\n            \u003Cdiv class=\"partner-card\">\u003Cimg src=\"\" alt=\"Partenaire\">\u003C/div>\r\n        \u003C/div>\r\n        \u003Cdiv class=\"btn-container\">\r\n            \u003Ca href=\"mailto:partenaires@kiveclair.com\" class=\"btn btn-outline\">Devenir partenaire\u003C/a>\r\n        \u003C/div>\r\n    \u003C/section>\r\n\r\n\u003C/body>\r\n\u003C/html>"}],mobile:void 0},challenges:[],sliders:[],products:[],externalProducts:[],tags:[],specifications:[],contactForms:[],countdowns:[],galleries:[],leaderboards:[],schedules:[],pictures:[],digitalFiles:[],hasPosOptions:void 0},layoutReset:false},"uses":{"url":1}}];
+
+					Promise.all([
+						import("./_app/immutable/entry/start.6821c7cc.js"),
+						import("./_app/immutable/entry/app.287a74d2.js")
+					]).then(([kit, app]) => {
+						kit.start(app, element, {
+							node_ids: [0, 2, 26],
+							data,
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>
