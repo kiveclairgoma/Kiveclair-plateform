@@ -1,0 +1,162 @@
+---
+import Base from "../layouts/Base.astro";
+import { PILIERS } from "../lib/data";
+import { t } from "../i18n/utils";
+
+export const prerender = false;
+
+const lang = "fr" as const;
+const piliers = Object.entries(PILIERS);
+const types = [
+  { val: "meetup", label: t(lang, "types.meetup") as string },
+  { val: "conference", label: t(lang, "types.conference") as string },
+  { val: "hackathon", label: t(lang, "types.hackathon") as string },
+  { val: "atelier", label: t(lang, "types.atelier") as string },
+];
+---
+
+<Base
+  title="Organiser un événement | Kiveclair Events"
+  description="Postulez pour organiser un événement Kiveclair dans votre ville."
+  active="organiser"
+>
+  <section class="py-8">
+    <p class="mb-4 inline-block rounded-full bg-jaune/15 px-4 py-1 text-sm font-medium text-jaune border border-jaune/20">
+      Initiative Locale
+    </p>
+    <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight sm:text-4xl text-text">
+      Organiser un événement
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg text-muted">
+      Vous souhaitez dynamiser votre communauté locale ? Remplissez ce formulaire pour postuler à l'organisation d'un événement officiel Kiveclair dans votre ville.
+    </p>
+
+    <div class="mt-6 rounded-carte border border-jaune/30 bg-jaune/5 p-5 text-sm text-text">
+      <strong class="text-jaune">Comment ça marche :</strong> Soumettez votre candidature avec un dossier de présentation (PDF). Notre équipe étudiera votre demande et vous contactera pour valider et planifier l'événement.
+    </div>
+  </section>
+
+  <section class="py-4">
+    <form
+      id="organiser-form"
+      class="grid gap-6 rounded-carte border border-bord bg-surface p-8 shadow-sm"
+      action="/api/organiser-evenement"
+      method="post"
+      enctype="multipart/form-data"
+    >
+      <div class="grid gap-6 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Région *</span>
+          <input
+            type="text"
+            name="region"
+            required
+            placeholder="Ex: Nord-Kivu"
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+          />
+        </label>
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Ville *</span>
+          <input
+            type="text"
+            name="ville"
+            required
+            placeholder="Ex: Goma"
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+          />
+        </label>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Thème de l'événement *</span>
+          <select
+            name="theme"
+            required
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
+          >
+            <option value="" disabled selected>Sélectionnez un domaine</option>
+            {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
+          </select>
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Type d'événement *</span>
+          <select
+            name="type_event"
+            required
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
+          >
+            <option value="" disabled selected>Quel type de rencontre ?</option>
+            {types.map((ty) => <option value={ty.val}>{ty.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div class="grid gap-6 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Public cible estimé</span>
+          <input
+            type="text"
+            name="public_cible"
+            placeholder="Ex: 50 étudiants et développeurs"
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+          />
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-medium text-muted">Date souhaitée</span>
+          <input
+            type="date"
+            name="date"
+            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
+          />
+        </label>
+      </div>
+
+      <!-- Removed budget field -->
+
+      <label class="block">
+        <span class="text-sm font-medium text-muted">Dossier de présentation (PDF) *</span>
+        <input
+          type="file"
+          name="dossier_pdf"
+          accept="application/pdf"
+          required
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune hover:file:bg-jaune/30"
+        />
+        <span class="mt-2 block text-xs text-muted">Veuillez joindre un document détaillant le programme, les intervenants locaux et le budget détaillé (format PDF).</span>
+      </label>
+
+      <button
+        type="submit"
+        class="justify-self-start btn btn-primary transition hover:opacity-90 mt-4"
+      >
+        Soumettre la demande
+      </button>
+      <p class="text-xs text-muted">Note : Ceci est une démonstration, la demande sera validée par l'équipe.</p>
+      <p id="organiser-msg" class="text-sm text-jaune mt-2"></p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById("organiser-form") as HTMLFormElement | null;
+  const msg = document.getElementById("organiser-msg");
+  if (form && msg) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      // On simule l'envoi
+      const fd = new FormData(form);
+      const file = fd.get("dossier_pdf") as File | null;
+      
+      msg.textContent = "Candidature en cours d'envoi...";
+      
+      // Simulation appel API
+      setTimeout(() => {
+        msg.textContent = `Votre demande pour organiser cet événement a été envoyée avec succès (Fichier joint : ${file?.name || "aucun"}). Notre équipe l'étudiera rapidement !`;
+        form.reset();
+      }, 1500);
+    });
+  }
+</script>

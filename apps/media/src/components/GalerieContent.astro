@@ -1,0 +1,95 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { MediaRow } from "../lib/data";
+import { formatDateCourt } from "../lib/data";
+
+interface Props {
+  lang: Lang;
+  media: MediaRow[];
+  source: "db" | "seed";
+}
+const { lang, media, source } = Astro.props;
+
+const galerieUI = (t(lang, "galerie") as Record<string, string>) ?? {};
+const photos = media.filter((m) => m.type === "photo");
+const videos = media.filter((m) => m.type === "video" || m.type === "short");
+---
+
+<section class="py-10">
+  <p class="mb-4 inline-block rounded-full bg-jaune/15 px-4 py-1 text-sm font-medium text-jaune">
+    {galerieUI.badge}
+  </p>
+  <h1 class="max-w-3xl font-title text-4xl font-extrabold leading-tight sm:text-5xl">
+    {galerieUI.title}
+  </h1>
+  <p class="mt-6 max-w-2xl text-lg text-white/70">
+    {galerieUI.subtitle}
+  </p>
+  {
+    source === "seed" && (
+      <p class="mt-4 inline-block rounded bg-white/5 px-3 py-1 text-xs text-white/50">
+        {galerieUI.seedNotice}
+      </p>
+    )
+  }
+</section>
+
+{
+  photos.length > 0 && (
+    <section class="py-6">
+      <h2 class="font-title text-2xl font-bold">{galerieUI.photos}</h2>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {photos.map((m) => (
+          <figure class="overflow-hidden rounded-carte border border-white/10 bg-anthracite/60">
+            <img
+              src={m.url}
+              alt={m.titre ?? "Capture Kiveclair"}
+              class="aspect-[4/3] w-full object-cover transition hover:scale-105"
+              loading="lazy"
+            />
+            <figcaption class="p-3 text-sm text-white/70">{m.titre}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+{
+  videos.length > 0 && (
+    <section class="py-6">
+      <h2 class="font-title text-2xl font-bold">{galerieUI.videos}</h2>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        {videos.map((m) => (
+          <div class="overflow-hidden rounded-carte border border-white/10 bg-anthracite/60">
+            <div class="aspect-video w-full bg-navy/60">
+              {m.type === "video" ? (
+                <iframe
+                  src={m.url}
+                  title={m.titre ?? "Vidéo Kiveclair"}
+                  class="h-full w-full"
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen
+                />
+              ) : (
+                <img
+                  src={m.url}
+                  alt={m.titre ?? "Short Kiveclair"}
+                  class="h-full w-full object-cover"
+                  loading="lazy"
+                />
+              )}
+            </div>
+            <p class="p-3 text-sm text-white/70">{m.titre}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+{
+  media.length === 0 && (
+    <p class="py-6 text-white/50">{galerieUI.empty}</p>
+  )
+}

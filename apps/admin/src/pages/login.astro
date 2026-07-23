@@ -1,0 +1,62 @@
+---
+import "@kiveclair/design-system/styles/premium.css";
+
+export const prerender = false;
+
+const erreur = Astro.url.searchParams.get("erreur");
+---
+
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connexion — Kiveclair Admin</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body class="flex min-h-screen items-center justify-center bg-bg font-body text-text antialiased">
+    <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+    <div class="card-premium relative z-10 w-full max-w-md p-8">
+      <div class="text-center">
+        <p class="font-title text-2xl font-extrabold">Kive<span class="text-jaune">clair</span></p>
+        <p class="mt-1 text-sm text-muted">Espace d'administration — réservé à l'équipe</p>
+      </div>
+
+      {erreur && (
+        <div class="mt-5 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+          Identifiants invalides ou accès non autorisé.
+        </div>
+      )}
+
+      <form method="post" action="/api/login" class="mt-6 space-y-4">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-muted" for="email">Email</label>
+          <input id="email" name="email" type="email" required class="field" autocomplete="username" />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-muted" for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" required class="field" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary w-full justify-center">Se connecter</button>
+      </form>
+
+      <p class="mt-6 text-center text-xs text-muted">
+        <a href="https://kiveclair.com" class="transition hover:text-jaune">← Retour au site</a>
+      </p>
+    </div>
+
+    <style>
+      .field {
+        width: 100%; border-radius: 10px; border: 1px solid rgb(var(--border) / 0.2);
+        background: rgb(var(--text) / 0.04); padding: 0.7rem 1rem; color: rgb(var(--text));
+        outline: none; transition: border-color 0.25s, box-shadow 0.25s;
+      }
+      .field:focus { border-color: #F2BF30; box-shadow: 0 0 0 3px rgba(242,191,48,0.15); }
+      .hero-glow { position: fixed; border-radius: 9999px; filter: blur(90px); pointer-events: none; }
+      .hero-glow-a { width: 28rem; height: 28rem; top: -8rem; right: -6rem; background: rgba(242,191,48,0.12); }
+    </style>
+  </body>
+</html>

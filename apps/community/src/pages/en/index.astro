@@ -1,0 +1,19 @@
+---
+import Base from "../../layouts/Base.astro";
+import IndexContent from "../../components/IndexContent.astro";
+import { getMembres, getPartenaires, PILIERS, BADGES } from "../../lib/data";
+
+export const prerender = false;
+
+const membres = await getMembres();
+const partenaires = await getPartenaires();
+const home = (await import("../../i18n/ui")).ui.en.hero;
+---
+
+<Base
+  lang="en"
+  title="Kiveclair Community — Join, contribute, build in the DRC"
+  description="The Kiveclair community space: free membership, focus areas (AI, Bitcoin, Open Source, Entrepreneurship), member directory, partners and task forces."
+>
+  <IndexContent lang="en" membres={membres} partenaires={partenaires} PILIERS={PILIERS} BADGES={BADGES} />
+</Base>

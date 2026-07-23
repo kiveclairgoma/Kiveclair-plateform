@@ -1,0 +1,83 @@
+---
+import Base from "../../layouts/Base.astro";
+import { t } from "../../i18n/utils";
+import Icon from "../../components/Icon.astro";
+
+const lang = "fr";
+const piliersData = t(lang, "piliers") as Record<string, any>;
+const entre = piliersData.list.find((p: any) => p.nom === "Entrepreneuriat numérique");
+
+// Image spécifique
+const imageBg = "/images/photo_2024-07-24_10-52-45.jpg";
+---
+
+<Base title={`Entrepreneuriat — ${piliersData.metaTitle}`} description={entre.lede}>
+  <div class="flex w-full flex-col">
+    <!-- ================= HERO ================= -->
+    <section class="relative flex min-h-[60vh] items-center pb-20">
+      <div class="absolute inset-0 z-0">
+        <img src={imageBg} alt="Entrepreneuriat à Kiveclair" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gray-900/80"></div>
+      </div>
+
+      <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 text-center">
+        <span class="inline-block px-4 py-1.5 rounded-full bg-jaune/20 text-jaune text-sm font-semibold mb-6 backdrop-blur-sm" data-reveal>
+          Pilier
+        </span>
+        <h1 class="font-title text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-tight tracking-tight" data-reveal style="--reveal-delay:100ms">
+          {entre.nom}
+        </h1>
+        <p class="mt-6 text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto" data-reveal style="--reveal-delay:200ms">
+          {entre.lede}
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= À PROPOS DU PILIER | Fond Blanc ================= -->
+    <section class="bg-white py-20 lg:py-32">
+      <div class="mx-auto max-w-ecran px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <!-- Texte gauche -->
+        <div data-reveal>
+          <span class="text-jaune font-semibold text-sm tracking-widest uppercase">La vision</span>
+          <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
+            Créer et Innover
+          </h2>
+          <p class="mt-6 text-gray-600 text-lg leading-relaxed">
+            {entre.texte}
+          </p>
+          <div class="mt-10 flex gap-4">
+            <a href="https://events.kiveclair.com" class="btn btn-primary">
+              Rejoindre un hackathon <Icon name="arrow" class="h-4 w-4" />
+            </a>
+          </div>
+        </div>
+        
+        <!-- Image droite + Points -->
+        <div class="relative" data-reveal style="--reveal-delay:150ms">
+          <div class="absolute -inset-4 bg-jaune/20 rounded-3xl transform rotate-3"></div>
+          <div class="absolute top-1/2 -left-8 w-32 h-32 pattern-dots text-jaune/40 -translate-y-1/2 z-0"></div>
+          <div class="relative z-10 bg-white rounded-2xl shadow-xl border border-gray-100 p-8 lg:p-12">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Axes principaux</h3>
+            <ul class="space-y-6">
+              {entre.points.map((pt: string) => (
+                <li class="flex items-start gap-4">
+                  <div class="mt-1 w-6 h-6 rounded-full bg-jaune flex items-center justify-center flex-shrink-0">
+                    <svg class="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                  </div>
+                  <span class="text-gray-700 font-medium leading-relaxed">{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .pattern-dots {
+    background-image: radial-gradient(currentColor 2px, transparent 2px);
+    background-size: 16px 16px;
+  }
+</style>

@@ -1,0 +1,217 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { PILIERS as PiliersType, BADGES as BadgesType } from "../lib/data";
+
+interface MembreProp {
+  id: number;
+  nom: string;
+  bio: string | null;
+  poles: string[];
+  badges: string[];
+  role: string;
+}
+interface PartenaireProp {
+  id: number;
+  nom: string;
+  type: string | null;
+  url: string | null;
+  thematique: string | null;
+}
+
+interface Props {
+  lang: Lang;
+  membres: MembreProp[];
+  partenaires: PartenaireProp[];
+  PILIERS: PiliersType;
+  BADGES: BadgesType;
+}
+const { lang, membres, partenaires, PILIERS, BADGES } = Astro.props;
+
+const hero = (t(lang, "hero") as Record<string, string>) ?? {};
+const stats = (t(lang, "stats") as Record<string, string>) ?? {};
+const poles = (t(lang, "poles") as Record<string, string>) ?? {};
+const membresLbl = (t(lang, "membres") as Record<string, string>) ?? {};
+const partenairesLbl = (t(lang, "partenaires") as Record<string, string>) ?? {};
+const badgesLbl = (t(lang, "badges") as Record<string, string>) ?? {};
+const cta = (t(lang, "cta") as Record<string, string>) ?? {};
+
+const poleLabels = (t(lang, "poleLabels") as Record<string, string>) ?? {};
+const poleDesc = (t(lang, "poleDesc") as Record<string, string>) ?? {};
+const badgeLabels = (t(lang, "badgeLabels") as Record<string, string>) ?? {};
+const badgeDesc = (t(lang, "badgeDesc") as Record<string, string>) ?? {};
+const roleLabels = (t(lang, "roleLabels") as Record<string, string>) ?? {};
+const partnerTypeLabels = (t(lang, "partnerTypeLabels") as Record<string, string>) ?? {};
+
+// Classes Tailwind complètes (littérales) — nécessaires car Tailwind
+// ne génère pas les classes construites dynamiquement.
+const pilierClass: Record<string, { titre: string; bordure: string }> = {
+  ia: { titre: "text-ia", bordure: "border-t-ia" },
+  bitcoin: { titre: "text-bitcoin", bordure: "border-t-bitcoin" },
+  open_source: { titre: "text-opensource", bordure: "border-t-opensource" },
+  entrepreneuriat: { titre: "text-entrepreneuriat", bordure: "border-t-entrepreneuriat" },
+};
+---
+
+<!-- Hero -->
+<section class="grid items-center gap-10 py-10 lg:grid-cols-2">
+  <div>
+    <p class="mb-3 inline-block rounded-composant border border-jaune/40 bg-jaune/10 px-3 py-1 text-sm font-medium text-jaune">
+      {hero.badge}
+    </p>
+    <h1 class="font-title text-4xl font-extrabold leading-tight sm:text-5xl">
+      {hero.title}<span class="text-jaune">{hero.titleAccent}</span>{hero.titleAfter}
+    </h1>
+    <p class="mt-6 max-w-xl text-lg text-white/70">
+      {hero.subtitle}<strong class="text-white">{hero.subtitleStrong}</strong>{hero.subtitleAfter}
+    </p>
+    <div class="mt-8 flex flex-wrap gap-4">
+      <a
+        href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
+        class="rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:brightness-110"
+      >
+        {hero.ctaJoin}
+      </a>
+      <a
+        href={lang === "en" ? "/en/task-forces" : "/task-forces"}
+        class="rounded-composant border border-white/20 px-6 py-3 font-semibold text-white transition hover:border-jaune hover:text-jaune"
+      >
+        {hero.ctaTaskForces}
+      </a>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+      <div class="font-title text-3xl font-extrabold text-jaune">{membres.length}</div>
+      <div class="mt-1 text-sm text-white/60">{stats.membres}</div>
+    </div>
+    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+      <div class="font-title text-3xl font-extrabold text-teal">{partenaires.length}</div>
+      <div class="mt-1 text-sm text-white/60">{stats.partenaires}</div>
+    </div>
+    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+      <div class="font-title text-3xl font-extrabold text-jaune">{PILIERS.length}</div>
+      <div class="mt-1 text-sm text-white/60">{stats.poles}</div>
+    </div>
+    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+      <div class="font-title text-3xl font-extrabold text-teal">{BADGES.length}</div>
+      <div class="mt-1 text-sm text-white/60">{stats.badges}</div>
+    </div>
+  </div>
+</section>
+
+<!-- Pôles -->
+<section class="mt-16">
+  <h2 class="font-title text-2xl font-bold">{poles.title}</h2>
+  <p class="mt-2 max-w-2xl text-white/60">{poles.intro}</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      PILIERS.map((p) => (
+        <article class={`rounded-carte border border-white/10 bg-anthracite/60 p-6 border-t-4 ${pilierClass[p.slug].bordure}`}>
+          <h3 class={`font-title text-lg font-bold ${pilierClass[p.slug].titre}`}>{poleLabels[p.slug] ?? p.nom}</h3>
+          <p class="mt-2 text-sm text-white/60">{poleDesc[p.slug] ?? p.desc}</p>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<!-- Annuaire membres -->
+<section class="mt-16">
+  <div class="flex items-end justify-between">
+    <h2 class="font-title text-2xl font-bold">{membresLbl.title}</h2>
+    <a href={lang === "en" ? "/en/rejoindre" : "/rejoindre"} class="text-sm text-jaune hover:underline">{membresLbl.addCta}</a>
+  </div>
+  <p class="mt-2 max-w-2xl text-white/60">{membresLbl.intro}</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      membres.map((m) => (
+        <article class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-jaune/20 font-title font-bold text-jaune">
+              {m.nom.charAt(0)}
+            </div>
+            <div>
+              <h3 class="font-title font-bold">{m.nom}</h3>
+              <p class="text-xs uppercase tracking-wide text-white/40">{roleLabels[m.role] ?? membresLbl.roleUnknown}</p>
+            </div>
+          </div>
+          {m.bio && <p class="mt-3 text-sm text-white/60">{m.bio}</p>}
+          {m.poles.length > 0 && (
+            <div class="mt-3 flex flex-wrap gap-2">
+              {m.poles.map((p) => (
+                <span class="rounded-composant bg-white/5 px-2 py-1 text-xs text-white/70">
+                  {poleLabels[p] ?? p}
+                </span>
+              ))}
+            </div>
+          )}
+          {m.badges.length > 0 && (
+            <div class="mt-3 flex flex-wrap gap-2">
+              {m.badges.map((b) => (
+                <span class="rounded-composant border border-teal/30 bg-teal/10 px-2 py-1 text-xs text-teal">
+                  {badgeLabels[b] ?? b}
+                </span>
+              ))}
+            </div>
+          )}
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<!-- Partenaires -->
+<section class="mt-16">
+  <h2 class="font-title text-2xl font-bold">{partenairesLbl.title}</h2>
+  <p class="mt-2 max-w-2xl text-white/60">{partenairesLbl.intro}</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      partenaires.map((p) => (
+        <a
+          href={p.url ?? "#"}
+          class="group rounded-carte border border-white/10 bg-anthracite/60 p-6 transition hover:border-jaune"
+        >
+          <h3 class="font-title font-bold group-hover:text-jaune">{p.nom}</h3>
+          <p class="mt-1 text-xs text-white/50">{partnerTypeLabels[p.type ?? ""] ?? p.type ?? partenairesLbl.defaultType}</p>
+          {p.thematique && (
+            <p class="mt-2 text-xs text-teal">{poleLabels[p.thematique] ?? p.thematique}</p>
+          )}
+        </a>
+      ))
+    }
+  </div>
+  <p class="mt-6">
+    <a href={lang === "en" ? "/en/devenir-partenaire" : "/devenir-partenaire"} class="text-sm text-jaune hover:underline">
+      {partenairesLbl.cta}
+    </a>
+  </p>
+</section>
+
+<!-- Badges -->
+<section class="mt-16">
+  <h2 class="font-title text-2xl font-bold">{badgesLbl.title}</h2>
+  <p class="mt-2 max-w-2xl text-white/60">{badgesLbl.intro}</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      BADGES.map((b) => (
+        <article class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
+          <div class="text-3xl">{b.emoji}</div>
+          <h3 class="mt-2 font-title font-bold text-jaune">{badgeLabels[b.nom] ?? b.nom}</h3>
+          <p class="mt-2 text-sm text-white/60">{badgeDesc[b.nom] ?? b.desc}</p>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<!-- CTA adhésion -->
+<section class="mt-16 rounded-carte border border-jaune/30 bg-jaune/5 p-10 text-center">
+  <h2 class="font-title text-3xl font-extrabold">{cta.title}</h2>
+  <p class="mx-auto mt-3 max-w-xl text-white/70">{cta.text}</p>
+  <a
+    href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
+    class="mt-6 inline-block rounded-composant bg-jaune px-8 py-3 font-semibold text-navy transition hover:brightness-110"
+  >
+    {cta.button}
+  </a>
+</section>

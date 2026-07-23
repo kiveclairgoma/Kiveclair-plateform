@@ -1,0 +1,166 @@
+---
+import Base from "../../layouts/Base.astro";
+import { PILIERS } from "../../lib/data";
+import { t } from "../../i18n/utils";
+
+export const prerender = false;
+
+const lang = "en" as const;
+const piliers = Object.entries(PILIERS);
+const types = [
+  { val: "meetup", label: t(lang, "types.meetup") as string },
+  { val: "conference", label: t(lang, "types.conference") as string },
+  { val: "hackathon", label: t(lang, "types.hackathon") as string },
+  { val: "atelier", label: t(lang, "types.atelier") as string },
+];
+const p = (t(lang, "proposer") as Record<string, any>);
+const f = (t(lang, "proposer.form") as Record<string, any>);
+---
+
+<Base
+  lang="en"
+  title={t(lang, "metaTitle") as string}
+  description={t(lang, "metaDesc") as string}
+  active="proposer"
+>
+  <section class="py-8">
+    <p class="mb-4 inline-block rounded-full bg-jaune/15 px-4 py-1 text-sm font-medium text-jaune">
+      {p.badge}
+    </p>
+    <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight sm:text-4xl">
+      {p.title}
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg text-white/70">
+      {p.intro}<strong class="text-white">{p.introStrong}</strong>{p.introSuite}
+    </p>
+
+    <div class="mt-6 rounded-carte border border-jaune/30 bg-jaune/5 p-5 text-sm text-white/80">
+      <strong class="text-jaune">{p.commentTitle}</strong> {p.commentBody}<strong class="text-white">{p.commentStrong}</strong>{p.commentSuite}
+    </div>
+  </section>
+
+  <section class="py-4">
+    <form
+      id="proposition-form"
+      class="grid gap-6 rounded-carte border border-white/10 bg-anthracite/50 p-8"
+      action="/api/proposition-evenement"
+      method="post"
+    >
+      <div class="grid gap-6 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-sm font-medium text-white/80">{f.region}</span>
+          <input
+            type="text"
+            name="region"
+            required
+            placeholder={f.regionPh}
+            class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"
+          />
+        </label>
+        <label class="block">
+          <span class="text-sm font-medium text-white/80">{f.ville}</span>
+          <input
+            type="text"
+            name="ville"
+            required
+            placeholder={f.villePh}
+            class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"
+          />
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.theme}</span>
+        <select
+          name="theme"
+          required
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white outline-none focus:border-jaune"
+        >
+          <option value="" disabled selected>{f.themePh}</option>
+          {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.type}</span>
+        <select
+          name="type_event"
+          required
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white outline-none focus:border-jaune"
+        >
+          <option value="" disabled selected>{f.typePh}</option>
+          {types.map((ty) => <option value={ty.val}>{ty.label}</option>)}
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.public}</span>
+        <input
+          type="text"
+          name="public_cible"
+          placeholder={f.publicPh}
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"
+        />
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.date}</span>
+        <input
+          type="date"
+          name="date"
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white outline-none focus:border-jaune"
+        />
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.cout}</span>
+        <input
+          type="number"
+          name="cout_estime_porteur"
+          min="0"
+          step="50"
+          placeholder={f.coutPh}
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"
+        />
+        <span class="mt-2 block text-xs text-white/50">{f.coutAide}</span>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-white/80">{f.dossier}</span>
+        <textarea
+          name="dossier"
+          rows="6"
+          required
+          placeholder={f.dossierPh}
+          class="mt-2 w-full rounded-composant border border-white/15 bg-navy/60 px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"
+        ></textarea>
+      </label>
+
+      <button
+        type="submit"
+        class="justify-self-start rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+      >
+        {f.submit}
+      </button>
+      <p class="text-xs text-white/40">{f.demo}</p>
+      <p id="proposition-msg" class="text-sm text-jaune"></p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById("proposition-form") as HTMLFormElement | null;
+  const msg = document.getElementById("proposition-msg");
+  if (form && msg) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch("/api/proposition-evenement", { method: "POST", body: fd });
+      const data = await res.json();
+      msg.textContent = data.ok
+        ? "Proposal sent! Our team will review it in HQ."
+        : (data.error ?? "Error");
+      if (data.ok) setTimeout(() => form.reset(), 1200);
+    });
+  }
+</script>

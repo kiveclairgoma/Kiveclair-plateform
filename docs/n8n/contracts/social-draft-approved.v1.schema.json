@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kiveclair.org/schemas/n8n/social-draft-approved.v1.schema.json",
+  "title": "Kiveclair social draft approved event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "idempotencyKey",
+    "actor",
+    "resource",
+    "publication"
+  ],
+  "properties": {
+    "eventType": {
+      "const": "social.draft.approved.v1"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 100
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^socialDraft:[1-9][0-9]*:v[1-9][0-9]*:(facebook|instagram|linkedin|x)$",
+      "maxLength": 150
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "scope"],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "role": {
+          "enum": ["lead", "admin", "hq"]
+        },
+        "scope": {
+          "const": "media"
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "version", "status"],
+      "properties": {
+        "type": {
+          "const": "socialDraft"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "const": "approved"
+        }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "platform", "content", "media", "settings"],
+      "properties": {
+        "mode": {
+          "enum": ["draft", "schedule"]
+        },
+        "scheduledAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "platform": {
+          "enum": ["facebook", "instagram", "linkedin", "x"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "linkUrl": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "media": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url"],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://",
+                "maxLength": 2048
+              },
+              "altText": {
+                "type": ["string", "null"],
+                "maxLength": 2000
+              },
+              "mimeType": {
+                "type": ["string", "null"],
+                "maxLength": 100
+              }
+            }
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "instagramPostType": {
+              "enum": ["post", "story"]
+            },
+            "linkedinCarousel": {
+              "type": "boolean"
+            },
+            "xWhoCanReply": {
+              "const": "everyone"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "schedule"
+              }
+            }
+          },
+          "then": {
+            "required": ["scheduledAt"],
+            "properties": {
+              "scheduledAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "platform": {
+                "const": "instagram"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "settings": {
+                "required": ["instagramPostType"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import RejoindreContent from "../components/RejoindreContent.astro";
+import { t } from "../i18n/utils";
+
+const r = (t("fr", "rejoindre") as Record<string, any>) ?? {};
+---
+
+<Base lang="fr" title={r.metaTitle} description={r.metaDesc}>
+  <PageHero title={r.title} intro={r.intro} />
+  <RejoindreContent lang="fr" />
+</Base>

@@ -1,0 +1,71 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const r = (t(lang, "ressources") as Record<string, any>) ?? {};
+const books = (r.books as any[]) ?? [];
+const tutos = (r.tutos as string[]) ?? [];
+---
+
+<div class="flex flex-col">
+
+  <!-- Bibliothèque -->
+  <section class="mx-auto w-full max-w-ecran px-6 py-16">
+    <div class="max-w-3xl" data-reveal>
+      <div class="flex items-center gap-3">
+        <Icon name="book" class="h-8 w-8 text-jaune" />
+        <h2 class="font-title text-3xl font-bold lg:text-4xl">{r.biblioTitle}</h2>
+      </div>
+      <p class="mt-5 leading-relaxed text-muted">{r.biblioText}</p>
+    </div>
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+      {books.map((b, i) => (
+        <div class="card-premium p-6" data-reveal style={`--reveal-delay:${i * 100}ms`}>
+          <div class="mb-4 flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-surface/60">
+            <Icon name="book" class="h-12 w-12 text-muted/30" />
+          </div>
+          <h3 class="font-title text-base font-bold">{b.titre}</h3>
+          <p class="mt-1 text-sm text-muted">{b.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Tutoriels -->
+  <section class="border-y border-bord/60 bg-surface/50">
+    <div class="mx-auto w-full max-w-ecran px-6 py-16">
+      <div class="max-w-3xl" data-reveal>
+        <div class="flex items-center gap-3">
+          <Icon name="file" class="h-8 w-8 text-jaune" />
+          <h2 class="font-title text-3xl font-bold lg:text-4xl">{r.tutosTitle}</h2>
+        </div>
+        <p class="mt-4 text-muted">{r.tutosText}</p>
+      </div>
+      <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {tutos.map((tuto, i) => (
+          <div class="card-premium flex items-center gap-3 p-4" data-reveal style={`--reveal-delay:${(i % 4) * 90}ms`}>
+            <Icon name="arrow" class="h-4 w-4 shrink-0 text-jaune" />
+            <span class="text-sm font-medium">{tuto}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Vidéos -->
+  <section class="mx-auto w-full max-w-ecran px-6 py-16">
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <Icon name="play" class="mx-auto h-14 w-14 text-jaune" />
+      <h2 class="mt-5 font-title text-3xl font-bold lg:text-4xl">{r.videosTitle}</h2>
+      <p class="mt-4 text-muted">{r.videosText}</p>
+      <a href="https://youtube.com/@kiveclair" target="_blank" rel="noopener noreferrer" class="btn btn-primary mt-8">
+        {r.videosCta} <Icon name="arrow" class="h-4 w-4" />
+      </a>
+    </div>
+  </section>
+</div>

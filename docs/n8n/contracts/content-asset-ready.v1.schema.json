@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kiveclair.org/schemas/n8n/content-asset-ready.v1.schema.json",
+  "title": "Kiveclair content asset ready callback v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventType", "eventVersion", "resource", "asset"],
+  "properties": {
+    "eventType": { "const": "content.asset.ready.v1" },
+    "eventVersion": { "const": 1 },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "version"],
+      "properties": {
+        "type": { "enum": ["socialDraft", "articleDraft"] },
+        "id": { "type": "integer", "minimum": 1 },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "url", "altText"],
+      "properties": {
+        "type": { "enum": ["image", "video"] },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "altText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "credit": { "type": ["string", "null"], "maxLength": 200 }
+      }
+    }
+  }
+}

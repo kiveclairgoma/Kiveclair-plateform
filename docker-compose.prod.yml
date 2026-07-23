@@ -1,0 +1,118 @@
+# Déploiement Dokploy : un service par sous-domaine.
+# Les apps hub, events, community et admin sont des serveurs Astro SSR Node.
+# Dokploy route leurs domaines vers le port interne 4321.
+
+x-ssr-environment: &ssr-environment
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: 4321
+  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être définie dans Dokploy}
+
+x-ssr-healthcheck: &ssr-healthcheck
+  test:
+    - CMD
+    - node
+    - -e
+    - "require('http').get({host:'127.0.0.1',port:process.env.PORT,path:'/'},r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+  interval: 30s
+  timeout: 5s
+  start_period: 10s
+  retries: 3
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kiveclair}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini dans Dokploy}
+      POSTGRES_DB: ${POSTGRES_DB:-kiveclair}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kiveclair} -d ${POSTGRES_DB:-kiveclair}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vitrine:
+    build:
+      context: .
+      dockerfile: apps/vitrine/Dockerfile
+    restart: always
+
+  academy:
+    build:
+      context: .
+      dockerfile: apps/academy/Dockerfile
+    restart: always
+    environment:
+      <<: *ssr-environment
+      N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL: ${N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL:-}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+    expose: ["4321"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *ssr-healthcheck
+
+  hub:
+    build:
+      context: .
+      dockerfile: apps/hub/Dockerfile
+    restart: always
+    environment: *ssr-environment
+    expose: ["4321"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *ssr-healthcheck
+
+  community:
+    build:
+      context: .
+      dockerfile: apps/community/Dockerfile
+    restart: always
+    environment: *ssr-environment
+    expose: ["4321"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *ssr-healthcheck
+
+  events:
+    build:
+      context: .
+      dockerfile: apps/events/Dockerfile
+    restart: always
+    environment: *ssr-environment
+    expose: ["4321"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *ssr-healthcheck
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    restart: always
+    environment:
+      <<: *ssr-environment
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+      N8N_AGENT_CHAT_WEBHOOK_URL: ${N8N_AGENT_CHAT_WEBHOOK_URL:-}
+      N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-}
+    expose: ["4321"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *ssr-healthcheck
+
+  media:
+    build:
+      context: .
+      dockerfile: apps/media/Dockerfile
+    restart: always
+
+volumes:
+  pgdata:

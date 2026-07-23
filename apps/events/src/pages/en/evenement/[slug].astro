@@ -1,0 +1,163 @@
+---
+import Base from "../../../layouts/Base.astro";
+import {
+  getEvenementById,
+  PILIERS,
+  formatDate,
+  type EvenementRow,
+} from "../../../lib/data";
+import { t } from "../../../i18n/utils";
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const id = Number(slug);
+const { row: evt, source } = await getEvenementById(id);
+const lang = "en" as const;
+const base = "/en";
+
+if (!evt) {
+  return Astro.redirect("/en/");
+}
+const pilier = evt.pilier ? PILIERS[evt.pilier] : null;
+const estPasse = new Date(evt.date).getTime() < Date.now();
+---
+
+<Base
+  lang="en"
+  title={`${evt.titre} — Kiveclair Events`}
+  description={evt.description ?? evt.titre}
+  active="agenda"
+>
+  <a href={`${base}/`} class="text-sm text-white/60 hover:text-jaune">{t(lang, "evt.retour")}</a>
+
+  <section class="py-8">
+    <div class="grid gap-8 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
+            {t(lang, "types." + evt.type)}
+          </span>
+          {
+            pilier && (
+              <span
+                class="rounded-full px-3 py-1 text-xs font-medium text-navy"
+                style={`background:${pilier.couleur}`}
+              >
+                {pilier.label}
+              </span>
+            )
+          }
+          {
+            estPasse && (
+              <span class="rounded-full bg-white/5 px-3 py-1 text-xs text-white/50">
+                {t(lang, "evt.passe")}
+              </span>
+            )
+          }
+        </div>
+
+        <h1 class="mt-4 font-title text-3xl font-extrabold leading-tight sm:text-4xl">
+          {evt.titre}
+        </h1>
+
+        <dl class="mt-6 grid gap-4 sm:grid-cols-2">
+          <div class="rounded-carte border border-white/10 bg-anthracite/60 p-4">
+            <dt class="text-xs uppercase tracking-wide text-white/50">{t(lang, "evt.date")}</dt>
+            <dd class="mt-1 font-medium">{formatDate(evt.date)}</dd>
+          </div>
+          <div class="rounded-carte border border-white/10 bg-anthracite/60 p-4">
+            <dt class="text-xs uppercase tracking-wide text-white/50">{t(lang, "evt.lieu")}</dt>
+            <dd class="mt-1 font-medium">
+              {evt.ville ?? t(lang, "evt.aDefinir")}{evt.lieu ? ` — ${evt.lieu}` : ""}
+              {evt.region ? ` (${evt.region})` : ""}
+            </dd>
+          </div>
+        </dl>
+
+        {
+          evt.description && (
+            <div class="mt-8">
+              <h2 class="font-title text-xl font-bold">{t(lang, "evt.programme")}</h2>
+              <p class="mt-3 leading-relaxed text-white/70">{evt.description}</p>
+            </div>
+          )
+        }
+
+        {
+          evt.intervenants && evt.intervenants.length > 0 && (
+            <div class="mt-8">
+              <h2 class="font-title text-xl font-bold">{t(lang, "evt.intervenants")}</h2>
+              <ul class="mt-3 flex flex-wrap gap-2">
+                {evt.intervenants.map((i) => (
+                  <li class="rounded-full border border-white/15 px-3 py-1 text-sm text-white/80">
+                    {i}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+
+      <!-- Sidebar inscription / affiche -->
+      <aside class="lg:col-span-1">
+        <div class="sticky top-24 rounded-carte border border-white/10 bg-anthracite/60 p-6">
+          {
+            evt.afficheUrl ? (
+              <img
+                src={evt.afficheUrl}
+                alt={`Affiche : ${evt.titre}`}
+                class="mb-4 w-full rounded-composant"
+              />
+            ) : (
+              <div class="mb-4 flex aspect-[3/4] w-full items-center justify-center rounded-composant bg-navy/60 text-center text-sm text-white/40">
+                {t(lang, "evt.afficheAVenir")}
+              </div>
+            )
+          }
+
+          {
+            estPasse ? (
+              <p class="rounded-composant bg-white/5 px-4 py-3 text-center text-sm text-white/60">
+                {t(lang, "evt.termine")}
+              </p>
+            ) : evt.lienInscription ? (
+              <a
+                href={evt.lienInscription}
+                class="block rounded-composant bg-jaune px-6 py-3 text-center font-semibold text-navy transition hover:opacity-90"
+              >
+                {t(lang, "evt.inscrire")}
+              </a>
+            ) : (
+              <p class="rounded-composant bg-white/5 px-4 py-3 text-center text-sm text-white/60">
+                {t(lang, "evt.bientot")}
+              </p>
+            )
+          }
+        </div>
+      </aside>
+    </div>
+
+    {
+      source === "seed" && (
+        <p class="mt-6 inline-block rounded bg-white/5 px-3 py-1 text-xs text-white/50">
+          {t(lang, "evt.seed")}
+        </p>
+      )
+    }
+  </section>
+
+  <section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
+    <h2 class="font-title text-xl font-bold text-jaune">{t(lang, "evt.prochainTitle")}</h2>
+    <p class="mt-2 max-w-2xl text-white/70">
+      {t(lang, "evt.prochainBody")}
+    </p>
+    <a
+      href={`${base}/proposer`}
+      class="mt-4 inline-block rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+    >
+      {t(lang, "evt.prochainCta")}
+    </a>
+  </section>
+</Base>

@@ -1,0 +1,66 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { PILIERS as PiliersType } from "../lib/data";
+
+interface TaskForceProp {
+  id: number;
+  titre: string;
+  pole: string | null;
+  description: string | null;
+}
+
+interface Props {
+  lang: Lang;
+  taskForces: TaskForceProp[];
+  PILIERS: PiliersType;
+}
+const { lang, taskForces, PILIERS } = Astro.props;
+
+const tf = (t(lang, "taskForces") as Record<string, string>) ?? {};
+const poleLabels = (t(lang, "poleLabels") as Record<string, string>) ?? {};
+
+const pilierColor: Record<string, string> = {
+  ia: "text-ia",
+  bitcoin: "text-bitcoin",
+  open_source: "text-opensource",
+  entrepreneuriat: "text-entrepreneuriat",
+};
+const joinHref = lang === "en" ? "/en/rejoindre" : "/rejoindre";
+---
+
+<section class="py-6">
+  <p class="mb-3 inline-block rounded-composant border border-jaune/40 bg-jaune/10 px-3 py-1 text-sm font-medium text-jaune">
+    {tf.badge}
+  </p>
+  <h1 class="font-title text-4xl font-extrabold">{tf.title}</h1>
+  <p class="mt-4 max-w-2xl text-lg text-white/70">{tf.intro}</p>
+
+  <div class="mt-10 grid gap-5 lg:grid-cols-2">
+    {
+      taskForces.map((tff) => (
+        <article class="flex flex-col rounded-carte border border-white/10 bg-anthracite/60 p-6">
+          <div class="flex items-start justify-between gap-4">
+            <h2 class="font-title text-xl font-bold">{tff.titre}</h2>
+            {tff.pole && (
+              <span class={`shrink-0 rounded-composant bg-white/5 px-2 py-1 text-xs ${pilierColor[tff.pole] ?? "text-white/70"}`}>
+                {poleLabels[tff.pole] ?? tff.pole}
+              </span>
+            )}
+          </div>
+          {tff.description && <p class="mt-3 text-sm text-white/60">{tff.description}</p>}
+          <a
+            href={joinHref}
+            class="mt-5 inline-block self-start rounded-composant border border-jaune/40 px-4 py-2 text-sm font-semibold text-jaune transition hover:bg-jaune/10"
+          >
+            {tf.help}
+          </a>
+        </article>
+      ))
+    }
+  </div>
+
+  <p class="mt-10 text-center text-white/60">
+    {tf.ideaText}
+    <a href={joinHref} class="text-jaune hover:underline">{tf.ideaCta}</a>.
+  </p>
+</section>

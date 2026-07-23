@@ -1,0 +1,114 @@
+---
+import AdminLayout from "../layouts/Admin.astro";
+import { parseCursor } from "@kiveclair/db";
+import { listMemberCardsPage } from "../lib/crm";
+
+export const prerender = false;
+
+const cursor = parseCursor(Astro.url.searchParams.get("cursor"));
+const page = await listMemberCardsPage({ limit: 50, cursor });
+const membres = page.rows;
+const poleColors: Record<string, string> = {
+  bitcoin: "#F2BF30",
+  ia: "#7C8CF8",
+  open_source: "#00AF91",
+  entrepreneuriat: "#FF8A5B",
+};
+const fmtDate = (date: Date | string) => new Date(date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+---
+
+<AdminLayout title="CRM Membres — Kiveclair Admin" active="membres">
+  <div class="crm-hero" data-reveal>
+    <div>
+      <p class="eyebrow">ADMIN CRM · IDENTITÉS ET ACCÈS</p>
+      <h1 class="font-title text-3xl font-extrabold">Comptes & responsabilités</h1>
+      <p>Visualisez en un coup d’œil le rôle réel, les domaines de responsabilité et les droits calculés de chaque membre.</p>
+    </div>
+    <span>{membres.length} profils sur cette page</span>
+  </div>
+
+  <div class="card-premium mt-8 overflow-x-auto" data-reveal>
+    <table class="w-full min-w-[42rem] text-left text-sm">
+      <thead>
+        <tr class="border-b border-bord/40 text-xs uppercase tracking-wide text-muted">
+          <th class="px-5 py-3.5 font-semibold">Membre</th>
+          <th class="px-5 py-3.5 font-semibold">Pôles</th>
+          <th class="px-5 py-3.5 font-semibold">Rôle</th>
+          <th class="px-5 py-3.5 font-semibold">Statut</th>
+          <th class="px-5 py-3.5 font-semibold">Adhésion</th>
+          <th class="px-5 py-3.5 font-semibold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {membres.map((m) => (
+          <tr class="border-b border-bord/20 transition hover:bg-surface/40">
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-jaune/15 font-title text-xs font-bold text-jaune">
+                  {m.nom.split(" ").map((w: string) => w[0]).slice(0, 2).join("")}
+                </span>
+                <div class="min-w-0">
+                  <p class="font-semibold text-text">{m.nom}</p>
+                  <p class="truncate text-xs text-muted">{m.email}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-5 py-4">
+              <div class="flex flex-wrap gap-1.5">
+                {(m.poles ?? []).map((p: string) => (
+                  <span class="rounded-full px-2 py-0.5 text-xs font-medium" style={`background:${poleColors[p] ?? "#555"}22;color:${poleColors[p] ?? "#999"}`}>{p}</span>
+                ))}
+                {(!m.poles || m.poles.length === 0) && <span class="text-xs text-muted">—</span>}
+              </div>
+            </td>
+            <td class="px-5 py-4">
+              <span class:list={["role-badge", `tone-${m.presentation.tone}`]}>{m.presentation.label}</span>
+              <p class="rights-preview">{m.presentation.rights.slice(0, 2).join(" · ") || "Aucun droit Admin"}</p>
+            </td>
+            <td class="px-5 py-4">
+              <span class:list={[
+                "rounded-full px-2.5 py-0.5 text-xs font-bold",
+                m.statut === "approved" && "bg-teal/15 text-teal",
+                m.statut === "pending" && "bg-jaune/15 text-jaune",
+                m.statut === "rejected" && "bg-red-500/15 text-red-400",
+              ]}>{m.statut}</span>
+            </td>
+            <td class="px-5 py-4 text-xs text-muted">{fmtDate(m.dateAdhesion)}</td>
+            <td class="px-5 py-4 text-right">
+              <a href={`/membres/${m.id}`} class="profile-link">Profil & historique</a>
+              {m.statut !== "approved" && (
+                <form method="post" action="/api/membre" class="inline">
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="statut" value="approved" />
+                  <button type="submit" class="rounded-lg bg-teal/15 px-3 py-1 text-xs font-semibold text-teal transition hover:bg-teal/25">Approuver</button>
+                </form>
+              )}
+              {m.statut !== "rejected" && (
+                <form method="post" action="/api/membre" class="inline">
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="statut" value="rejected" />
+                  <button type="submit" class="rounded-lg bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-400 transition hover:bg-red-500/20">Rejeter</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {membres.length === 0 && (
+      <p class="p-10 text-center text-sm text-muted">Aucun membre (ou base indisponible).</p>
+    )}
+  </div>
+  {page.nextCursor && (
+    <div class="mt-6 flex justify-end">
+      <a class="btn border border-bord/50 bg-surface text-text hover:border-jaune" href={`/membres?cursor=${page.nextCursor}`}>
+        Membres suivants →
+      </a>
+    </div>
+  )}
+</AdminLayout>
+
+<style>
+  .crm-hero{display:flex;justify-content:space-between;gap:2rem;align-items:end;padding:1.5rem;border:1px solid rgb(var(--color-border)/.5);border-radius:1.25rem;background:radial-gradient(circle at 10% 0%,rgb(var(--color-yellow)/.12),transparent 34%),rgb(var(--color-surface)/.65)}
+  .crm-hero h1{margin:.2rem 0}.crm-hero>div>p:last-child{max-width:48rem;margin:.6rem 0 0;color:rgb(var(--color-muted));font-size:.88rem}.crm-hero>span{white-space:nowrap;padding:.5rem .75rem;border-radius:99px;background:rgb(var(--color-yellow)/.12);color:rgb(var(--color-yellow));font-size:.75rem;font-weight:700}.eyebrow{margin:0;color:rgb(var(--color-yellow));font-size:.68rem;font-weight:800;letter-spacing:.15em}.role-badge{display:inline-flex;padding:.3rem .55rem;border-radius:99px;font-size:.7rem;font-weight:800}.tone-jaune{background:rgb(var(--color-yellow)/.14);color:rgb(var(--color-yellow))}.tone-teal{background:rgb(var(--color-teal)/.14);color:rgb(var(--color-teal))}.tone-violet{background:rgb(145 115 255/.14);color:#9173ff}.tone-muted{background:rgb(var(--color-border)/.35);color:rgb(var(--color-muted))}.rights-preview{max-width:14rem;margin:.35rem 0 0;color:rgb(var(--color-muted));font-size:.64rem;line-height:1.4}.profile-link{display:inline-block;margin-right:.45rem;padding:.3rem .55rem;border:1px solid rgb(var(--color-border)/.55);border-radius:.55rem;color:rgb(var(--color-text));font-size:.7rem;font-weight:700;text-decoration:none}.profile-link:hover{border-color:rgb(var(--color-yellow));color:rgb(var(--color-yellow))}@media(max-width:700px){.crm-hero{align-items:start;flex-direction:column}}
+</style>

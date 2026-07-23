@@ -1,0 +1,207 @@
+---
+import Base from "../layouts/Base.astro";
+import {
+  getProjets,
+  PILIERS,
+  type ProjetRow,
+} from "../lib/data";
+import { t } from "../i18n/utils";
+
+export const prerender = false;
+
+const lang = "fr" as const;
+const { rows: projets, source } = await getProjets();
+
+const pr = (t(lang, "projets") as Record<string, any>);
+const pf = (t(lang, "projets.form") as Record<string, any>);
+const piliers = Object.entries(PILIERS);
+const typesSoutienOptions: { val: string; label: string }[] = [
+  { val: "Accompagnement", label: t(lang, "projets.soutien.accompagnement") as string },
+  { val: "Mentorat", label: t(lang, "projets.soutien.mentorat") as string },
+  { val: "Formation", label: t(lang, "projets.soutien.formation") as string },
+  { val: "Matériel", label: t(lang, "projets.soutien.materiel") as string },
+  { val: "Infrastructure", label: t(lang, "projets.soutien.infrastructure") as string },
+  { val: "Hébergement", label: t(lang, "projets.soutien.hebergement") as string },
+  { val: "Contenu", label: t(lang, "projets.soutien.contenu") as string },
+  { val: "Financement", label: t(lang, "projets.soutien.financement") as string },
+];
+// Map technique -> libellé traduit pour les valeurs stockées (seed).
+const soutienLabel = (s: string) =>
+  typesSoutienOptions.find((o) => o.val === s)?.label ?? s;
+---
+
+<Base
+  title={t(lang, "metaTitle") as string}
+  description={t(lang, "metaDesc") as string}
+  active="projets"
+>
+  <section class="py-8">
+    <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight sm:text-4xl text-text">
+      Projets de la communauté
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg text-muted">
+      Découvrez les projets portés par les membres de la communauté Kiveclair. <strong class="text-text">Vous avez un projet ?</strong> Présentez-le lors d'un de nos meetups pour le faire connaître au grand public et l'afficher sur cette plateforme !
+    </p>
+    {
+      source === "seed" && (
+        <p class="mt-4 inline-block rounded bg-surface border border-border px-3 py-1 text-xs text-muted">
+          {pr.seed}
+        </p>
+      )
+    }
+  </section>
+
+  <section class="py-4">
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        projets.map((p: ProjetRow) => {
+          const pilier = PILIERS[p.thematique];
+          return (
+            <article class="rounded-carte border border-bord bg-surface shadow-sm p-6">
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-medium text-navy"
+                  style={`background:${pilier.couleur}`}
+                >
+                  {pilier.label}
+                </span>
+                {p.etape && (
+                  <span class="text-xs text-muted">{p.etape}</span>
+                )}
+              </div>
+              <h2 class="mt-4 font-title text-lg font-bold leading-snug text-text">{p.titre}</h2>
+              <p class="mt-2 text-sm text-muted">{p.description}</p>
+              {p.impactVise && (
+                <p class="mt-3 border-l-2 border-jaune pl-3 text-sm text-muted">
+                  <span class="font-medium text-text">{pr.impact}</span> {p.impactVise}
+                </p>
+              )}
+              {p.typeSoutien && p.typeSoutien.length > 0 && (
+                <div class="mt-4 flex flex-wrap gap-2">
+                  {p.typeSoutien.map((s) => (
+                    <span class="rounded-full border border-bord px-3 py-1 text-xs text-muted">
+                      {soutienLabel(s)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Formulaire de soumission de projet -->
+  <section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
+    <h2 class="font-title text-2xl font-bold text-jaune">Présenter votre projet</h2>
+    <p class="mt-2 max-w-2xl text-muted">
+      <strong>Procédure :</strong> Vous remplissez ce court formulaire pour présenter votre initiative. Notre équipe étudiera votre proposition et vous contactera rapidement. Si votre projet est retenu, vous serez programmé pour venir présenter votre solution lors de notre prochain meetup dédié à l'entrepreneuriat !
+    </p>
+
+    <form
+      id="projet-form"
+      class="mt-6 grid gap-6 rounded-carte border border-bord bg-surface shadow-sm p-8"
+      action="/api/projet"
+      method="post"
+      enctype="multipart/form-data"
+    >
+      <label class="block">
+        <span class="text-sm font-medium text-text">{pf.porteur}</span>
+        <input
+          type="text"
+          name="porteur"
+          required
+          placeholder={pf.porteurPh}
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+        />
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-text">{pf.thematique}</span>
+        <select
+          name="thematique"
+          required
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
+        >
+          <option value="" disabled selected>{pf.thematiquePh}</option>
+          {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-text">{pf.titre}</span>
+        <input
+          type="text"
+          name="titre"
+          required
+          placeholder={pf.titrePh}
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+        />
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-text">{pf.description}</span>
+        <textarea
+          name="description"
+          rows="4"
+          required
+          placeholder={pf.descriptionPh}
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+        ></textarea>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-text">{pf.impact}</span>
+        <textarea
+          name="impact_vise"
+          rows="3"
+          placeholder={pf.impactPh}
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
+        ></textarea>
+      </label>
+
+      <label class="block">
+        <span class="text-sm font-medium text-text">Dossier du projet (PDF) *</span>
+        <input
+          type="file"
+          name="dossier_pdf"
+          accept="application/pdf"
+          required
+          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune hover:file:bg-jaune/30"
+        />
+        <span class="mt-2 block text-xs text-muted">Veuillez joindre une présentation détaillée de votre projet.</span>
+      </label>
+
+      <button
+        type="submit"
+        class="justify-self-start rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+      >
+        Proposer mon projet
+      </button>
+      <p class="text-xs text-muted">{pf.demo}</p>
+      <p id="projet-msg" class="text-sm text-jaune"></p>
+    </form>
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById("projet-form") as HTMLFormElement | null;
+  const msg = document.getElementById("projet-msg");
+  if (form && msg) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const file = fd.get("dossier_pdf") as File | null;
+      msg.textContent = "Envoi du projet en cours...";
+
+      const res = await fetch("/api/projet", { method: "POST", body: fd });
+      const data = await res.json();
+      
+      msg.textContent = data.ok
+        ? `Projet soumis avec succès (Fichier : ${file?.name || "aucun"}). L'équipe le validera dans HQ.`
+        : (data.error ?? "Erreur");
+      if (data.ok) setTimeout(() => form.reset(), 2000);
+    });
+  }
+</script>

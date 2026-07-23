@@ -1,0 +1,229 @@
+---
+import AdminLayout from "../../layouts/Admin.astro";
+import { listAgentCards, listConversationMessages } from "../../lib/agent-control";
+import { rolePresentation } from "../../lib/agents";
+
+export const prerender = false;
+
+const membre = Astro.locals.membre!;
+const { scopes, agents } = await listAgentCards(membre.id, membre.role);
+const conversation = await listConversationMessages(membre.id);
+const access = rolePresentation(membre.role, scopes);
+const activeCount = agents.filter((agent) => agent.status === "active" || agent.status === "running").length;
+const pendingCount = agents.filter((agent) => agent.desiredStatus !== agent.status).length;
+const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+const statusLabel: Record<string, string> = {
+  paused: "En pause",
+  active: "Actif",
+  running: "En cours",
+  error: "Erreur",
+  pending: "En attente",
+  completed: "Terminé",
+  failed: "Échec",
+};
+---
+
+<AdminLayout title="Centre des agents IA — Kiveclair" active="agents">
+  <section class="hero-panel">
+    <div>
+      <p class="eyebrow">AI OPERATIONS · CONTRÔLE HUMAIN</p>
+      <h1>Centre de contrôle des agents</h1>
+      <p class="lede">Pilotez l’écosystème Hermes depuis une surface unique, avec autorisation RBAC, traçabilité PostgreSQL et orchestration n8n signée.</p>
+    </div>
+    <div class="access-card">
+      <span class="access-dot"></span>
+      <div><small>Périmètre connecté</small><strong>{access.label}</strong></div>
+    </div>
+  </section>
+
+  <section class="metrics" aria-label="Résumé des agents">
+    <article><span>{agents.length}</span><p>agents visibles</p></article>
+    <article><span>{activeCount}</span><p>actifs</p></article>
+    <article><span>{agents.length - activeCount}</span><p>en pause</p></article>
+    <article><span>{pendingCount}</span><p>transitions demandées</p></article>
+  </section>
+
+  <div class="workspace">
+    <section aria-labelledby="agents-title">
+      <div class="section-head">
+        <div><p class="eyebrow">REGISTRE DURABLE</p><h2 id="agents-title">Votre escouade IA</h2></div>
+        <span class="secure-badge">RBAC actif</span>
+      </div>
+
+      <div class="agent-grid">
+        {agents.map((agent) => (
+          <article class={`agent-card accent-${agent.accent}`} data-agent-card={agent.slug}>
+            <div class="agent-top">
+              <div class="agent-avatar" aria-hidden="true">{agent.shortName.slice(0, 2).toUpperCase()}</div>
+              <div class="agent-state">
+                <span class:list={["status-dot", `status-${agent.status}`]}></span>
+                <span>{statusLabel[agent.status] ?? agent.status}</span>
+              </div>
+            </div>
+            <h3>{agent.name}</h3>
+            <p>{agent.function}</p>
+            <dl>
+              <div><dt>Dernière exécution</dt><dd>{agent.lastRunAt ? fmt.format(agent.lastRunAt) : "Jamais"}</dd></div>
+              <div><dt>Résultat</dt><dd>{agent.lastRunStatus ? statusLabel[agent.lastRunStatus] ?? agent.lastRunStatus : "—"}</dd></div>
+            </dl>
+            {agent.desiredStatus !== agent.status && (
+              <p class="transition-note">Transition vers « {statusLabel[agent.desiredStatus] ?? agent.desiredStatus} » en attente d’exécution.</p>
+            )}
+            <div class="agent-actions">
+              <button class="action-btn" type="button" data-command={agent.status === "paused" ? "resume" : "pause"} data-agent={agent.slug}>
+                {agent.status === "paused" ? "Activer" : "Mettre en pause"}
+              </button>
+              <button class="action-btn secondary" type="button" data-command="dry-run" data-agent={agent.slug}>Dry-run</button>
+            </div>
+          </article>
+        ))}
+      </div>
+      {agents.length === 0 && <div class="empty-state">Aucun agent n’est associé à votre périmètre actuel. Contactez HQ pour vérifier vos responsabilités.</div>}
+    </section>
+
+    <aside class="chat-shell" aria-labelledby="chat-title" data-conversation-id={conversation.conversationId ?? ""}>
+      <header class="chat-header">
+        <div class="orchestrator-mark"><span></span><span></span><span></span></div>
+        <div><p class="eyebrow">ORCHESTRATEUR</p><h2 id="chat-title">Assistant de pilotage</h2></div>
+        <span class="live-pill">Pilote</span>
+      </header>
+      <div class="policy-note"><strong>Double contrôle.</strong> L’intention est interprétée par n8n, puis autorisée à nouveau côté Admin avant toute commande.</div>
+      <div id="chat-messages" class="chat-messages" aria-live="polite">
+        {conversation.messages.length === 0 && (
+          <div class="welcome-message">
+            <span>✦</span>
+            <p>Bonjour {membre.nom.split(" ")[0]}. Je peux piloter les agents de votre périmètre et préparer des réponses opérationnelles.</p>
+          </div>
+        )}
+        {conversation.messages.map((message) => (
+          <div class:list={["message", message.role === "user" ? "message-user" : "message-assistant"]} data-message-id={message.id}>
+            <small>{message.role === "user" ? "Vous" : "Orchestrateur"}</small>
+            <p>{message.content}</p>
+            {message.statut === "queued" && <span class="queued">En cours d’analyse…</span>}
+          </div>
+        ))}
+      </div>
+      <div class="quick-prompts" aria-label="Instructions suggérées">
+        <button type="button" data-prompt="Quels agents sont actuellement en pause dans mon périmètre ?">État des agents</button>
+        {agents[0] && <button type="button" data-prompt={`Lance le dry-run de l’agent ${agents[0].name}.`}>Dry-run suggéré</button>}
+      </div>
+      <form id="chat-form" class="composer">
+        <label for="chat-input" class="sr-only">Instruction à l’orchestrateur</label>
+        <textarea id="chat-input" name="content" maxlength="4000" rows="3" placeholder="Ex. Mets l’agent Veille en pause…" required></textarea>
+        <div class="composer-foot">
+          <span id="chat-feedback">Les commandes sont journalisées.</span>
+          <button type="submit">Envoyer <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <script>
+    const shell = document.querySelector<HTMLElement>(".chat-shell");
+    const form = document.querySelector<HTMLFormElement>("#chat-form");
+    const input = document.querySelector<HTMLTextAreaElement>("#chat-input");
+    const messages = document.querySelector<HTMLElement>("#chat-messages");
+    const feedback = document.querySelector<HTMLElement>("#chat-feedback");
+    let conversationId = Number(shell?.dataset.conversationId || 0);
+    let sending = false;
+
+    function addMessage(role: string, content: string, id?: number, status?: string) {
+      if (!messages) return;
+      if (id && messages.querySelector(`[data-message-id="${id}"]`)) return;
+      messages.querySelector(".welcome-message")?.remove();
+      const bubble = document.createElement("div");
+      bubble.className = `message ${role === "user" ? "message-user" : "message-assistant"}`;
+      if (id) bubble.dataset.messageId = String(id);
+      const label = document.createElement("small");
+      label.textContent = role === "user" ? "Vous" : "Orchestrateur";
+      const text = document.createElement("p");
+      text.textContent = content;
+      bubble.append(label, text);
+      if (status === "queued") {
+        const queued = document.createElement("span");
+        queued.className = "queued";
+        queued.textContent = "En cours d’analyse…";
+        bubble.append(queued);
+      }
+      messages.append(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function refreshMessages() {
+      if (!conversationId) return;
+      try {
+        const response = await fetch(`/api/agents/chat?conversationId=${conversationId}`, { headers: { accept: "application/json" } });
+        if (!response.ok) return;
+        const data = await response.json();
+        for (const message of data.messages ?? []) addMessage(message.role, message.content, message.id, message.statut);
+        document.querySelectorAll(".message[data-message-id]").forEach((node) => {
+          const id = Number((node as HTMLElement).dataset.messageId);
+          const fresh = (data.messages ?? []).find((item: { id: number }) => item.id === id);
+          if (fresh?.statut !== "queued") node.querySelector(".queued")?.remove();
+        });
+      } catch {}
+    }
+
+    async function sendChat(content: string) {
+      if (sending || !content.trim()) return;
+      sending = true;
+      if (feedback) feedback.textContent = "Enregistrement sécurisé…";
+      addMessage("user", content.trim(), undefined, "queued");
+      try {
+        const response = await fetch("/api/agents/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ content: content.trim(), conversationId: conversationId || undefined }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Instruction refusée");
+        conversationId = data.conversationId;
+        if (shell) shell.dataset.conversationId = String(conversationId);
+        if (feedback) feedback.textContent = data.dispatched ? "Instruction transmise à n8n." : "Instruction en file, n8n non configuré.";
+        await refreshMessages();
+      } catch (error) {
+        if (feedback) feedback.textContent = error instanceof Error ? error.message : "Erreur de transmission";
+      } finally {
+        sending = false;
+      }
+    }
+
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const content = input?.value ?? "";
+      if (input) input.value = "";
+      await sendChat(content);
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-prompt]").forEach((button) => button.addEventListener("click", () => sendChat(button.dataset.prompt ?? "")));
+    document.querySelectorAll<HTMLButtonElement>("[data-command]").forEach((button) => button.addEventListener("click", async () => {
+      button.disabled = true;
+      const initial = button.textContent;
+      button.textContent = "Enregistrement…";
+      try {
+        const response = await fetch("/api/agents/command", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ agentSlug: button.dataset.agent, action: button.dataset.command }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Commande refusée");
+        button.textContent = "Commande en file ✓";
+        setTimeout(() => window.location.reload(), 900);
+      } catch (error) {
+        button.textContent = error instanceof Error ? error.message : "Erreur";
+        setTimeout(() => { button.textContent = initial; button.disabled = false; }, 1800);
+      }
+    }));
+    setInterval(refreshMessages, 4000);
+    messages?.scrollTo({ top: messages.scrollHeight });
+  </script>
+</AdminLayout>
+
+<style>
+  .hero-panel{display:flex;justify-content:space-between;gap:2rem;align-items:end;padding:2rem;border:1px solid rgb(var(--color-border)/.55);border-radius:1.5rem;background:radial-gradient(circle at 15% 0%,rgb(var(--color-yellow)/.13),transparent 34%),linear-gradient(135deg,rgb(var(--color-surface)),rgb(var(--color-bg)));box-shadow:0 20px 60px rgb(0 0 0/.12)}
+  .eyebrow{margin:0 0 .45rem;color:rgb(var(--color-yellow));font-size:.69rem;font-weight:800;letter-spacing:.16em}.hero-panel h1{margin:0;font-family:Outfit,sans-serif;font-size:clamp(2rem,4vw,3.5rem);line-height:1}.lede{max-width:48rem;margin:1rem 0 0;color:rgb(var(--color-muted));line-height:1.65}.access-card{display:flex;align-items:center;gap:.8rem;min-width:13rem;padding:.85rem 1rem;border:1px solid rgb(var(--color-border)/.55);border-radius:1rem;background:rgb(var(--color-bg)/.65)}.access-card small,.access-card strong{display:block}.access-card small{color:rgb(var(--color-muted));font-size:.7rem}.access-dot{width:.7rem;height:.7rem;border-radius:50%;background:#21c78a;box-shadow:0 0 0 .3rem rgb(33 199 138/.12)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:1rem 0 2rem}.metrics article{padding:1rem 1.2rem;border:1px solid rgb(var(--color-border)/.45);border-radius:1rem;background:rgb(var(--color-surface)/.62)}.metrics span{font-family:Outfit,sans-serif;font-size:1.65rem;font-weight:800}.metrics p{margin:.15rem 0 0;color:rgb(var(--color-muted));font-size:.75rem}
+  .workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(20rem,.75fr);gap:1.25rem;align-items:start}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}.section-head h2,.chat-header h2{margin:0;font-family:Outfit,sans-serif}.secure-badge,.live-pill{padding:.35rem .65rem;border-radius:99px;background:rgb(33 199 138/.1);color:#21c78a;font-size:.7rem;font-weight:700}.agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.agent-card{position:relative;overflow:hidden;padding:1.15rem;border:1px solid rgb(var(--color-border)/.48);border-radius:1.15rem;background:rgb(var(--color-surface)/.7);transition:transform .2s,border-color .2s}.agent-card:hover{transform:translateY(-2px);border-color:rgb(var(--color-yellow)/.4)}.agent-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent)}.accent-jaune{--accent:#f2bf30}.accent-teal{--accent:#21c7b7}.accent-violet{--accent:#9173ff}.accent-orange{--accent:#f08a45}.agent-top{display:flex;justify-content:space-between;align-items:center}.agent-avatar{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.8rem;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-family:Outfit,sans-serif;font-weight:800}.agent-state{display:flex;align-items:center;gap:.4rem;color:rgb(var(--color-muted));font-size:.72rem}.status-dot{width:.45rem;height:.45rem;border-radius:50%;background:#7b8491}.status-active,.status-running{background:#21c78a;box-shadow:0 0 0 .2rem rgb(33 199 138/.1)}.status-error{background:#ef6666}.agent-card h3{margin:1rem 0 .35rem;font-family:Outfit,sans-serif}.agent-card>p{min-height:2.7rem;margin:0;color:rgb(var(--color-muted));font-size:.82rem;line-height:1.55}.agent-card dl{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1rem 0}.agent-card dl div{padding:.65rem;border-radius:.7rem;background:rgb(var(--color-bg)/.58)}dt{color:rgb(var(--color-muted));font-size:.65rem}dd{margin:.2rem 0 0;font-size:.72rem;font-weight:600}.transition-note{min-height:0!important;margin:.4rem 0!important;color:#f2bf30!important;font-size:.7rem!important}.agent-actions{display:flex;gap:.5rem}.action-btn{flex:1;padding:.6rem;border:0;border-radius:.7rem;background:rgb(var(--color-yellow));color:#111;font-weight:800;cursor:pointer}.action-btn.secondary{border:1px solid rgb(var(--color-border)/.55);background:transparent;color:rgb(var(--color-text))}.action-btn:disabled{opacity:.65;cursor:wait}
+  .chat-shell{position:sticky;top:5.5rem;overflow:hidden;border:1px solid rgb(var(--color-border)/.55);border-radius:1.25rem;background:rgb(var(--color-surface)/.85);box-shadow:0 20px 50px rgb(0 0 0/.15)}.chat-header{display:flex;align-items:center;gap:.75rem;padding:1rem 1rem .85rem;border-bottom:1px solid rgb(var(--color-border)/.42)}.chat-header .eyebrow{margin-bottom:.15rem}.chat-header .live-pill{margin-left:auto}.orchestrator-mark{display:grid;grid-template-columns:repeat(3,.35rem);gap:.16rem;align-items:end;width:2.3rem;height:2.3rem;padding:.55rem;border-radius:.75rem;background:linear-gradient(135deg,#f2bf30,#9173ff)}.orchestrator-mark span{display:block;border-radius:3px;background:#10131a}.orchestrator-mark span:nth-child(1){height:.45rem}.orchestrator-mark span:nth-child(2){height:.8rem}.orchestrator-mark span:nth-child(3){height:.6rem}.policy-note{margin:.8rem;padding:.7rem;border-radius:.7rem;background:rgb(var(--color-yellow)/.08);color:rgb(var(--color-muted));font-size:.7rem;line-height:1.45}.policy-note strong{color:rgb(var(--color-yellow))}.chat-messages{height:26rem;overflow:auto;padding:.8rem;scrollbar-width:thin}.welcome-message{display:flex;gap:.6rem;padding:1rem;color:rgb(var(--color-muted));font-size:.82rem;line-height:1.55}.welcome-message span{color:rgb(var(--color-yellow))}.welcome-message p{margin:0}.message{max-width:90%;margin:.55rem 0;padding:.75rem .85rem;border-radius:1rem}.message small{display:block;margin-bottom:.25rem;opacity:.65;font-size:.62rem}.message p{margin:0;white-space:pre-wrap;font-size:.8rem;line-height:1.5}.message-user{margin-left:auto;border-bottom-right-radius:.25rem;background:rgb(var(--color-yellow));color:#111}.message-assistant{border:1px solid rgb(var(--color-border)/.48);border-bottom-left-radius:.25rem;background:rgb(var(--color-bg)/.65)}.queued{display:block;margin-top:.35rem;font-size:.62rem;opacity:.65}.quick-prompts{display:flex;gap:.4rem;padding:0 .8rem .65rem;overflow:auto}.quick-prompts button{white-space:nowrap;padding:.4rem .55rem;border:1px solid rgb(var(--color-border)/.5);border-radius:99px;background:transparent;color:rgb(var(--color-muted));font-size:.64rem;cursor:pointer}.composer{margin:.8rem;padding:.7rem;border:1px solid rgb(var(--color-border)/.65);border-radius:.9rem;background:rgb(var(--color-bg)/.6)}.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:rgb(var(--color-text));font:inherit;font-size:.82rem}.composer-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.composer-foot span{color:rgb(var(--color-muted));font-size:.62rem}.composer-foot button{padding:.55rem .75rem;border:0;border-radius:.65rem;background:rgb(var(--color-yellow));color:#111;font-weight:800;cursor:pointer}.empty-state{padding:2rem;border:1px dashed rgb(var(--color-border));border-radius:1rem;color:rgb(var(--color-muted));text-align:center}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  @media(max-width:900px){.workspace{grid-template-columns:1fr}.chat-shell{position:static}.hero-panel{align-items:start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.agent-grid{grid-template-columns:1fr}.agent-card dl{grid-template-columns:1fr}.metrics{gap:.5rem}.metrics article{padding:.8rem}.hero-panel{padding:1.25rem}}
+</style>

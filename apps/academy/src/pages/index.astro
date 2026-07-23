@@ -1,0 +1,12 @@
+---
+import Base from "../layouts/Base.astro";
+import IndexContent from "../components/IndexContent.astro";
+import { getParcours } from "../lib/catalogue";
+
+// Récupération résiliente : si la DB est down, on utilise le seed.
+const parcours = await getParcours();
+---
+
+<Base lang="fr">
+  <IndexContent lang="fr" parcours={parcours} />
+</Base>

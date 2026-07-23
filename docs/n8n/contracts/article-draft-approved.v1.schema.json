@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kiveclair.org/schemas/n8n/article-draft-approved.v1.schema.json",
+  "title": "Kiveclair article draft approved event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "idempotencyKey",
+    "actor",
+    "resource",
+    "article"
+  ],
+  "properties": {
+    "eventType": { "const": "article.draft.approved.v1" },
+    "eventVersion": { "const": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": {
+      "type": "string",
+      "pattern": "^article-draft-[1-9][0-9]*-v[1-9][0-9]*-[A-Za-z0-9_-]+$",
+      "maxLength": 100
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^articleDraft:[1-9][0-9]*:v[1-9][0-9]*:[A-Za-z0-9_-]+$",
+      "maxLength": 150
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "role", "scope"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "role": { "enum": ["lead", "admin", "hq"] },
+        "scope": { "const": "media" }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "version", "status"],
+      "properties": {
+        "type": { "const": "articleDraft" },
+        "id": { "type": "integer", "minimum": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "status": { "const": "approved" }
+      }
+    },
+    "article": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceArticleId",
+        "language",
+        "title",
+        "slug",
+        "markdown",
+        "metaTitle",
+        "metaDescription",
+        "mode",
+        "scheduledAt"
+      ],
+      "properties": {
+        "sourceArticleId": { "type": ["integer", "null"], "minimum": 1 },
+        "language": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{2,10}$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "slug": { "type": ["string", "null"], "maxLength": 300 },
+        "markdown": { "type": "string", "minLength": 1, "maxLength": 250000 },
+        "metaTitle": { "type": ["string", "null"], "maxLength": 100 },
+        "metaDescription": { "type": ["string", "null"], "maxLength": 300 },
+        "mode": { "enum": ["draft", "schedule"] },
+        "scheduledAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "schedule" } } },
+          "then": {
+            "properties": {
+              "scheduledAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "draft" } } },
+          "then": {
+            "properties": { "scheduledAt": { "type": "null" } }
+          }
+        }
+      ]
+    }
+  }
+}

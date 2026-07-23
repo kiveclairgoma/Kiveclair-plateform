@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import RejoindreContent from "../components/RejoindreContent.astro";
+import { PILIERS } from "../lib/data";
+
+export const prerender = false;
+
+const r = (await import("../i18n/ui")).ui.fr.rejoindre;
+const membre = Astro.locals.membre;
+---
+
+<Base title="Adhérer — Kiveclair Community" description={r.intro}>
+  <RejoindreContent lang="fr" PILIERS={PILIERS} membre={membre} />
+</Base>

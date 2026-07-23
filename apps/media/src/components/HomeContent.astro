@@ -1,0 +1,183 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { ArticleRow, VeilleRow } from "../lib/data";
+import { formatDateCourt } from "../lib/data";
+
+interface Props {
+  lang: Lang;
+  articles: ArticleRow[];
+  veille: VeilleRow[];
+  seedActif: boolean;
+}
+const { lang, articles, veille, seedActif } = Astro.props;
+
+const base = lang === "en" ? "/en" : "";
+const home = (t(lang, "home") as Record<string, string>) ?? {};
+
+// Séparer l'article à la une (Featured) et les restants (Latest)
+const featuredArticle = articles.length > 0 ? articles[0] : null;
+const latestArticles = articles.length > 1 ? articles.slice(1) : [];
+---
+
+<!-- Hero Section (Minimalist & Left-aligned for Blog) -->
+<section class="mb-12 border-b border-slate-200 pb-8">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div class="max-w-2xl">
+      <h1 class="font-title text-4xl sm:text-5xl font-extrabold leading-tight tracking-tight text-slate-900" data-reveal>
+        {home.title}
+      </h1>
+      <p class="mt-4 text-lg text-slate-600 leading-relaxed" data-reveal style="--reveal-delay:100ms">
+        {home.subtitle}
+      </p>
+    </div>
+    <div class="shrink-0" data-reveal style="--reveal-delay:200ms">
+      <a href="https://community.kiveclair.com" class="inline-block rounded-md bg-slate-900 text-white px-6 py-2.5 text-sm font-bold shadow-sm transition hover:opacity-90">
+        Rejoindre la rédaction
+      </a>
+    </div>
+  </div>
+  {
+    seedActif && (
+      <p class="mt-6 inline-block rounded-md bg-jaune/10 border border-jaune/30 px-4 py-2 text-xs font-mono text-jaune/80" data-reveal style="--reveal-delay:300ms">
+        {home.seedNotice}
+      </p>
+    )
+  }
+</section>
+
+<!-- Main Architecture: 2 Columns -->
+<div class="flex flex-col lg:flex-row gap-12 lg:gap-16">
+  
+  <!-- ==================== LEFT COLUMN (MAIN ARTICLES) ==================== -->
+  <div class="lg:w-2/3 flex flex-col gap-12">
+    
+    <!-- À la une -->
+    {featuredArticle && (
+      <section>
+        <h2 class="font-title text-xl font-bold mb-6 uppercase tracking-widest text-jaune text-sm">À la une</h2>
+        <article class="group flex flex-col overflow-hidden">
+          <a href={`${base}/article/${featuredArticle.slug}`} class="block aspect-[16/9] md:aspect-[2/1] overflow-hidden rounded-xl bg-slate-100 relative mb-6">
+            <img 
+              src={`https://picsum.photos/seed/${featuredArticle.slug}/1200/600`} 
+              alt={featuredArticle.titre}
+              class="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+              loading="lazy"
+            />
+            <span class="absolute top-4 left-4 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-xs font-bold text-slate-900 shadow-sm border border-slate-200">
+              {featuredArticle.categorie ?? "Article"}
+            </span>
+          </a>
+          <div>
+            <h3 class="font-title text-3xl font-extrabold leading-tight text-slate-900 mb-4">
+              <a href={`${base}/article/${featuredArticle.slug}`} class="hover:text-jaune transition">
+                {featuredArticle.titre}
+              </a>
+            </h3>
+            <p class="text-base text-slate-600 mb-6 leading-relaxed">
+              {featuredArticle.contenu}
+            </p>
+            <footer class="flex items-center text-sm font-medium text-slate-600">
+              <span class="text-slate-900 font-bold mr-4">Rédaction Kiveclair</span>
+              <time datetime={featuredArticle.datePub.toISOString()}>{formatDateCourt(featuredArticle.datePub)}</time>
+            </footer>
+          </div>
+        </article>
+      </section>
+    )}
+
+    <!-- Derniers Articles (List Style) -->
+    {latestArticles.length > 0 && (
+      <section>
+        <h2 class="font-title text-2xl font-bold text-slate-900 mb-8 border-b border-slate-200 pb-4">{home.articlesRecentTitle}</h2>
+        <div class="flex flex-col gap-8">
+          {latestArticles.map((a) => (
+            <article class="group flex flex-col sm:flex-row gap-6 items-start">
+              <a href={`${base}/article/${a.slug}`} class="block w-full sm:w-48 shrink-0 aspect-[4/3] overflow-hidden rounded-lg bg-slate-100 relative">
+                <img 
+                  src={`https://picsum.photos/seed/${a.slug}/400/300`} 
+                  alt={a.titre}
+                  class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  loading="lazy"
+                />
+              </a>
+              <div class="flex flex-col flex-1 py-1">
+                <span class="mb-2 text-xs font-bold uppercase tracking-widest text-jaune">
+                  {a.categorie ?? "Article"}
+                </span>
+                <h3 class="font-title text-xl font-bold leading-snug text-slate-900 mb-2">
+                  <a href={`${base}/article/${a.slug}`} class="hover:text-jaune transition">
+                    {a.titre}
+                  </a>
+                </h3>
+                <p class="text-sm text-slate-600 line-clamp-2 mb-4">
+                  {a.contenu}
+                </p>
+                <footer class="mt-auto text-xs font-medium text-slate-600">
+                  <time datetime={a.datePub.toISOString()}>{formatDateCourt(a.datePub)}</time>
+                </footer>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <!-- ==================== RIGHT COLUMN (SIDEBAR) ==================== -->
+  <aside class="lg:w-1/3 flex flex-col gap-10">
+    
+    <!-- Section Veille IA -->
+    <div class="rounded-xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+      <div class="mb-6 border-b border-slate-200 pb-4">
+        <h2 class="font-title text-xl font-bold text-slate-900 flex items-center gap-2">
+          <svg class="w-5 h-5 text-jaune" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          {home.veilleTitle}
+        </h2>
+        <p class="text-xs text-slate-600 mt-1">{home.veilleSub}</p>
+      </div>
+      <ul class="flex flex-col gap-6">
+        {veille.map((v) => (
+          <li class="group">
+            <h3 class="font-bold text-sm text-slate-900 leading-snug mb-1 group-hover:text-jaune transition">
+              <a href={`${base}/veille`}>{v.titre}</a>
+            </h3>
+            <p class="text-xs text-slate-600 line-clamp-2 mb-2">{v.resume}</p>
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>{v.source ?? "Kiveclair"}</span>
+              <time datetime={v.date.toISOString()}>{formatDateCourt(v.date)}</time>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <a href={`${base}/veille`} class="mt-6 block text-center text-sm font-semibold text-jaune hover:underline">
+        {home.allVeille} &rarr;
+      </a>
+    </div>
+
+    <!-- Piliers / Tags -->
+    <div>
+      <h2 class="font-title text-lg font-bold text-slate-900 mb-4 uppercase tracking-widest text-xs border-b border-slate-200 pb-2">Nos Piliers</h2>
+      <div class="flex flex-wrap gap-2">
+        <span class="rounded-full border border-slate-200 bg-slate-50 text-slate-700 px-3 py-1 text-xs font-medium hover:border-jaune hover:text-jaune cursor-pointer transition">Bitcoin</span>
+        <span class="rounded-full border border-slate-200 bg-slate-50 text-slate-700 px-3 py-1 text-xs font-medium hover:border-jaune hover:text-jaune cursor-pointer transition">Intelligence Artificielle</span>
+        <span class="rounded-full border border-slate-200 bg-slate-50 text-slate-700 px-3 py-1 text-xs font-medium hover:border-jaune hover:text-jaune cursor-pointer transition">Logiciel Libre</span>
+        <span class="rounded-full border border-slate-200 bg-slate-50 text-slate-700 px-3 py-1 text-xs font-medium hover:border-jaune hover:text-jaune cursor-pointer transition">Entrepreneuriat</span>
+      </div>
+    </div>
+
+    <!-- Sticky Bandeau -->
+    <div class="sticky top-24 rounded-xl bg-slate-900 text-white p-6 shadow-md">
+      <h2 class="font-title text-xl font-bold mb-3 text-white">{home.bandeauTitle}</h2>
+      <p class="text-sm text-slate-200 mb-6 leading-relaxed">
+        {home.bandeauText}
+      </p>
+      <a
+        href="https://community.kiveclair.com"
+        class="block text-center rounded-md bg-jaune px-4 py-2.5 text-sm font-bold text-navy transition hover:opacity-90"
+      >
+        {home.bandeauCta}
+      </a>
+    </div>
+  </aside>
+
+</div>

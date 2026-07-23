@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kiveclair.org/schemas/n8n/content-asset-requested.v1.schema.json",
+  "title": "Kiveclair content asset request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventType", "eventVersion", "idempotencyKey", "resource", "asset"],
+  "properties": {
+    "eventType": { "const": "content.asset.requested.v1" },
+    "eventVersion": { "const": 1 },
+    "idempotencyKey": { "type": "string", "pattern": "^contentAssetRequest:(socialDraft|articleDraft):[1-9][0-9]*:v[1-9][0-9]*$" },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "briefId", "version"],
+      "properties": {
+        "type": { "enum": ["socialDraft", "articleDraft"] },
+        "id": { "type": "integer", "minimum": 1 },
+        "briefId": { "type": "integer", "minimum": 1 },
+        "platform": { "enum": ["facebook", "instagram", "linkedin", "x"] },
+        "version": { "type": "integer", "minimum": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "socialDraft" } } }, "then": { "required": ["platform"] } }
+      ]
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "productionMode", "ratio", "altText"],
+      "properties": {
+        "type": { "enum": ["image", "video"] },
+        "productionMode": { "enum": ["ai", "human"] },
+        "prompt": { "type": ["string", "null"], "maxLength": 10000 },
+        "script": { "type": ["string", "null"], "maxLength": 20000 },
+        "visualDirections": { "type": ["string", "null"], "maxLength": 20000 },
+        "ratio": { "enum": ["1:1", "4:5", "16:9", "9:16"] },
+        "altText": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "image" } } }, "then": { "required": ["prompt"] } },
+        { "if": { "properties": { "type": { "const": "video" } } }, "then": { "required": ["script", "visualDirections"] } }
+      ]
+    }
+  }
+}

@@ -1,0 +1,154 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import { PILIERS } from "../lib/catalogue";
+
+interface Props {
+  lang: Lang;
+  parcours: {
+    titre: string;
+    slug: string;
+    pilier: string;
+    niveau: string;
+    langue: string;
+    description: string | null;
+  }[];
+}
+const { lang, parcours } = Astro.props;
+
+const hero = (t(lang, "hero") as Record<string, string>) ?? {};
+const cat = (t(lang, "catalogue") as Record<string, any>) ?? {};
+const piliersLabel = (t(lang, "piliers") as Record<string, string>) ?? {};
+
+function labelPilier(slug: string): string {
+  return piliersLabel[slug] ?? slug;
+}
+---
+
+<section class="relative flex min-h-[50vh] items-center pb-16 bg-white border-b border-bord/40">
+  <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 lg:pt-40 text-center">
+    <p class="mb-4 inline-block rounded-full bg-jaune/10 px-4 py-1.5 text-sm font-semibold text-jaune-dark" data-reveal>
+      {hero.badge}
+    </p>
+    <h1 class="max-w-4xl mx-auto font-title text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight text-text" data-reveal style="--reveal-delay:100ms">
+      {hero.title}
+    </h1>
+    <p class="mt-6 mx-auto max-w-3xl text-lg sm:text-xl text-muted leading-relaxed" data-reveal style="--reveal-delay:200ms">
+      {hero.subtitle}
+    </p>
+    <div class="mt-8" data-reveal style="--reveal-delay:300ms">
+      <a
+        href="#filtres"
+        class="inline-flex rounded-md bg-jaune px-6 py-3 font-semibold text-text transition hover:opacity-90"
+      >
+        {hero.cta}
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="py-12 bg-surface">
+  <div class="mx-auto max-w-ecran px-6">
+    <div class="flex flex-wrap items-center gap-3" id="filtres">
+      <button
+        data-filtre="tous"
+        class="filtre rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-text transition hover:shadow-md"
+      >
+        {cat.filtreTous}
+      </button>
+      {
+        PILIERS.map((p) => (
+          <button
+            data-filtre={p.slug}
+            class="filtre rounded-composant border border-border bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-jaune hover:bg-surface"
+          >
+            {labelPilier(p.slug)}
+          </button>
+        ))
+      }
+    </div>
+
+    <p
+      class="mt-6 text-sm font-medium text-muted"
+      id="compteur"
+      data-tous={cat.compteur(parcours.length)}
+      data-filtre={cat.compteurFiltre(0, "{filtre}")}
+    >
+      {cat.compteur(parcours.length)}
+    </p>
+
+    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" id="grille">
+      {
+        parcours.map((p) => (
+          <a
+            href={`/${lang === "en" ? "en/" : ""}parcours/${p.slug}`}
+            data-pilier={p.pilier}
+            class="carte groupe flex flex-col overflow-hidden rounded-carte border border-border bg-white shadow-sm transition hover:shadow-md hover:border-jaune"
+          >
+            {p.cover && (
+              <div class="aspect-video w-full overflow-hidden bg-surface">
+                <img src={p.cover} alt={p.titre} class="h-full w-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100" />
+              </div>
+            )}
+            <div class="flex flex-1 flex-col p-6">
+              <span
+                class="inline-block h-1.5 w-8 rounded-full"
+                style={`background:${PILIERS.find((x) => x.slug === p.pilier)?.couleur ?? "#F2BF30"}`}
+              ></span>
+              <h3 class="mt-4 font-title text-lg font-bold text-text leading-snug group-hover:text-jaune">
+                {p.titre}
+              </h3>
+              <p class="mt-2 line-clamp-3 flex-1 text-sm text-muted">
+                {p.description ?? cat.fallbackDesc}
+              </p>
+              <div class="mt-6 flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">
+                  {labelPilier(p.pilier)}
+                </span>
+                <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">
+                  {p.niveau}
+                </span>
+                <span class="rounded-full bg-surface px-3 py-1 font-medium text-text uppercase">
+                  {p.langue}
+                </span>
+              </div>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const filtres = document.querySelectorAll<HTMLButtonElement>(".filtre");
+  const cartes = document.querySelectorAll<HTMLElement>(".carte");
+  const compteur = document.getElementById("compteur") as HTMLElement | null;
+
+  const tmplTous = compteur?.dataset.tous ?? "";
+  const tmplFiltre = compteur?.dataset.filtre ?? "";
+
+  function appliquer(filtre: string) {
+    let visibles = 0;
+    cartes.forEach((c) => {
+      const ok = filtre === "tous" || c.dataset.pilier === filtre;
+      c.style.display = ok ? "" : "none";
+      if (ok) visibles++;
+    });
+    if (compteur) {
+      compteur.textContent =
+        filtre === "tous"
+          ? tmplTous
+          : tmplFiltre.replace("{n}", String(visibles)).replace("{filtre}", filtre);
+    }
+    filtres.forEach((b) => {
+      const actif = b.dataset.filtre === filtre;
+      b.className = actif
+        ? "filtre rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-navy"
+        : "filtre rounded-composant border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 transition hover:border-white/40";
+    });
+  }
+
+  filtres.forEach((b) => {
+    b.addEventListener("click", () => appliquer(b.dataset.filtre ?? "tous"));
+  });
+</script>

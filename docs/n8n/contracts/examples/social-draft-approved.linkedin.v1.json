@@ -1,0 +1,35 @@
+{
+  "eventType": "social.draft.approved.v1",
+  "eventVersion": 1,
+  "occurredAt": "2026-07-21T16:00:00.000Z",
+  "correlationId": "social-draft-42-v3-linkedin",
+  "idempotencyKey": "socialDraft:42:v3:linkedin",
+  "actor": {
+    "id": 17,
+    "role": "lead",
+    "scope": "media"
+  },
+  "resource": {
+    "type": "socialDraft",
+    "id": 42,
+    "version": 3,
+    "status": "approved"
+  },
+  "publication": {
+    "mode": "schedule",
+    "scheduledAt": "2026-07-22T08:30:00.000Z",
+    "platform": "linkedin",
+    "content": "Exemple contractuel — le contenu réel provient du brouillon approuvé.",
+    "linkUrl": "https://kiveclair.org/ressources",
+    "media": [
+      {
+        "url": "https://cdn.kiveclair.org/media/example-linkedin.png",
+        "altText": "Exemple de visuel Kiveclair",
+        "mimeType": "image/png"
+      }
+    ],
+    "settings": {
+      "linkedinCarousel": false
+    }
+  }
+}

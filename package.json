@@ -1,0 +1,23 @@
+{
+  "name": "kiveclair-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plateforme Kiveclair — 5 espaces (Academy, Open Hub, Community, Events, Media) sur sous-domaines, développée en local d'abord, déploiement Dokploy.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "test": "node --test packages/db/test/pagination.test.mjs apps/admin/src/lib/security.test.mjs apps/admin/src/lib/agents.test.mjs apps/admin/src/lib/n8n-auth.test.mjs apps/admin/src/lib/content-asset-callback.test.mjs apps/admin/src/lib/publication-webhook.test.mjs apps/events/src/lib/public-data.test.mjs",
+    "verify": "pnpm test && pnpm --filter @kiveclair/auth typecheck && pnpm -r build",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @kiveclair/db migrate",
+    "db:studio": "pnpm --filter @kiveclair/db studio"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

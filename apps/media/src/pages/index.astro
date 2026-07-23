@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import HomeContent from "../components/HomeContent.astro";
+import {
+  getArticles,
+  getVeille,
+} from "../lib/data";
+
+const { rows: articles, source: srcArticles } = await getArticles();
+const { rows: veille, source: srcVeille } = await getVeille();
+
+const articlesRecents = articles.slice(0, 5);
+const veilleRecentes = veille.slice(0, 5);
+const seedActif = srcArticles === "seed" || srcVeille === "seed";
+---
+
+<Base>
+  <HomeContent
+    lang="fr"
+    articles={articlesRecents}
+    veille={veilleRecentes}
+    seedActif={seedActif}
+  />
+</Base>

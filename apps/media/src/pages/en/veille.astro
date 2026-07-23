@@ -1,0 +1,11 @@
+---
+import Base from "../../layouts/Base.astro";
+import VeilleContent from "../../components/VeilleContent.astro";
+import { getVeille } from "../../lib/data";
+
+const { rows: veille, source } = await getVeille();
+---
+
+<Base lang="en" active="veille">
+  <VeilleContent lang="en" veille={veille} source={source} />
+</Base>

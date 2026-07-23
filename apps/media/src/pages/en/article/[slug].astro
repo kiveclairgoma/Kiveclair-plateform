@@ -1,0 +1,29 @@
+---
+import Base from "../../../layouts/Base.astro";
+import ArticleContent from "../../../components/ArticleContent.astro";
+import {
+  getArticles,
+  getArticleBySlug,
+} from "../../../lib/data";
+
+export async function getStaticPaths() {
+  // Résilient : si la base est down, on s'appuie sur le seed pour générer
+  // au moins les pages des articles de démonstration (EN).
+  const { rows } = await getArticles();
+  return rows.map((a) => ({ params: { slug: a.slug } }));
+}
+
+const { slug } = Astro.params;
+const { row: article, source } = await getArticleBySlug(slug as string);
+
+if (!article) {
+  return Astro.redirect("/en");
+}
+
+const title = `${article.titre} — Kiveclair Media`;
+const description = article.contenu.slice(0, 160);
+---
+
+<Base lang="en" title={title} description={description}>
+  <ArticleContent lang="en" article={article} source={source} />
+</Base>

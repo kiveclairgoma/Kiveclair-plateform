@@ -1,0 +1,27 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const e = (t(lang, "espaces") as Record<string, any>) ?? {};
+const list = (e.list as any[]) ?? [];
+---
+
+<div class="mx-auto max-w-ecran px-6 pb-24">
+  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {list.map((es, i) => (
+      <a href={es.url} class="card-premium group flex flex-col p-7" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+        <span class="inline-block h-1.5 w-10 rounded-full" style={`background:${es.pilier}`}></span>
+        <h2 class="mt-5 font-title text-xl font-bold">{es.nom}</h2>
+        <p class="mt-3 flex-grow text-sm leading-relaxed text-muted">{es.desc}</p>
+        <span class="mt-6 inline-flex items-center gap-2 font-title text-sm font-semibold text-jaune">
+          Explorer <Icon name="arrow" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+        </span>
+      </a>
+    ))}
+  </div>
+</div>

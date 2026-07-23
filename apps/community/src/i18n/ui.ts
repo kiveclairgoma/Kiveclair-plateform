@@ -1,0 +1,241 @@
+// Dictionnaire i18n FR/EN de l'espace Community Kiveclair.
+// Approche locale et robuste : aucune dépendance externe.
+// Calqué sur le pattern de la vitrine (apps/vitrine/src/i18n/ui.ts).
+
+export const languages = ["fr", "en"] as const;
+export type Lang = (typeof languages)[number];
+export const defaultLang: Lang = "fr";
+
+export const ui = {
+  fr: {
+    nav: {
+      accueil: `Accueil`,
+      rejoindre: `Adhérer`,
+      taskForces: `Task Forces`,
+      devenirPartenaire: `Devenir partenaire`,
+      site: `Site`,
+      academy: `Academy`,
+      openhub: `Open Hub`,
+      events: `Events`,
+    },
+    hero: {
+      badge: `Espace Community`,
+      title: `Rejoins la communauté qui `,
+      titleAccent: `construit`,
+      titleAfter: ` en RDC.`,
+      subtitle: `On apprend, on partage, on lance. Adhésion `,
+      subtitleStrong: `gratuite`,
+      subtitleAfter: ` et ouverte à tous·tes — étudiant·es, devs, entrepreneurs, curieux·ses. Quatre piliers, une seule communauté souveraine.`,
+      ctaJoin: `Adhérer gratuitement`,
+      ctaTaskForces: `Voir les Task Forces`,
+    },
+    stats: {
+      membres: `Membres à l'annuaire`,
+      partenaires: `Partenaires officiels`,
+      poles: `Pôles d'action`,
+      badges: `Types de badges`,
+    },
+    poles: {
+      title: `Nos 4 pôles`,
+      intro: `Chaque membre choisit un ou plusieurs pôles. C'est là que tu trouves tes pairs, tes projets et tes formations.`,
+    },
+    membres: {
+      title: `Annuaire des membres`,
+      addCta: `T'ajouter →`,
+      intro: `Des profils variés, réunis autour des mêmes envies : agir avec la tech.`,
+      roleUnknown: `Membre`,
+    },
+    partenaires: {
+      title: `Partenaires officiels`,
+      intro: `Ils nous accompagnent pour former, héberger et amplifier l'impact local.`,
+      defaultType: `Partenaire`,
+      cta: `Ta structure veut nous rejoindre ? →`,
+    },
+    badges: {
+      title: `Les badges de la communauté`,
+      intro: `On ne compte pas les heures, on reconnaît l'action. Quatre badges, gagnés sur le terrain.`,
+    },
+    cta: {
+      title: `Prêt·e à construire avec nous ?`,
+      text: `L'adhésion est gratuite, sans engagement. En 2 minutes, tu rejoins un réseau qui agit.`,
+      button: `Je rejoins la communauté`,
+    },
+    rejoindre: {
+      badge: `Adhésion gratuite`,
+      title: `Rejoins la communauté`,
+      intro: `Pas de frais, pas de sélection à l'entrée. On adhère, on découvre, on contribue à son rythme. Remplis le formulaire — un membre de l'équipe HQ te confirmera ton accès à l'annuaire.`,
+      form: {
+        nom: `Nom complet`,
+        nomPlaceholder: `Ex : Alice Mangala`,
+        email: `Email`,
+        emailPlaceholder: `toi@exemple.cd`,
+        polesLegend: `Tes pôles (au moins un)`,
+        bio: `Quelques mots sur toi (optionnel)`,
+        bioPlaceholder: `Ce que tu fais, ce que tu veux apprendre ou construire…`,
+        submit: `Envoyer ma demande d'adhésion`,
+      },
+      note: `Démonstration — aucune donnée n'est enregistrée pour l'instant. L'adhésion reste gratuite et sans engagement.`,
+    },
+    devenirPartenaire: {
+      badge: `Candidature partenaire`,
+      title: `Deviens partenaire`,
+      intro: `Ta structure partage notre vision d'une RDC souveraine et résiliente ? On cherche des partenaires sur la formation, l'hébergement, le financement ou la médiation. Dépose ta candidature — l'équipe HQ revient vers toi.`,
+      form: {
+        org: `Organisation`,
+        orgPlaceholder: `Ex : Studio Lumière`,
+        type: `Type de structure`,
+        thematique: `Thématique principale`,
+        selectPlaceholder: `Sélectionne…`,
+        apport: `Que peux-tu apporter à la communauté ?`,
+        apportPlaceholder: `Formations, financement, outils, visibilité, mentorat…`,
+        submit: `Soumettre la candidature`,
+      },
+      note: `Démonstration — aucune donnée n'est enregistrée pour l'instant.`,
+      types: [`Entreprise`, `ONG / Association`, `École / Université`, `Fondation`, `Collectif`],
+    },
+    taskForces: {
+      badge: `Contribuer`,
+      title: `Les Task Forces`,
+      intro: `Une task force, c'est une mission courte et concrète portée par la communauté. Pas besoin d'être expert·e : tu apprends en faisant, et tu gagnes ton badge de contributeur·rice.`,
+      help: `Je veux aider →`,
+      ideaText: `Une idée de task force ?`,
+      ideaCta: `Propose-la en adhérant`,
+    },
+    // Libellés traduits pour les données dynamiques (slug/value -> libellé).
+    poleLabels: { ia: `IA`, bitcoin: `Bitcoin`, open_source: `Logiciel Libre`, entrepreneuriat: `Entrepreneuriat` },
+    poleDesc: {
+      ia: `Comprendre, utiliser et construire l'IA — sans dépendre du cloud occidental.`,
+      bitcoin: `Souveraineté financière, Lightning et paiements sans frontières.`,
+      open_source: `Partager du code, maintenir des outils, contribuer en public.`,
+      entrepreneuriat: `Transformer une compétence en revenu, en RDC et pour le monde.`,
+    },
+    badgeLabels: { Contributeur: `Contributeur`, Formateur: `Formateur`, Traducteur: `Traducteur`, Organisateur: `Organisateur` },
+    badgeDesc: {
+      Contributeur: `A poussé du code, de la doc ou des ressources à la communauté.`,
+      Formateur: `A animé une session, un atelier ou un parcours de formation.`,
+      Traducteur: `A rendu nos contenus accessibles dans une langue locale.`,
+      Organisateur: `A porté un événement, un meetup ou une task force.`,
+    },
+    roleLabels: { lead: `Lead`, membre: `Membre`, formateur: `Formateur` },
+    partnerTypeLabels: { Formation: `Formation`, Infrastructure: `Infrastructure`, Fondation: `Fondation`, Design: `Design` },
+    footer: `© ${new Date().getFullYear()} Kiveclair — ASBL, République Démocratique du Congo. Liberté · Souveraineté · Résilience.`,
+    langLabel: { fr: `Français`, en: `English` },
+  },
+
+  en: {
+    nav: {
+      accueil: `Home`,
+      rejoindre: `Join`,
+      taskForces: `Task Forces`,
+      devenirPartenaire: `Become a partner`,
+      site: `Site`,
+      academy: `Academy`,
+      openhub: `Open Hub`,
+      events: `Events`,
+    },
+    hero: {
+      badge: `Community space`,
+      title: `Join the community that `,
+      titleAccent: `builds`,
+      titleAfter: ` in the DRC.`,
+      subtitle: `We learn, we share, we launch. Membership is `,
+      subtitleStrong: `free`,
+      subtitleAfter: ` and open to everyone — students, devs, entrepreneurs, the curious. Four pillars, one sovereign community.`,
+      ctaJoin: `Join for free`,
+      ctaTaskForces: `See the Task Forces`,
+    },
+    stats: {
+      membres: `Members in the directory`,
+      partenaires: `Official partners`,
+      poles: `Action areas`,
+      badges: `Badge types`,
+    },
+    poles: {
+      title: `Our 4 focus areas`,
+      intro: `Each member picks one or more focus areas. That's where you find your peers, your projects and your training.`,
+    },
+    membres: {
+      title: `Members directory`,
+      addCta: `Add yourself →`,
+      intro: `Varied profiles, brought together by the same drive: acting with tech.`,
+      roleUnknown: `Member`,
+    },
+    partenaires: {
+      title: `Official partners`,
+      intro: `They support us to train, host and amplify local impact.`,
+      defaultType: `Partner`,
+      cta: `Want your organisation to join us? →`,
+    },
+    badges: {
+      title: `Community badges`,
+      intro: `We don't count the hours — we recognise the action. Four badges, earned in the field.`,
+    },
+    cta: {
+      title: `Ready to build with us?`,
+      text: `Membership is free, with no commitment. In 2 minutes, you join a network that acts.`,
+      button: `Join the community`,
+    },
+    rejoindre: {
+      badge: `Free membership`,
+      title: `Join the community`,
+      intro: `No fees, no gatekeeping at the door. You join, you explore, you contribute at your own pace. Fill in the form — an HQ team member will confirm your access to the directory.`,
+      form: {
+        nom: `Full name`,
+        nomPlaceholder: `e.g. Alice Mangala`,
+        email: `Email`,
+        emailPlaceholder: `you@example.cd`,
+        polesLegend: `Your focus areas (at least one)`,
+        bio: `A few words about you (optional)`,
+        bioPlaceholder: `What you do, what you want to learn or build…`,
+        submit: `Send my membership request`,
+      },
+      note: `Demo — no data is stored for now. Membership stays free and commitment-free.`,
+    },
+    devenirPartenaire: {
+      badge: `Partner application`,
+      title: `Become a partner`,
+      intro: `Does your organisation share our vision of a sovereign and resilient DRC? We're looking for partners around training, hosting, funding or mediation. Submit your application — the HQ team will get back to you.`,
+      form: {
+        org: `Organisation`,
+        orgPlaceholder: `e.g. Studio Lumière`,
+        type: `Organisation type`,
+        thematique: `Main topic`,
+        selectPlaceholder: `Select…`,
+        apport: `What can you bring to the community?`,
+        apportPlaceholder: `Training, funding, tools, visibility, mentorship…`,
+        submit: `Submit the application`,
+      },
+      note: `Demo — no data is stored for now.`,
+      types: [`Company`, `NGO / Association`, `School / University`, `Foundation`, `Collective`],
+    },
+    taskForces: {
+      badge: `Contribute`,
+      title: `Task Forces`,
+      intro: `A task force is a short, concrete mission carried by the community. No need to be an expert: you learn by doing, and you earn your contributor badge.`,
+      help: `I want to help →`,
+      ideaText: `Got a task force idea?`,
+      ideaCta: `Propose it by joining`,
+    },
+    // Translated labels for dynamic data (slug/value -> label).
+    poleLabels: { ia: `AI`, bitcoin: `Bitcoin`, open_source: `Open Source`, entrepreneuriat: `Entrepreneurship` },
+    poleDesc: {
+      ia: `Understand, use and build AI — without depending on the Western cloud.`,
+      bitcoin: `Financial sovereignty, Lightning and borderless payments.`,
+      open_source: `Share code, maintain tools, contribute in public.`,
+      entrepreneuriat: `Turn a skill into income, in the DRC and for the world.`,
+    },
+    badgeLabels: { Contributeur: `Contributor`, Formateur: `Trainer`, Traducteur: `Translator`, Organisateur: `Organizer` },
+    badgeDesc: {
+      Contributeur: `Has pushed code, docs or resources to the community.`,
+      Formateur: `Has run a session, workshop or training path.`,
+      Traducteur: `Has made our content accessible in a local language.`,
+      Organisateur: `Has carried an event, a meetup or a task force.`,
+    },
+    roleLabels: { lead: `Lead`, membre: `Member`, formateur: `Trainer` },
+    partnerTypeLabels: { Formation: `Training`, Infrastructure: `Infrastructure`, Fondation: `Foundation`, Design: `Design` },
+    footer: `© ${new Date().getFullYear()} Kiveclair — Non-profit, Democratic Republic of the Congo. Freedom · Sovereignty · Resilience.`,
+    langLabel: { fr: `Français`, en: `English` },
+  },
+};
+
+export default ui;

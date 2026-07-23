@@ -1,0 +1,114 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const c = (t(lang, "contact") as Record<string, any>) ?? {};
+const form = (c.form as Record<string, string>) ?? {};
+const social = (c.social as any[]) ?? [];
+---
+
+<div class="mx-auto max-w-ecran px-6 pb-24">
+  <div class="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+
+    <!-- Coordonnées -->
+    <div data-reveal>
+      <h2 class="font-title text-2xl font-bold">{c.coordTitle}</h2>
+      <p class="mt-4 leading-relaxed text-muted">{c.intro}</p>
+
+      <div class="mt-8 space-y-4">
+        <a href="mailto:contact@kiveclair.com" class="card-premium flex items-center gap-4 p-5">
+          <span class="icon-chip"><Icon name="arrow" class="h-5 w-5 text-jaune" /></span>
+          <span>
+            <span class="block text-sm text-muted">Email</span>
+            <span class="font-medium">contact@kiveclair.com</span>
+          </span>
+        </a>
+
+        <!-- Réseaux sociaux -->
+        <div class="card-premium p-5">
+          <p class="text-sm font-semibold text-text">Social</p>
+          <div class="mt-3 space-y-2.5">
+            {social.map((s) => (
+              <a href={s.url} target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 text-sm text-muted transition hover:text-jaune">
+                <span class="font-semibold text-text">{s.label}</span>
+                <span>— {s.handle}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <!-- Siège social -->
+        <div class="card-premium flex items-start gap-4 p-5">
+          <span class="icon-chip shrink-0"><Icon name="mappin" class="h-5 w-5 text-jaune" /></span>
+          <div>
+            <h3 class="font-title font-bold">{c.siegeTitle}</h3>
+            <p class="mt-1 text-sm text-muted">{c.siegeLieu}</p>
+            <p class="mt-1 text-xs text-muted/70">{c.siegeNote}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulaire -->
+    <form class="card-premium space-y-5 p-8" method="post" action="https://formspree.io/f/placeholder" data-reveal style="--reveal-delay:120ms">
+      <h2 class="font-title text-2xl font-bold">{c.formTitle}</h2>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-muted" for="nom">{form.nom}</label>
+          <input id="nom" name="nom" type="text" required class="field" />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-muted" for="email">{form.email}</label>
+          <input id="email" name="email" type="email" required class="field" />
+        </div>
+      </div>
+      <div>
+        <label class="mb-1.5 block text-sm font-medium text-muted" for="sujet">{form.sujet}</label>
+        <input id="sujet" name="sujet" type="text" required class="field" />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-sm font-medium text-muted" for="msg">{form.msg}</label>
+        <textarea id="msg" name="message" rows="5" required class="field"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary w-full justify-center">{form.submit}</button>
+    </form>
+  </div>
+
+  <!-- Carte Google Maps Goma -->
+  <div class="mt-16" data-reveal>
+    <h2 class="mb-6 text-center font-title text-2xl font-bold">{c.carteTitle}</h2>
+    <div class="card-premium overflow-hidden">
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15958.930099034698!2d29.228!3d-1.6785!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x19ddb5fbb12f13cd%3A0xcbff41b5e4bde0df!2sGoma%2C%20Democratic%20Republic%20of%20the%20Congo!5e0!3m2!1sen!2s!4v1690000000000!5m2!1sen!2s"
+        width="100%"
+        height="420"
+        style="border:0"
+        allowfullscreen
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        title="Localisation Kiveclair — Goma, RDC"
+      ></iframe>
+    </div>
+  </div>
+</div>
+
+<style>
+  .field {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid rgb(var(--border) / 0.2);
+    background: rgb(var(--text) / 0.04);
+    padding: 0.7rem 1rem;
+    color: rgb(var(--text));
+    outline: none;
+    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+  }
+  html:not(.dark) .field { border-color: rgb(var(--border)); background: #fff; }
+  .field::placeholder { color: rgb(var(--muted) / 0.6); }
+  .field:focus { border-color: #F2BF30; box-shadow: 0 0 0 3px rgba(242,191,48,0.15); }
+</style>

@@ -1,0 +1,120 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import { PILIERS } from "../lib/catalogue";
+
+interface Lecon {
+  type: string;
+  titre: string;
+}
+interface ModuleAvecLecons {
+  module: { titre: string };
+  lecons: Lecon[];
+}
+interface Props {
+  lang: Lang;
+  parcours: {
+    titre: string;
+    slug: string;
+    pilier: string;
+    niveau: string;
+    langue: string;
+    description: string | null;
+  };
+  modules: ModuleAvecLecons[];
+}
+const { lang, parcours, modules } = Astro.props;
+
+const piliersLabel = (t(lang, "piliers") as Record<string, string>) ?? {};
+const pr = (t(lang, "parcours") as Record<string, any>) ?? {};
+const cat = (t(lang, "catalogue") as Record<string, any>) ?? {};
+const fallbackDesc = cat.fallbackDesc ?? "";
+
+function labelPilier(slug: string): string {
+  return piliersLabel[slug] ?? slug;
+}
+function labelLecon(type: string): string {
+  const map: Record<string, string> = {
+    video: pr.leconVideo ?? type,
+    lecture: pr.leconLecture ?? type,
+    tutoriel: pr.leconTutoriel ?? type,
+    pratique: pr.leconPratique ?? type,
+  };
+  return map[type] ?? type;
+}
+const couleur = PILIERS.find((x) => x.slug === parcours.pilier)?.couleur ?? "#F2BF30";
+const parcoursHref = lang === "en" ? "/en/" : "/";
+---
+
+<a href={parcoursHref} class="inline-block text-sm text-muted transition hover:text-jaune">
+  &larr; {pr.retour}
+</a>
+
+<section class="py-10">
+  <span
+    class="inline-block h-2 w-12 rounded-full"
+    style={`background:${couleur}`}
+  ></span>
+  <h1 class="mt-5 max-w-3xl font-title text-3xl font-extrabold text-text leading-tight sm:text-5xl">
+    {parcours.titre}
+  </h1>
+  <p class="mt-5 max-w-2xl text-lg text-muted">
+    {parcours.description ?? fallbackDesc}
+  </p>
+  <div class="mt-6 flex flex-wrap items-center gap-2 text-xs">
+    <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">{labelPilier(parcours.pilier)}</span>
+    <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">{parcours.niveau}</span>
+    <span class="rounded-full bg-surface px-3 py-1 font-mono uppercase text-text">{parcours.langue}</span>
+  </div>
+</section>
+
+<section class="py-6">
+  <h2 class="font-title text-2xl font-bold text-text">{pr.auProgramme}</h2>
+  <div class="mt-8 space-y-8">
+    {
+      modules.map((m, i) => (
+        <div class="rounded-carte border border-border bg-white shadow-sm p-6">
+          <div class="flex items-baseline gap-3">
+            <span class="font-mono text-sm text-jaune">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <h3 class="font-title text-xl font-bold text-text">{m.module.titre}</h3>
+          </div>
+          <ul class="mt-4 space-y-2">
+            {m.lecons.map((l: any) => (
+              <li>
+                <a href={`/parcours/${parcours.slug}/${l.id}`} class="group flex items-start gap-3 rounded-composant border border-border bg-surface px-4 py-3 transition hover:border-jaune hover:shadow-sm">
+                  <span class="mt-0.5 rounded bg-white px-2 py-0.5 font-mono text-[10px] uppercase text-muted border border-border group-hover:border-jaune group-hover:text-jaune transition">
+                    {labelLecon(l.type)}
+                  </span>
+                  <span class="text-sm font-medium text-text group-hover:text-jaune transition">{l.titre}</span>
+                  <span class="ml-auto text-muted group-hover:text-jaune">&rarr;</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<section class="mt-8 rounded-carte border border-jaune bg-jaune/10 p-8 text-center">
+  <h2 class="font-title text-2xl font-bold text-text">{pr.pretTitre}</h2>
+  <p class="mx-auto mt-3 max-w-xl text-muted">
+    {pr.pretTexte}
+  </p>
+  <div class="mt-6 flex flex-wrap justify-center gap-4">
+    <a
+      href="https://community.kiveclair.com"
+      class="inline-block rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+    >
+      {pr.ctaCommunauté}
+    </a>
+    <a
+      href={`/parcours/${parcours.slug}/quiz`}
+      class="inline-block rounded-composant border border-border bg-white px-6 py-3 font-semibold text-text shadow-sm hover:bg-surface transition"
+    >
+      Passer la certification &rarr;
+    </a>
+  </div>
+</section>

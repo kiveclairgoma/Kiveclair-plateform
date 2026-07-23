@@ -1,0 +1,85 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { PILIERS as PiliersType } from "../lib/data";
+
+interface Props {
+  lang: Lang;
+  PILIERS: PiliersType;
+}
+const { lang, PILIERS } = Astro.props;
+
+const d = (t(lang, "devenirPartenaire") as Record<string, any>) ?? {};
+const badge = d.badge as string;
+const title = d.title as string;
+const intro = d.intro as string;
+const form = (d.form ?? {}) as Record<string, string>;
+const note = d.note as string;
+const types = (d.types ?? []) as string[];
+const poleLabels = (t(lang, "poleLabels") as Record<string, string>) ?? {};
+const successMsg = lang === "en" ? "Proposal received! Our team will review it in HQ." : "Proposition reçue ! L'équipe la validera dans HQ.";
+---
+
+<section class="mx-auto max-w-2xl py-6">
+  <p class="mb-3 inline-block rounded-composant border border-teal/40 bg-teal/10 px-3 py-1 text-sm font-medium text-teal">
+    {badge}
+  </p>
+  <h1 class="font-title text-4xl font-extrabold">{title}</h1>
+  <p class="mt-4 text-lg text-white/70">{intro}</p>
+
+  <form id="partner-form" class="mt-10 rounded-carte border border-white/10 bg-anthracite/60 p-8" method="post" action="/api/partenaire">
+    <div class="space-y-6">
+      <div>
+        <label for="org" class="mb-2 block text-sm font-medium text-white/80">{form.org}</label>
+        <input id="org" name="nom" type="text" required placeholder={form.orgPlaceholder}
+          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
+      </div>
+
+      <div>
+        <label for="type" class="mb-2 block text-sm font-medium text-white/80">{form.type}</label>
+        <select id="type" name="type" required
+          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white outline-none focus:border-jaune">
+          <option value="" disabled selected>{form.selectPlaceholder}</option>
+          {types.map((ty) => <option value={ty}>{ty}</option>)}
+        </select>
+      </div>
+
+      <div>
+        <label for="thematique" class="mb-2 block text-sm font-medium text-white/80">{form.thematique}</label>
+        <select id="thematique" name="thematique" required
+          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white outline-none focus:border-jaune">
+          <option value="" disabled selected>{form.selectPlaceholder}</option>
+          {PILIERS.map((p) => <option value={p.slug}>{poleLabels[p.slug] ?? p.nom}</option>)}
+        </select>
+      </div>
+
+      <div>
+        <label for="apport" class="mb-2 block text-sm font-medium text-white/80">{form.apport}</label>
+        <textarea id="apport" name="description" rows="4" required placeholder={form.apportPlaceholder}
+          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"></textarea>
+      </div>
+
+      <button type="submit"
+        class="w-full rounded-composant bg-teal px-6 py-3 font-semibold text-navy transition hover:brightness-110">
+        {form.submit}
+      </button>
+
+      <p id="partner-msg" class="text-center text-sm text-teal"></p>
+      <p class="text-center text-xs text-white/40">{note}</p>
+    </div>
+  </form>
+</section>
+
+<script>
+  const form = document.getElementById("partner-form") as HTMLFormElement | null;
+  const msg = document.getElementById("partner-msg");
+  if (form && msg) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch("/api/partenaire", { method: "POST", body: fd });
+      const data = await res.json();
+      msg.textContent = data.ok ? (window as any).__partnerSuccess ?? "OK" : (data.error ?? "Erreur");
+      if (data.ok) setTimeout(() => form.reset(), 1200);
+    });
+  }
+</script>

@@ -1,0 +1,16 @@
+{
+  "name": "@kiveclair/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens": "./src/tokens.ts",
+    "./tailwind": "./src/tailwind.ts",
+    "./styles/premium.css": "./styles/premium.css",
+    "./components/*": "./src/components/*"
+  },
+  "dependencies": {
+    "tailwindcss": "^3.4.0",
+    "tailwind-merge": "^2.5.0"
+  }
+}

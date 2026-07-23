@@ -1,0 +1,26 @@
+---
+import Base from "../../../layouts/Base.astro";
+import ParcoursContent from "../../../components/ParcoursContent.astro";
+import { getParcours, getParcoursParSlug } from "../../../lib/catalogue";
+
+// getStaticPaths résilient : fonctionne même sans DB (fallback sur le seed).
+export async function getStaticPaths() {
+  const parcours = await getParcours();
+  return parcours.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const { slug } = Astro.params;
+const parcours = await getParcoursParSlug(slug!);
+
+if (!parcours) {
+  return Astro.redirect("/en/");
+}
+---
+
+<Base
+  lang="en"
+  title={`${parcours.titre} — Kiveclair Academy`}
+  description={parcours.description ?? "A Kiveclair course to move forward for real."}
+>
+  <ParcoursContent lang="en" parcours={parcours} modules={parcours.modules} />
+</Base>

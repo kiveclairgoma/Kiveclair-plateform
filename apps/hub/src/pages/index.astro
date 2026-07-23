@@ -1,0 +1,197 @@
+---
+import Base from "../layouts/Base.astro";
+import { getOutilsApprouves, typeLabel, slugify, type Outil } from "../lib/outils";
+import { t, type Lang } from "../i18n/utils";
+
+export const prerender = false;
+
+const lang: Lang = "fr";
+const outils = await getOutilsApprouves();
+const total = outils.length;
+// Extraire les tags uniques (catégories)
+const allTags = outils.flatMap((o) => o.tags || []);
+const categories = [...new Set(allTags)];
+const totalCategories = categories.length;
+
+// Sélection des featured tools (on prend les 5 premiers pour l'exemple)
+const featuredTools = outils.slice(0, 5);
+
+// Sélection des popular tools (triés par stars)
+const popularTools = [...outils].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 4);
+
+// Trending tools (on prend les suivants)
+const trendingTools = [...outils].sort((a, b) => (b.id || 0) - (a.id || 0)).slice(0, 5);
+
+const title = "Open Hub Directory";
+const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, utilisez et contribuez à l'écosystème.`;
+---
+
+<Base lang={lang}>
+  <!-- HERO SECTION -->
+  <section class="relative pt-24 pb-16 px-4 md:pt-32 border-b border-white/10 overflow-hidden">
+    <div class="absolute inset-0 z-0">
+      <div class="absolute inset-0 bg-gradient-to-b from-[#1F2937]/30 to-[#111827]"></div>
+    </div>
+    <div class="relative z-10 max-w-6xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 border border-white/10 bg-white/5 text-white/60 px-3.5 py-1.5 text-sm font-medium mb-6 rounded-full backdrop-blur-sm" data-reveal>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-jaune"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>
+        {total}+ Outils Open Source
+      </div>
+      <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-6 tracking-tight font-title" data-reveal style="--reveal-delay:100ms">
+        Kiveclair Open Hub
+      </h1>
+      <p class="text-lg text-white/60 max-w-2xl mx-auto mb-10" data-reveal style="--reveal-delay:200ms">
+        {subtitle}
+      </p>
+      
+      <form class="max-w-xl mx-auto" data-reveal style="--reveal-delay:300ms">
+        <div class="relative">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="text" placeholder="Rechercher un outil, un skill, un tag..." class="w-full bg-[#1F2937]/50 border border-white/10 rounded-xl py-3.5 pl-12 pr-28 text-white placeholder:text-white/40 focus:outline-none focus:border-jaune/50 transition-colors backdrop-blur-md" />
+          <button type="button" class="absolute right-2 top-1/2 -translate-y-1/2 bg-jaune hover:bg-jaune/80 text-[#111827] text-sm font-bold px-4 py-2 rounded-lg transition-colors">
+            Chercher
+          </button>
+        </div>
+      </form>
+      
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-12 max-w-3xl mx-auto" data-reveal style="--reveal-delay:400ms">
+        <div class="bg-[#1F2937]/30 border border-white/10 rounded-xl px-4 py-4 text-center backdrop-blur-sm">
+          <div class="text-2xl font-bold text-white mb-1">{total}</div>
+          <div class="text-sm text-white/40">Outils & Skills</div>
+        </div>
+        <div class="bg-[#1F2937]/30 border border-white/10 rounded-xl px-4 py-4 text-center backdrop-blur-sm">
+          <div class="text-2xl font-bold text-white mb-1">{totalCategories}</div>
+          <div class="text-sm text-white/40">Catégories</div>
+        </div>
+        <div class="bg-[#1F2937]/30 border border-white/10 rounded-xl px-4 py-4 text-center backdrop-blur-sm">
+          <div class="text-2xl font-bold text-white mb-1">100%</div>
+          <div class="text-sm text-white/40">Gratuits</div>
+        </div>
+        <div class="bg-[#1F2937]/30 border border-white/10 rounded-xl px-4 py-4 text-center backdrop-blur-sm">
+          <div class="text-2xl font-bold text-white mb-1">100%</div>
+          <div class="text-sm text-white/40">Open Source</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED TOOLS -->
+  <section class="py-16 px-4 bg-[#111827]">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-end justify-between mb-8" data-reveal>
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-jaune text-xs font-bold uppercase tracking-wider mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg>
+            À la une
+          </div>
+          <h2 class="text-2xl font-bold text-white mb-2 font-title">Outils Recommandés</h2>
+          <p class="text-white/50">Une sélection des meilleurs outils de l'écosystème Kiveclair.</p>
+        </div>
+      </div>
+      
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {featuredTools.map((outil, i) => (
+          <a href={`/outils/${slugify(outil.nom)}`} class="bg-gradient-to-b from-[#1F2937] to-[#111827] border border-jaune/20 rounded-xl p-5 hover:border-jaune/50 transition-colors group flex flex-col relative overflow-hidden" data-reveal style={`--reveal-delay:${i * 100}ms`}>
+            <div class="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-jaune/60 via-white/40 to-jaune/60"></div>
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-10 h-10 rounded-lg bg-black/50 border border-white/10 flex items-center justify-center font-bold text-jaune shrink-0 uppercase">
+                {outil.nom.charAt(0)}
+              </span>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-bold text-white truncate group-hover:text-jaune transition-colors">{outil.nom}</h3>
+              </div>
+            </div>
+            <p class="text-xs text-white/60 line-clamp-2 mb-3 flex-1">{outil.description}</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="text-xs text-jaune flex items-center gap-0.5 font-bold">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="w-3 h-3"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                {outil.stars}
+              </span>
+              <span class="text-[10px] uppercase font-bold tracking-wider bg-white/5 text-white/70 px-2 py-0.5 rounded-full border border-white/10">{typeLabel(outil.type)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- POPULAR TOOLS -->
+  <section class="py-16 px-4 bg-[#0B0F19]">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-end justify-between mb-8" data-reveal>
+        <div>
+          <h2 class="text-2xl font-bold text-white mb-2 font-title">Outils Populaires</h2>
+          <p class="text-white/50">Les outils les plus plébiscités par la communauté.</p>
+        </div>
+        <a href="/outils" class="hidden sm:inline-flex items-center gap-1.5 text-jaune hover:text-jaune/80 text-sm font-bold transition-colors">
+          Voir tout <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </a>
+      </div>
+      
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {popularTools.map((outil, i) => (
+          <a href={`/outils/${slugify(outil.nom)}`} class="bg-[#111827] border border-white/10 rounded-xl p-5 hover:border-white/30 transition-all hover:bg-[#1F2937]/50 group flex flex-col" data-reveal style={`--reveal-delay:${i * 100}ms`}>
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-10 h-10 rounded-lg bg-gradient-to-br from-jaune/20 to-transparent border border-jaune/30 flex items-center justify-center font-bold text-white shrink-0 uppercase">
+                {outil.nom.charAt(0)}
+              </span>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-bold text-white truncate group-hover:text-jaune transition-colors">{outil.nom}</h3>
+                <span class="text-[10px] text-white/40 font-mono">{outil.langage || "Markdown"}</span>
+              </div>
+            </div>
+            <p class="text-sm text-white/60 line-clamp-2 mb-4 flex-1 leading-relaxed">{outil.description}</p>
+            <div class="flex items-center gap-2 flex-wrap mt-auto">
+              {outil.tags.slice(0, 2).map((tag) => (
+                <span class="text-xs border px-2 py-0.5 rounded-full bg-white/5 text-white/70 border-white/10 font-mono">#{tag}</span>
+              ))}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- BROWSE BY CATEGORY -->
+  <section class="py-16 px-4 bg-[#111827]">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-end justify-between mb-8" data-reveal>
+        <div>
+          <h2 class="text-2xl font-bold text-white mb-2 font-title">Parcourir par Catégorie</h2>
+          <p class="text-white/50">Explorez les {totalCategories} catégories de notre annuaire.</p>
+        </div>
+      </div>
+      
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {categories.map((cat, i) => {
+          const outilsInCat = outils.filter(o => o.tags.includes(cat)).slice(0, 3);
+          return (
+            <div class="bg-[#1F2937]/50 border border-white/10 rounded-xl overflow-hidden flex flex-col" data-reveal style={`--reveal-delay:${i * 100}ms`}>
+              <div class="px-4 pt-4 pb-3 border-b border-jaune border-b-2 bg-[#111827]">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold text-white uppercase tracking-wider">{cat}</h3>
+                  <span class="text-xs font-mono text-white/40">{outils.filter(o => o.tags.includes(cat)).length}</span>
+                </div>
+              </div>
+              <div class="flex-1 overflow-y-auto divide-y divide-white/5 bg-[#111827]/50">
+                {outilsInCat.map(o => (
+                  <a href={`/outils/${slugify(o.nom)}`} class="flex items-center gap-2.5 px-4 py-3 hover:bg-white/5 transition-colors group">
+                    <span class="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-[10px] font-bold text-white shrink-0 uppercase border border-white/10">
+                      {o.nom.charAt(0)}
+                    </span>
+                    <span class="text-sm font-semibold text-white/80 truncate flex-1 group-hover:text-jaune transition-colors">{o.nom}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-white/20 shrink-0 group-hover:text-jaune transition-colors"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                  </a>
+                ))}
+              </div>
+              <a href={`/categories/${slugify(cat)}`} class="p-3 text-center text-xs font-bold text-jaune hover:bg-jaune/10 transition-colors border-t border-white/5 bg-[#111827]">
+                Voir tout ({cat})
+              </a>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+</Base>

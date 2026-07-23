@@ -1,0 +1,11 @@
+---
+import Base from "../../layouts/Base.astro";
+import IndexContent from "../../components/IndexContent.astro";
+import { getParcours } from "../../lib/catalogue";
+
+const parcours = await getParcours();
+---
+
+<Base lang="en">
+  <IndexContent lang="en" parcours={parcours} />
+</Base>

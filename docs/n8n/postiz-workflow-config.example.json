@@ -1,0 +1,52 @@
+{
+  "configVersion": 1,
+  "environment": "production",
+  "postiz": {
+    "baseUrl": "https://postiz.kiveclair.org/api/public/v1",
+    "credentialName": "Postiz Kiveclair Production",
+    "apiLimitPerHour": 30,
+    "defaultMode": "draft",
+    "allowImmediatePublish": false,
+    "integrations": {
+      "facebook": "${POSTIZ_INTEGRATION_FACEBOOK}",
+      "instagram": "${POSTIZ_INTEGRATION_INSTAGRAM}",
+      "linkedin": "${POSTIZ_INTEGRATION_LINKEDIN_PAGE}",
+      "x": "${POSTIZ_INTEGRATION_X}"
+    },
+    "providerTypes": {
+      "facebook": "facebook",
+      "instagram": "instagram",
+      "linkedin": "linkedin-page",
+      "x": "x"
+    }
+  },
+  "security": {
+    "signatureAlgorithm": "hmac-sha256",
+    "clockSkewSeconds": 300,
+    "maxBodyBytes": 262144,
+    "allowedEventTypes": [
+      "social.draft.approved.v1",
+      "social.publication.scheduled.v1"
+    ]
+  },
+  "retry": {
+    "maxAttempts": 5,
+    "initialDelaySeconds": 30,
+    "maxDelaySeconds": 3600,
+    "jitter": true,
+    "retryStatusCodes": [429, 500, 502, 503, 504],
+    "finalStatusCodes": [400, 401, 403, 413]
+  },
+  "reconciliation": {
+    "cron": "*/15 * * * *",
+    "lookbackHours": 48
+  },
+  "metrics": {
+    "cron": "15 20 * * *",
+    "weeklyConsolidationCron": "30 20 * * 0"
+  },
+  "health": {
+    "cron": "5 * * * *",
+    "requiredPlatforms": ["facebook", "instagram", "linkedin", "x"]
+  }
+}

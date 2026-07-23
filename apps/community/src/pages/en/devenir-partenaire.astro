@@ -1,0 +1,13 @@
+---
+import Base from "../../layouts/Base.astro";
+import DevenirPartenaireContent from "../../components/DevenirPartenaireContent.astro";
+import { PILIERS } from "../../lib/data";
+
+export const prerender = false;
+
+const d = (await import("../../i18n/ui")).ui.en.devenirPartenaire;
+---
+
+<Base lang="en" title="Become a partner — Kiveclair Community" description={d.intro}>
+  <DevenirPartenaireContent lang="en" PILIERS={PILIERS} />
+</Base>

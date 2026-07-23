@@ -1,0 +1,22 @@
+{
+  "name": "@kiveclair/admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4327",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@kiveclair/auth": "workspace:*",
+    "@kiveclair/db": "workspace:*",
+    "@kiveclair/design-system": "workspace:*",
+    "@astrojs/node": "^8.3.0",
+    "astro": "^4.15.0",
+    "tailwindcss": "^3.4.0",
+    "@astrojs/tailwind": "^5.1.0",
+    "drizzle-orm": "^0.33.0",
+    "postgres": "^3.4.4"
+  }
+}

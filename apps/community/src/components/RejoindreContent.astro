@@ -1,0 +1,112 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { PILIERS as PiliersType } from "../lib/data";
+
+interface Props {
+  lang: Lang;
+  PILIERS: PiliersType;
+  membre?: { nom: string } | null;
+}
+const { lang, PILIERS, membre } = Astro.props;
+
+const r = (t(lang, "rejoindre") as Record<string, any>) ?? {};
+const badge = r.badge as string;
+const title = r.title as string;
+const intro = r.intro as string;
+const form = (r.form ?? {}) as Record<string, string>;
+const note = r.note as string;
+const poleLabels = (t(lang, "poleLabels") as Record<string, string>) ?? {};
+const labels = {
+  password: lang === "en" ? "Password (8+ characters)" : "Mot de passe (8+ caractères)",
+  loginTitle: lang === "en" ? "Already a member?" : "Déjà membre ?",
+  loginEmail: lang === "en" ? "Email" : "Email",
+  loginSubmit: lang === "en" ? "Sign in" : "Se connecter",
+  connected: lang === "en" ? "Signed in as" : "Connecté en tant que",
+  logout: lang === "en" ? "Sign out" : "Se déconnecter",
+  success: lang === "en" ? "Application received! Our team will review it in HQ." : "Candidature reçue ! L'équipe la validera dans HQ.",
+};
+---
+
+<section class="mx-auto max-w-2xl py-6">
+  <p class="mb-3 inline-block rounded-composant border border-jaune/40 bg-jaune/10 px-3 py-1 text-sm font-medium text-jaune">
+    {badge}
+  </p>
+  <h1 class="font-title text-4xl font-extrabold">{title}</h1>
+  <p class="mt-4 text-lg text-white/70">{intro}</p>
+
+  {membre ? (
+    <div class="mt-8 rounded-carte border border-jaune/30 bg-jaune/10 p-6">
+      <p class="text-white/80">{labels.connected} <strong>{membre.nom}</strong></p>
+      <form method="post" action="/api/logout" class="mt-3">
+        <button type="submit" class="rounded-composant border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:border-jaune hover:text-jaune">
+          {labels.logout}
+        </button>
+      </form>
+    </div>
+  ) : (
+    <form id="join-form" class="mt-10 rounded-carte border border-white/10 bg-anthracite/60 p-8" method="post" action="/api/register">
+      <div class="space-y-6">
+        <div>
+          <label for="nom" class="mb-2 block text-sm font-medium text-white/80">{form.nom}</label>
+          <input id="nom" name="nom" type="text" required placeholder={form.nomPlaceholder}
+            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
+        </div>
+        <div>
+          <label for="email" class="mb-2 block text-sm font-medium text-white/80">{form.email}</label>
+          <input id="email" name="email" type="email" required placeholder={form.emailPlaceholder}
+            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
+        </div>
+        <div>
+          <label for="password" class="mb-2 block text-sm font-medium text-white/80">{labels.password}</label>
+          <input id="password" name="password" type="password" required minlength="8"
+            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
+        </div>
+
+        <fieldset>
+          <legend class="mb-3 text-sm font-medium text-white/80">{form.polesLegend}</legend>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {PILIERS.map((p) => (
+              <label class="flex cursor-pointer items-center gap-3 rounded-composant border border-white/15 bg-navy px-4 py-3 text-sm hover:border-jaune">
+                <input type="checkbox" name="poles" value={p.slug} class="accent-jaune" />
+                <span>{poleLabels[p.slug] ?? p.nom}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div>
+          <label for="bio" class="mb-2 block text-sm font-medium text-white/80">{form.bio}</label>
+          <textarea id="bio" name="bio" rows="4" placeholder={form.bioPlaceholder}
+            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"></textarea>
+        </div>
+
+        <button type="submit"
+          class="w-full rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:brightness-110">
+          {form.submit}
+        </button>
+
+        <p id="join-msg" class="text-center text-sm text-jaune"></p>
+        <p class="text-center text-xs text-white/40">{note}</p>
+      </div>
+    </form>
+  )}
+</section>
+
+<script>
+  const form = document.getElementById("join-form") as HTMLFormElement | null;
+  const msg = document.getElementById("join-msg");
+  if (form && msg) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch("/api/register", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        msg.textContent = (window as any).__joinSuccess ?? "OK";
+        setTimeout(() => location.reload(), 1200);
+      } else {
+        msg.textContent = data.error ?? "Erreur";
+      }
+    });
+  }
+</script>

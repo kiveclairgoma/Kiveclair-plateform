@@ -1,0 +1,27 @@
+---
+// En-tête de page réutilisable avec image de fond
+interface Props {
+  title: string;
+  intro?: string;
+  image?: string;
+}
+const { title, intro, image = "/images/generated/hero.png" } = Astro.props;
+---
+
+<section class="relative flex min-h-[50vh] items-center pb-16">
+  <div class="absolute inset-0 z-0">
+    <img src={image} alt="Background" class="w-full h-full object-cover" />
+    <div class="absolute inset-0 bg-gray-900/80"></div>
+  </div>
+
+  <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 text-center lg:pt-40">
+    <h1 class="font-title text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight" data-reveal>
+      {title}
+    </h1>
+    {intro && (
+      <p class="mt-6 text-lg sm:text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto" data-reveal style="--reveal-delay:100ms">
+        {intro}
+      </p>
+    )}
+  </div>
+</section>

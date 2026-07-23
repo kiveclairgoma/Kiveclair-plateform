@@ -1,0 +1,133 @@
+// Dictionnaire i18n FR/EN de l'Open Hub Kiveclair.
+// Approche locale et robuste : aucune dépendance externe. Calqué sur la vitrine.
+// Toutes les chaînes d'UI sont ici ; les données outils viennent de la DB / seed.
+
+export const languages = ["fr", "en"] as const;
+export type Lang = (typeof languages)[number];
+export const defaultLang: Lang = "fr";
+
+export const ui = {
+  fr: {
+    nav: {
+      accueil: `Accueil`,
+      outils: `Outils`,
+      soumettre: `Soumettre`,
+      vitrine: `Kiveclair`,
+      academy: `Academy`,
+      community: `Community`,
+      events: `Events`,
+      media: `Media`,
+    },
+    hero: {
+      badge: `dépôt public`,
+      title: `Du code qu'on partage, pour qu'on aille plus loin ensemble.`,
+      subtitle: `Ici, chaque outil et chaque skill a été construit par quelqu'un de la communauté, pour quelqu'un d'autre. Fork, réutilise, améliore — c'est fait pour ça. Clique une carte pour voir la fiche et le README.`,
+      depots: `dépôts`,
+      aucuneDescription: `Aucune description.`,
+      back: `← tous les dépôts`,
+    },
+    repo: {
+      typeOutil: `Outil`,
+      typeSkill: `Skill`,
+      langage: `langage`,
+      licence: `licence`,
+      stars: `étoiles`,
+      statut: `statut`,
+      approved: `approved`,
+      readme: `// README.md`,
+      voirGitHub: `⌥ voir sur GitHub`,
+      soumettreLien: `soumettre un outil/skill`,
+      noteSoumettre: `// envie de proposer une amélioration ?`,
+      dataNote: `// données : base Postgres Kiveclair (statut = approved) · secours seed si la base est hors-ligne`,
+    },
+    submit: {
+      badge: `kiveclair / hub / soumettre`,
+      title: `Soumettre un outil / skill`,
+      intro: `Tu as bidouillé un truc utile autour de Bitcoin, de l'IA, du libre ou de l'entrepreneuriat ? Ne le garde pas pour toi : partage-le. L'équipe le relit avant publication — et ensuite, toute la communauté peut s'en servir.`,
+      placeholderNote: `⚠ Enregistrement désactivé (placeholder) — le formulaire est fonctionnel côté UI, la persistance en base arrive à l'étape suivante.`,
+      labelNom: `nom`,
+      labelType: `type`,
+      labelLangage: `langage`,
+      labelDescription: `description`,
+      labelLicence: `licence`,
+      labelGithub: `github_url`,
+      labelTags: `tags`,
+      placeholderNom: `ex: btc-lightning-wallet`,
+      placeholderLangage: `ex: TypeScript`,
+      placeholderDescription: `En une phrase : à quoi ça sert, pour qui ?`,
+      placeholderGithub: `https://github.com/...`,
+      placeholderTags: `bitcoin, lightning, souveraineté`,
+      tagsHint: `// sépare par des virgules ; ils mappent sur nos 4 piliers`,
+      labelPending: `pending`,
+      submitBtn: `Soumettre en statut pending → modération HQ`,
+    },
+    footer: {
+      depot: `~/kiveclair/hub — dépôt public d'outils & skills.`,
+      copyright: `© ${new Date().getFullYear()} Kiveclair · RDC — Liberté · Souveraineté · Résilience.`,
+    },
+    langLabel: { fr: `Français`, en: `English` },
+  },
+
+  en: {
+    nav: {
+      accueil: `Home`,
+      outils: `Tools`,
+      soumettre: `Submit`,
+      vitrine: `Kiveclair`,
+      academy: `Academy`,
+      community: `Community`,
+      events: `Events`,
+      media: `Media`,
+    },
+    hero: {
+      badge: `public repo`,
+      title: `Code we share, so we all go further together.`,
+      subtitle: `Here, every tool and every skill was built by someone in the community, for someone else. Fork it, reuse it, improve it — that's what it's for. Click a card to see the sheet and README.`,
+      depots: `repos`,
+      aucuneDescription: `No description.`,
+      back: `← all repos`,
+    },
+    repo: {
+      typeOutil: `Tool`,
+      typeSkill: `Skill`,
+      langage: `language`,
+      licence: `license`,
+      stars: `stars`,
+      statut: `status`,
+      approved: `approved`,
+      readme: `// README.md`,
+      voirGitHub: `⌥ view on GitHub`,
+      soumettreLien: `submit a tool/skill`,
+      noteSoumettre: `// want to propose an improvement?`,
+      dataNote: `// data: Kiveclair Postgres (status = approved) · seed fallback if the DB is offline`,
+    },
+    submit: {
+      badge: `kiveclair / hub / submit`,
+      title: `Submit a tool / skill`,
+      intro: `Built something useful around Bitcoin, AI, open source or entrepreneurship? Don't keep it to yourself: share it. The team reviews it before publishing — then the whole community can use it.`,
+      placeholderNote: `⚠ Saving disabled (placeholder) — the form works on the UI side; DB persistence comes in the next step.`,
+      labelNom: `name`,
+      labelType: `type`,
+      labelLangage: `language`,
+      labelDescription: `description`,
+      labelLicence: `license`,
+      labelGithub: `github_url`,
+      labelTags: `tags`,
+      placeholderNom: `e.g: btc-lightning-wallet`,
+      placeholderLangage: `e.g: TypeScript`,
+      placeholderDescription: `In one sentence: what's it for, who's it for?`,
+      placeholderGithub: `https://github.com/...`,
+      placeholderTags: `bitcoin, lightning, sovereignty`,
+      tagsHint: `// separate with commas; they map to our 4 pillars`,
+      labelPending: `pending`,
+      submitBtn: `Submit in pending status → HQ moderation`,
+    },
+    footer: {
+      depot: `~/kiveclair/hub — public repository of tools & skills.`,
+      copyright: `© ${new Date().getFullYear()} Kiveclair · DRC — Freedom · Sovereignty · Resilience.`,
+    },
+    langLabel: { fr: `Français`, en: `English` },
+  },
+};
+
+export default ui;

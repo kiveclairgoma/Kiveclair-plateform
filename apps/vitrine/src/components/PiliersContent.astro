@@ -1,0 +1,47 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const p = (t(lang, "piliers") as Record<string, any>) ?? {};
+const list = (p.list as any[]) ?? [];
+const icons = ["bitcoin", "brain", "code", "rocket"];
+---
+
+<div class="mx-auto max-w-ecran px-6 pb-24">
+  <div class="space-y-8">
+    {list.map((pil, i) => (
+      <section class="card-premium grid gap-8 p-8 lg:p-12 md:grid-cols-[240px_1fr]" data-reveal>
+        <div>
+          <div class="icon-chip" style={`--chip:${pil.couleur}`}>
+            <Icon name={icons[i % icons.length]} class="h-7 w-7" />
+          </div>
+          <h2 class="mt-5 font-title text-2xl font-bold lg:text-3xl">{pil.nom}</h2>
+          <span class="mt-4 block h-1.5 w-14 rounded-full" style={`background:${pil.couleur}`}></span>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-8 items-start">
+          <div>
+            <p class="text-xl font-medium leading-relaxed text-text">{pil.lede}</p>
+            <p class="mt-4 leading-relaxed text-muted">{pil.texte}</p>
+            <ul class="mt-6 space-y-3">
+              {pil.points.map((pt: string) => (
+                <li class="flex items-start gap-3">
+                  <Icon name="check" class="mt-0.5 h-5 w-5 shrink-0 text-teal" />
+                  <span class="text-muted">{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="aspect-video w-full rounded-xl bg-muted/10 border border-bord/40 flex items-center justify-center lg:mt-0 mt-6">
+            <Icon name="image" class="h-8 w-8 text-muted/50" />
+            <span class="sr-only">Image placeholder</span>
+          </div>
+        </div>
+      </section>
+    ))}
+  </div>
+</div>

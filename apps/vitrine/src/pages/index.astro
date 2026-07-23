@@ -1,0 +1,11 @@
+---
+import Base from "../layouts/Base.astro";
+import HomeContent from "../components/HomeContent.astro";
+import { t } from "../i18n/utils";
+
+const home = (t("fr", "home") as Record<string, string>) ?? {};
+---
+
+<Base lang="fr" title={home.metaTitle} description={home.metaDesc}>
+  <HomeContent lang="fr" />
+</Base>

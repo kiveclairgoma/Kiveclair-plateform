@@ -1,0 +1,93 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { getParcours, getParcoursParSlug } from "../../../lib/catalogue";
+
+export async function getStaticPaths() {
+  const parcours = await getParcours();
+  const paths = [];
+  for (const p of parcours) {
+    const fullP = await getParcoursParSlug(p.slug);
+    if (fullP && fullP.modules) {
+      for (const m of fullP.modules) {
+        if (m.lecons) {
+          for (const l of m.lecons) {
+            paths.push({ params: { slug: p.slug, leconId: l.id.toString() } });
+          }
+        }
+      }
+    }
+  }
+  return paths;
+}
+
+const { slug, leconId } = Astro.params;
+const parcours = await getParcoursParSlug(slug!);
+let currentLecon: any = null;
+let currentModule: any = null;
+
+if (parcours && parcours.modules) {
+  for (const m of parcours.modules) {
+    const found = m.lecons.find((l: any) => l.id.toString() === leconId);
+    if (found) {
+      currentLecon = found;
+      currentModule = m.module;
+      break;
+    }
+  }
+}
+
+if (!currentLecon) {
+  return Astro.redirect(`/parcours/${slug}`);
+}
+
+const isVideo = currentLecon.type === "video" || currentLecon.type === "tutoriel";
+---
+
+<Base
+  lang="fr"
+  title={`${currentLecon.titre} — ${parcours.titre}`}
+>
+  <div class="max-w-4xl mx-auto py-8">
+    <a href={`/parcours/${slug}`} class="inline-block mb-8 text-sm font-medium text-muted hover:text-jaune transition">
+      &larr; Retour au parcours
+    </a>
+
+    <div class="mb-4 text-sm font-semibold text-jaune uppercase tracking-wider">
+      {currentModule?.titre}
+    </div>
+    
+    <h1 class="font-title text-3xl md:text-5xl font-extrabold text-text leading-tight mb-8">
+      {currentLecon.titre}
+    </h1>
+
+    {isVideo ? (
+      <div class="aspect-video w-full rounded-carte overflow-hidden bg-surface border border-border shadow-sm flex items-center justify-center mb-8 relative">
+        {currentLecon.mediaUrl ? (
+          <iframe src={currentLecon.mediaUrl} class="w-full h-full" allowfullscreen></iframe>
+        ) : (
+          <div class="text-center p-6">
+            <svg class="w-16 h-16 text-muted mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+            <p class="text-muted font-medium">La vidéo de cette leçon sera bientôt disponible.</p>
+          </div>
+        )}
+      </div>
+    ) : null}
+
+    <div class="prose prose-lg max-w-none prose-headings:font-title prose-headings:text-text prose-p:text-muted">
+      {currentLecon.contenu ? (
+        <p>{currentLecon.contenu}</p>
+      ) : (
+        <p>Le contenu textuel de cette leçon sera ajouté prochainement.</p>
+      )}
+    </div>
+
+    <div class="mt-12 flex justify-between items-center border-t border-border pt-8">
+      <a href={`/parcours/${slug}`} class="btn btn-ghost px-6 py-2 rounded-md font-semibold">
+        Retour
+      </a>
+      <button class="btn btn-primary px-6 py-2 rounded-md font-semibold bg-jaune text-text shadow-sm hover:opacity-90">
+        Marquer comme terminé
+      </button>
+    </div>
+  </div>
+</Base>

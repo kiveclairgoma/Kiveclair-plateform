@@ -1,0 +1,118 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { getOutilsApprouves, getOutilParSlug, typeLabel, slugify } from "../../../lib/outils";
+import { renderReadme } from "../../../lib/markdown";
+import { t, type Lang } from "../../../i18n/utils";
+
+export const prerender = false;
+
+export async function getStaticPaths() {
+  // Résilient : si la DB tombe, on prend le seed. Jamais d'exception.
+  const outils = await getOutilsApprouves();
+  return outils.map((o) => ({
+    params: { slug: slugify(o.nom) },
+    props: { outil: o },
+  }));
+}
+
+const lang: Lang = "en";
+const { outil } = Astro.props;
+const html = renderReadme(outil.readme);
+const pilierTags = (outil.tags ?? []).slice(0, 6);
+
+const back = t(lang, "hero.back") as string;
+const aucune = t(lang, "hero.aucuneDescription") as string;
+const readmeLabel = t(lang, "repo.readme") as string;
+const voirGitHub = t(lang, "repo.voirGitHub") as string;
+const statutLabel = t(lang, "repo.statut") as string;
+const approvedLabel = t(lang, "repo.approved") as string;
+const langageLabel = t(lang, "repo.langage") as string;
+const licenceLabel = t(lang, "repo.licence") as string;
+const noteSoumettre = t(lang, "repo.noteSoumettre") as string;
+const soumettreLien = t(lang, "repo.soumettreLien") as string;
+---
+
+<Base lang={lang}>
+  <a href="/en" class="font-mono text-sm text-white/50 transition hover:text-jaune">
+    {back}
+  </a>
+
+  <section class="mt-4 rounded-carte border border-white/10 bg-anthracite/50 p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 font-mono text-sm text-white/50">
+          <span class="text-jaune">kiveclair</span><span>/</span><span class="text-jaune">{outil.nom}</span>
+        </div>
+        <h1 class="mt-2 font-title text-2xl font-extrabold sm:text-3xl">{outil.nom}</h1>
+      </div>
+      <span
+        class:list={[
+          "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide",
+          outil.type === "skill" ? "bg-teal/15 text-teal" : "bg-jaune/15 text-jaune",
+        ]}
+      >
+        {typeLabel(outil.type, lang)}
+      </span>
+    </div>
+
+    <p class="mt-3 text-white/70">{outil.description ?? aucune}</p>
+
+    <!-- Badges style shields.io -->
+    <div class="mt-4 flex flex-wrap gap-2 font-mono text-xs">
+      {outil.langage && (
+        <span class="rounded border border-white/15 bg-white/5 px-2 py-1">
+          {langageLabel} : <span class="text-jaune">{outil.langage}</span>
+        </span>
+      )}
+      {outil.licence && (
+        <span class="rounded border border-white/15 bg-white/5 px-2 py-1">
+          {licenceLabel} : <span class="text-teal">{outil.licence}</span>
+        </span>
+      )}
+      {typeof outil.stars === "number" && outil.stars > 0 && (
+        <span class="rounded border border-white/15 bg-white/5 px-2 py-1">
+          ★ <span class="text-jaune">{outil.stars}</span>
+        </span>
+      )}
+      <span class="rounded border border-white/15 bg-white/5 px-2 py-1">
+        {statutLabel} : <span class="text-teal">{approvedLabel}</span>
+      </span>
+    </div>
+
+    {outil.githubUrl && (
+      <div class="mt-5">
+        <a
+          href={outil.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-composant bg-jaune px-4 py-2 font-mono text-sm font-semibold text-navy transition hover:opacity-90"
+        >
+          {voirGitHub}
+        </a>
+      </div>
+    )}
+  </section>
+
+  <!-- README -->
+  <section class="mt-6">
+    <h2 class="mb-3 font-mono text-sm uppercase tracking-wide text-white/50">
+      {readmeLabel}
+    </h2>
+    <div class="rounded-carte border border-white/10 bg-anthracite/30 p-6">
+      <article class="font-body leading-relaxed" set:html={html} />
+    </div>
+  </section>
+
+  <!-- Tags -->
+  {pilierTags.length > 0 && (
+    <section class="mt-6 flex flex-wrap gap-2">
+      {pilierTags.map((t) => (
+        <span class="rounded bg-white/5 px-3 py-1 font-mono text-xs text-white/50">#{t}</span>
+      ))}
+    </section>
+  )}
+
+  <p class="mt-10 border-t border-white/10 pt-6 font-mono text-xs text-white/40">
+    {noteSoumettre} <a class="text-jaune hover:underline" href="/en/soumettre">{soumettreLien}</a>
+  </p>
+</Base>

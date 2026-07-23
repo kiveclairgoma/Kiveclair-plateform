@@ -1,0 +1,89 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const base = lang === "en" ? "/en" : "";
+
+const a = (t(lang, "apropos") as Record<string, any>) ?? {};
+const valeurs = (a.valeurs as any[]) ?? [];
+const equipe = (a.equipe as any[]) ?? [];
+const valeurIcons = ["shield", "grad", "globe", "users", "zap"];
+---
+
+<div class="flex flex-col">
+
+  <!-- Histoire -->
+  <section class="mx-auto w-full max-w-ecran px-6 py-16">
+    <div class="max-w-3xl" data-reveal>
+      <p class="eyebrow">Kiveclair</p>
+      <h2 class="mt-3 font-title text-3xl font-bold lg:text-4xl">{a.histoireTitle}</h2>
+      <p class="mt-6 leading-relaxed text-muted">{a.histoire}</p>
+    </div>
+  </section>
+
+  <!-- Vision -->
+  <section class="border-y border-bord/60 bg-surface/50">
+    <div class="mx-auto max-w-3xl px-6 py-16 text-center" data-reveal>
+      <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.visionTitle}</h2>
+      <p class="mt-6 text-lg leading-relaxed text-muted">{a.vision}</p>
+    </div>
+  </section>
+
+  <!-- Valeurs -->
+  <section class="mx-auto w-full max-w-ecran px-6 py-16">
+    <h2 class="text-center font-title text-3xl font-bold lg:text-4xl" data-reveal>{a.valeursTitle}</h2>
+    <div class="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+      {valeurs.map((v, i) => (
+        <div class="card-premium p-6 text-center" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+          <div class="icon-chip mx-auto"><Icon name={valeurIcons[i % valeurIcons.length]} class="h-6 w-6 text-jaune" /></div>
+          <h3 class="mt-4 font-title text-base font-bold">{v.titre}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">{v.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Équipe -->
+  <section class="border-y border-bord/60 bg-surface/50">
+    <div class="mx-auto w-full max-w-ecran px-6 py-16">
+      <div class="text-center" data-reveal>
+        <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.equipeTitle}</h2>
+        <p class="mt-4 text-muted">{a.equipeText}</p>
+      </div>
+      <div class="mx-auto mt-12 grid max-w-5xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+        {equipe.map((m, i) => (
+          <div class="text-center" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+            <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-bord/60 bg-card/70 font-title text-2xl font-bold text-jaune">
+              {m.nom.split(" ").map((w: string) => w[0]).slice(0, 2).join("")}
+            </div>
+            <h3 class="mt-4 font-title text-sm font-bold">{m.nom}</h3>
+            <p class="mt-1 text-xs text-muted">{m.role}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Ce qu'on construit -->
+  <section class="mx-auto w-full max-w-ecran px-6 py-16">
+    <div class="max-w-3xl" data-reveal>
+      <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.buildTitle}</h2>
+      <p class="mt-6 leading-relaxed text-muted">{a.buildText}</p>
+    </div>
+  </section>
+
+  <!-- Contact CTA -->
+  <section class="mx-auto w-full max-w-ecran px-6 pb-24">
+    <div class="card-premium p-10 text-center" data-reveal>
+      <h2 class="font-title text-2xl font-bold lg:text-3xl">{a.contactTitle}</h2>
+      <p class="mt-3 text-muted">
+        Email : <a href="mailto:contact@kiveclair.com" class="text-teal transition hover:underline">contact@kiveclair.com</a>
+      </p>
+      <a href={`${base}/contact`} class="btn btn-primary mt-8">{t(lang, "nav.contact")} <Icon name="arrow" class="h-4 w-4" /></a>
+    </div>
+  </section>
+</div>

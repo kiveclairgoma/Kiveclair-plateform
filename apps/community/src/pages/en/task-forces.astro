@@ -1,0 +1,14 @@
+---
+import Base from "../../layouts/Base.astro";
+import TaskForcesContent from "../../components/TaskForcesContent.astro";
+import { getTaskForces, PILIERS } from "../../lib/data";
+
+export const prerender = false;
+
+const taskForces = await getTaskForces();
+const tf = (await import("../../i18n/ui")).ui.en.taskForces;
+---
+
+<Base lang="en" title="Task Forces — Kiveclair Community" description={tf.intro}>
+  <TaskForcesContent lang="en" taskForces={taskForces} PILIERS={PILIERS} />
+</Base>

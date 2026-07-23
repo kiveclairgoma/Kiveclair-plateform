@@ -1,0 +1,17 @@
+---
+import Base from "../layouts/Base.astro";
+import IndexContent from "../components/IndexContent.astro";
+import { getMembres, getPartenaires, PILIERS, BADGES } from "../lib/data";
+
+export const prerender = false;
+
+const membres = await getMembres();
+const partenaires = await getPartenaires();
+---
+
+<Base
+  title="Kiveclair Community — Adhère, contribue, construis en RDC"
+  description="L'espace communauté de Kiveclair : adhésion gratuite, pôles (IA, Bitcoin, Dev, Design, Entrepreneuriat), annuaire de membres, partenaires et task forces."
+>
+  <IndexContent lang="fr" membres={membres} partenaires={partenaires} PILIERS={PILIERS} BADGES={BADGES} />
+</Base>

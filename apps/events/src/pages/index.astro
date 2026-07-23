@@ -1,0 +1,241 @@
+---
+import Base from "../layouts/Base.astro";
+import Calendar from "../components/Calendar.astro";
+import {
+  getEvenements,
+  PILIERS,
+  formatDate,
+  formatDateCourt,
+  type EvenementRow,
+} from "../lib/data";
+import { t } from "../i18n/utils";
+
+export const prerender = false;
+
+const { rows: evenements, source } = await getEvenements();
+const lang = "fr" as const;
+
+const now = Date.now();
+const aVenir = evenements
+  .filter((e) => new Date(e.date).getTime() >= now)
+  .sort((a, b) => +new Date(a.date) - +new Date(b.date));
+const passes = evenements
+  .filter((e) => new Date(e.date).getTime() < now)
+  .sort((a, b) => +new Date(b.date) - +new Date(a.date));
+
+// Chapitres locaux = villes uniques avec leur nombre d'événements.
+const villesMap = new Map<string, { region: string | null; count: number }>();
+for (const e of evenements) {
+  if (!e.ville) continue;
+  const cur = villesMap.get(e.ville) ?? { region: e.region, count: 0 };
+  cur.count += 1;
+  villesMap.set(e.ville, cur);
+}
+const chapitres = [...villesMap.entries()]
+  .map(([ville, info]) => ({ ville, ...info }))
+  .sort((a, b) => b.count - a.count);
+
+const types = ["meetup", "conference", "hackathon"] as const;
+---
+
+<Base active="agenda">
+  <section class="relative flex flex-col items-center justify-center pt-24 pb-16 px-6 text-center">
+    <p class="mb-4 inline-block rounded-full bg-surface px-4 py-1.5 text-sm font-semibold text-jaune border border-border" data-reveal>
+      {t(lang, "home.badge")}
+    </p>
+    <h1 class="max-w-3xl mx-auto font-title text-4xl sm:text-5xl lg:text-7xl font-extrabold leading-tight tracking-tight text-text" data-reveal style="--reveal-delay:100ms">
+      {t(lang, "home.title")}
+    </h1>
+    <p class="mt-6 mx-auto max-w-2xl text-lg sm:text-xl text-muted leading-relaxed" data-reveal style="--reveal-delay:200ms">
+      {t(lang, "home.subtitle")}
+      {" "}
+      <a class="text-jaune font-semibold hover:underline" href={lang === "en" ? "/en/proposer" : "/proposer"}>{t(lang, "home.proposeLink")}</a>
+    </p>
+    <div class="mt-8" data-reveal style="--reveal-delay:300ms">
+        <a
+          href={lang === "en" ? "/en/proposer" : "/proposer"}
+          class="inline-flex rounded-md bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+        >
+          {t(lang, "home.cta")}
+        </a>
+      </div>
+      {
+        source === "seed" && (
+          <p class="mt-6 inline-block rounded-md bg-surface border border-border px-4 py-2 text-xs font-mono text-muted">
+            {t(lang, "home.seed")}
+          </p>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- Chapitres locaux / carte des villes -->
+  <section class="py-8">
+    <h2 class="font-title text-2xl font-bold">{t(lang, "chapitres.title")}</h2>
+    <p class="mt-1 text-sm text-muted">
+      {t(lang, "chapitres.intro")}
+    </p>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        chapitres.map((c) => (
+          <div class="rounded-carte border border-bord bg-surface p-6">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex h-3 w-3 rounded-full bg-jaune" />
+              <h3 class="font-title text-lg font-bold">{c.ville}</h3>
+            </div>
+            <p class="mt-2 text-sm text-muted">{c.region ?? "RDC"}</p>
+            <p class="mt-3 text-sm text-text">
+              <span class="font-mono text-jaune">{c.count}</span>
+              {" "}
+              {c.count > 1 ? t(lang, "chapitres.eventsPlural") : t(lang, "chapitres.eventsSingular")}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Filtres par type -->
+  <section class="py-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="text-sm text-muted">{t(lang, "filtres.label")}</span>
+      <button data-type="all" class="filtre rounded-composant border border-jaune bg-jaune/20 px-4 py-2 text-sm font-medium text-jaune">
+        {t(lang, "filtres.tout")}
+      </button>
+      {
+        types.map((ty) => (
+          <button
+            data-type={ty}
+            class="filtre rounded-composant border border-bord px-4 py-2 text-sm text-muted transition hover:border-jaune hover:text-jaune"
+          >
+            {t(lang, "types." + ty)}
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- À venir -->
+  <section class="py-8">
+    <h2 class="font-title text-2xl font-bold">{t(lang, "aVenir.title")}</h2>
+    
+    <Calendar lang={lang} events={aVenir} />
+
+    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="a-venir">
+      {
+        aVenir.length === 0 && (
+          <p class="text-muted">{t(lang, "aVenir.vide")}</p>
+        )
+      }
+      {
+        aVenir.map((e: EvenementRow) => {
+          const pilier = e.pilier ? PILIERS[e.pilier] : null;
+          return (
+            <article
+              class="carte-evt rounded-carte border border-bord bg-surface p-6 transition hover:border-jaune"
+              data-type={e.type}
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-full bg-muted/10 px-3 py-1 text-xs font-medium text-text">
+                  {t(lang, "types." + e.type)}
+                </span>
+                {pilier && (
+                  <span
+                    class="rounded-full px-3 py-1 text-xs font-medium text-navy"
+                    style={`background:${pilier.couleur}`}
+                  >
+                    {pilier.label}
+                  </span>
+                )}
+              </div>
+              <h3 class="mt-4 font-title text-lg font-bold leading-snug">
+                <a href={`/evenement/${e.id}`} class="hover:text-jaune">
+                  {e.titre}
+                </a>
+              </h3>
+              <p class="mt-2 text-sm text-muted">
+                {formatDate(e.date)} · {e.ville ?? "—"}
+                {e.lieu ? ` · ${e.lieu}` : ""}
+              </p>
+              <a
+                href={`/evenement/${e.id}`}
+                class="mt-4 inline-block text-sm font-medium text-jaune hover:opacity-80"
+              >
+                {t(lang, "aVenir.detail")}
+              </a>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Passés -->
+  {
+    passes.length > 0 && (
+      <section class="py-8">
+        <h2 class="font-title text-2xl font-bold">{t(lang, "passes.title")}</h2>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="passes">
+          {passes.slice(0, 4).map((e: EvenementRow) => {
+            return (
+              <article
+                class="carte-evt flex flex-col rounded-xl border border-bord bg-surface overflow-hidden transition hover:shadow-lg group"
+                data-type={e.type}
+              >
+                {e.afficheUrl && (
+                  <div class="h-48 w-full overflow-hidden bg-gray-100">
+                    <img src={e.afficheUrl} alt={e.titre} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100" />
+                  </div>
+                )}
+                <div class="p-6 flex flex-col flex-grow">
+                  <h3 class="font-title text-base font-bold leading-snug">
+                    <a href={`/evenement/${e.id}`} class="hover:text-jaune text-text group-hover:text-jaune transition-colors">
+                      {e.titre}
+                    </a>
+                  </h3>
+                  <p class="mt-2 text-sm text-muted leading-relaxed">
+                    {e.description}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Bandeau financement -->
+  <section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
+    <h2 class="font-title text-2xl font-bold text-jaune">{t(lang, "financement.title")}</h2>
+    <p class="mt-3 max-w-2xl text-text">
+      {t(lang, "financement.body")}
+    </p>
+    <a
+      href={lang === "en" ? "/en/proposer" : "/proposer"}
+      class="mt-5 inline-block rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+    >
+      {t(lang, "financement.cta")}
+    </a>
+  </section>
+</Base>
+
+<script>
+  const filtres = document.querySelectorAll<HTMLButtonElement>(".filtre");
+  const cartes = document.querySelectorAll<HTMLElement>(".carte-evt");
+  filtres.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const type = btn.dataset.type;
+      filtres.forEach((b) => {
+        b.classList.remove("border-jaune", "bg-jaune/20", "text-jaune");
+        b.classList.add("border-bord", "text-muted");
+      });
+      btn.classList.add("border-jaune", "bg-jaune/20", "text-jaune");
+      btn.classList.remove("border-bord", "text-muted");
+      cartes.forEach((c) => {
+        const show = type === "all" || c.dataset.type === type;
+        c.style.display = show ? "" : "none";
+      });
+    });
+  });
+</script>
