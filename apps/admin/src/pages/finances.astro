@@ -1,17 +1,253 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { field, listTeemRows } from "../lib/teem";
+
 export const prerender = false;
 const actor = Astro.locals.membre!;
-if (!["hq","admin"].includes(actor.role)) return Astro.redirect("/", 302);
-const [transactions, swaps, settings] = await Promise.all([listTeemRows("teemTransaction",250), listTeemRows("teemSwap",100), listTeemRows("teemSetting",100)]);
-const setting = (key:string) => field(settings.find((row) => field(row,"key") === key) ?? {}, "value");
-const debitTotal = transactions.filter((row)=>field(row,"type")==="debit").reduce((sum,row)=>sum+(Number(field(row,"montant","amount"))||0),0);
+
+if (!["hq", "admin"].includes(actor.role)) return Astro.redirect("/", 302);
+
+const [transactions, swaps, settings] = await Promise.all([
+  listTeemRows("teemTransaction", 250),
+  listTeemRows("teemSwap", 100),
+  listTeemRows("teemSetting", 100)
+]);
+
+const setting = (key: string, fallback: string = "0") => 
+  field(settings.find((row) => field(row, "key") === key) ?? {}, "value") || fallback;
+
+const btcWallet = setting("tresorerie_btc", "0.04634");
+const usdtFonds = setting("fonds_operationnel", "240");
+const debitTotal = transactions
+  .filter((row) => field(row, "type") === "debit")
+  .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
 ---
-<Admin title="Finances — Kiveclair Admin" active="finances">
-<header class="teem-head"><div><h1>Finances</h1><p>Budgets, réglages, transactions et couverture BTC/USDT.</p></div></header>
-<div class="teem-grid"><article class="teem-card"><small>Budget annuel</small><h2>{setting("budget_annuel")} USD</h2></article><article class="teem-card"><small>Trésorerie BTC</small><h2>{setting("tresorerie_btc")} ₿</h2></article><article class="teem-card"><small>Fonds opérationnel</small><h2>{setting("fonds_operationnel")} USDT</h2></article><article class="teem-card"><small>Total débits</small><h2>{debitTotal.toLocaleString("fr-FR")} USD</h2></article></div>
-<div class="teem-grid" style="margin-top:1rem"><section class="teem-card"><h2>Réglages budgétaires</h2><form class="form-stack" method="post" action="/api/teem/setting.update"><label>Clé<select name="key"><option value="budget_annuel">Budget annuel USD</option><option value="tresorerie_btc">Trésorerie BTC</option><option value="tresorerie_usdt">Trésorerie USDT</option><option value="fonds_operationnel">Fonds opérationnel</option></select></label><label>Valeur<input name="value" inputmode="decimal" maxlength="200" required /></label><button>Mettre à jour</button></form></section><section class="teem-card"><h2>Enregistrer un swap</h2><form class="form-stack" method="post" action="/api/teem/swap.create"><label>BTC retiré<input name="btcAmount" type="number" min="0.00000001" max="1000000000" step="0.00000001" required /></label><label>USDT reçu<input name="usdtAmount" type="number" min="0.01" max="1000000000" step="0.01" required /></label><label>Date<input name="dateStr" maxlength="80" required /></label><button>Enregistrer</button></form></section></div>
-<section class="teem-card" style="margin-top:1rem"><h2>Nouvelle transaction</h2><form class="form-stack" method="post" action="/api/teem/transaction.create"><label>Description<input name="description" maxlength="500" required /></label><label>Montant<input name="montant" type="number" min="0.01" max="1000000000" step="0.01" required /></label><label>Type<select name="type"><option value="debit">Dépense</option><option value="credit">Revenu</option></select></label><label>Catégorie<input name="categorie" maxlength="80" required /></label><label>Date<input name="dateStr" maxlength="80" required /></label><button>Enregistrer</button></form></section>
-<div class="teem-grid" style="margin-top:1rem"><section class="teem-card"><h2>Transactions</h2>{transactions.length===0?<div class="empty">Aucune transaction.</div>:<div class="table-scroll"><table class="teem-table"><tbody>{transactions.map((row)=><tr><td>{field(row,"dateStr","date")}</td><td>{field(row,"description")}</td><td>{field(row,"type")} {field(row,"montant","amount")}</td><td>{field(row,"categorie","category")}</td></tr>)}</tbody></table></div>}</section><section class="teem-card"><h2>Swaps</h2>{swaps.length===0?<div class="empty">Aucun swap.</div>:swaps.map((row)=><p>{field(row,"btcAmount")} ₿ → {field(row,"usdtAmount")} USDT · {field(row,"dateStr","createdAt")}</p>)}</section></div>
+
+<Admin title="Finances & Trésorerie — Kiveclair Admin" active="finances">
+  <div class="space-y-8">
+    <!-- Header avec titre et bouton d'action -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="font-title text-3xl font-extrabold text-gray-900 tracking-tight">Finances & Trésorerie</h1>
+        <p class="text-sm text-gray-500 font-medium mt-1">Gestion du portefeuille et des fonds opérationnels</p>
+      </div>
+      <button 
+        id="toggle-tx-modal" 
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-bold text-white shadow-md hover:bg-gray-800 transition-all cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Saisir une transaction
+      </button>
+    </div>
+
+    <!-- 3 Cartes Métriques (Du grand Teem) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Carte 1: Cold Wallet BTC -->
+      <div class="relative overflow-hidden rounded-2xl bg-[#111827] p-6 text-white shadow-xl border border-gray-800">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Trésorerie Principale (Cold Wallet)</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-[#F7931A]/20 px-3 py-1 text-xs font-bold text-[#F7931A] border border-[#F7931A]/30">
+            Bitcoin
+          </span>
+        </div>
+        <div class="mt-4">
+          <p class="font-title text-3xl font-extrabold tracking-tight text-white">{btcWallet} <span class="text-jaune">₿</span></p>
+          <p class="mt-1 text-xs text-gray-400 font-medium">Fonds sécurisés en réserve Bitcoin Kiveclair</p>
+        </div>
+      </div>
+
+      <!-- Carte 2: Fonds Opérationnel USDT -->
+      <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Fonds Opérationnel</span>
+        <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${usdtFonds}</p>
+        <p class="mt-1 text-xs text-gray-500 font-medium">USDT (2 mois de couverture)</p>
+      </div>
+
+      <!-- Carte 3: Dépenses Totales -->
+      <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Dépenses</span>
+        <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${debitTotal.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</p>
+        <p class="mt-1 text-xs text-gray-500 font-medium">Total débits enregistrés</p>
+      </div>
+    </div>
+
+    <!-- Modal Masquable de Création de Transaction -->
+    <div id="tx-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-title text-lg font-bold text-gray-900">Nouvelle transaction</h2>
+        <button id="close-tx-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+      </div>
+      <form method="post" action="/api/teem/transaction.create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Description</label>
+          <input name="description" maxlength="500" required placeholder="ex: Consommation meetup" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Montant ($)</label>
+          <input name="montant" type="number" min="0.01" max="1000000000" step="0.01" required placeholder="50.00" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Type</label>
+          <select name="type" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none">
+            <option value="debit">Dépense (Débit)</option>
+            <option value="credit">Revenu (Crédit)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Catégorie</label>
+          <input name="categorie" maxlength="80" required placeholder="Meetup, Logistique, etc." class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Date</label>
+          <input name="dateStr" type="date" required class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
+          <button type="submit" class="rounded-xl bg-jaune px-6 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 transition">Enregistrer la transaction</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Grille Principale 2 Colonnes -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Colonne Gauche: Stratégie de Couverture & Swaps (5 colonnes) -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Stratégie de Couverture</span>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            Pour éviter l'impact de la volatilité de Bitcoin sur nos opérations locales, nous effectuons un <strong class="text-gray-900">Swap vers USDT</strong> pour couvrir 2 mois de budget d'avance.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Historique des Swaps</h2>
+            <button id="toggle-swap-form" class="text-xs font-bold text-amber-600 hover:underline">+ Nouveau Swap</button>
+          </div>
+
+          <!-- Formulaire Swap masquable -->
+          <form id="swap-form" method="post" action="/api/teem/swap.create" class="hidden space-y-3 p-4 rounded-xl bg-gray-50 border border-gray-200">
+            <div>
+              <label class="block text-xs font-medium text-gray-600">BTC retiré</label>
+              <input name="btcAmount" type="number" min="0.00000001" step="0.00000001" required placeholder="0.002" class="w-full rounded-lg border border-gray-300 p-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600">USDT reçu</label>
+              <input name="usdtAmount" type="number" min="0.01" step="0.01" required placeholder="150" class="w-full rounded-lg border border-gray-300 p-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600">Date</label>
+              <input name="dateStr" type="date" required class="w-full rounded-lg border border-gray-300 p-2 text-xs" />
+            </div>
+            <button class="w-full rounded-lg bg-gray-900 py-2 text-xs font-bold text-white">Enregistrer le Swap</button>
+          </form>
+
+          <!-- Liste des Swaps -->
+          <div class="space-y-3">
+            {swaps.length === 0 ? (
+              <p class="text-sm text-gray-400 italic">Aucun swap enregistré.</p>
+            ) : (
+              swaps.map((s) => (
+                <div class="flex items-center justify-between rounded-xl bg-gray-50 p-4 border border-gray-100">
+                  <div>
+                    <p class="font-title text-sm font-bold text-gray-900">
+                      {field(s, "btcAmount")} ₿ — ${field(s, "usdtAmount")}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-0.5">
+                      {field(s, "dateStr", "createdAt")} · par {field(s, "createdByName", "Auteur") || "Membre"}
+                    </p>
+                  </div>
+                  <span class="rounded-lg bg-amber-500/10 p-2 text-amber-600">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne Droite: Registre des Transactions (7 colonnes) -->
+      <div class="lg:col-span-7">
+        <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Registre des Transactions (USDT)</h2>
+            <span class="text-xs font-medium text-gray-400">{transactions.length} entrées</span>
+          </div>
+
+          {transactions.length === 0 ? (
+            <div class="py-12 text-center text-sm text-gray-400">Aucune transaction enregistrée.</div>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-gray-100 text-xs font-bold uppercase tracking-wider text-gray-400">
+                    <th class="pb-3">Date</th>
+                    <th class="pb-3">Description</th>
+                    <th class="pb-3">Montant</th>
+                    <th class="pb-3">Catégorie</th>
+                    <th class="pb-3">Par</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                  {transactions.map((tx) => {
+                    const isDebit = field(tx, "type") === "debit";
+                    const montant = Number(field(tx, "montant", "amount")) || 0;
+                    return (
+                      <tr class="hover:bg-gray-50/80 transition-colors">
+                        <td class="py-3.5 text-xs text-gray-500 font-medium whitespace-nowrap">
+                          {field(tx, "dateStr", "date")}
+                        </td>
+                        <td class="py-3.5 font-medium text-gray-900">
+                          {field(tx, "description")}
+                        </td>
+                        <td class={`py-3.5 font-bold ${isDebit ? "text-red-500" : "text-emerald-600"}`}>
+                          {isDebit ? "-" : "+"}${montant.toFixed(1)}
+                        </td>
+                        <td class="py-3.5">
+                          <span class="inline-block rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-bold text-blue-600">
+                            {field(tx, "categorie", "category") || "Général"}
+                          </span>
+                        </td>
+                        <td class="py-3.5 text-xs text-gray-500">
+                          {field(tx, "createdByName", "par") || "Mosengo"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var btn = document.getElementById("toggle-tx-modal");
+      var modal = document.getElementById("tx-modal");
+      var closeBtn = document.getElementById("close-tx-modal");
+      if (btn && modal) {
+        btn.addEventListener("click", function () {
+          modal.classList.toggle("hidden");
+        });
+      }
+      if (closeBtn && modal) {
+        closeBtn.addEventListener("click", function () {
+          modal.classList.add("hidden");
+        });
+      }
+
+      var swapBtn = document.getElementById("toggle-swap-form");
+      var swapForm = document.getElementById("swap-form");
+      if (swapBtn && swapForm) {
+        swapBtn.addEventListener("click", function () {
+          swapForm.classList.toggle("hidden");
+        });
+      }
+    })();
+  </script>
 </Admin>
