@@ -1,0 +1,98 @@
+# Déploiement Dokploy de Postiz (social media management)
+# Stack : Postiz + Postgres dédié + Redis dédié.
+# Expose postiz.kiveclair.com via Traefik/Let's Encrypt.
+# Réseau dokploy-network (externe) requis pour le routage Traefik.
+#
+# Note : Postiz démarre une file d'attente interne (BullMQ/Redis).
+# Cette configuration volontairement simplifiée omet Temporal pour rester
+# robuste en auto-hébergement ; Postiz fonctionne sans Temporal pour la
+# publication planifiée de base.
+
+services:
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:latest
+    restart: always
+    environment:
+      # Identité publique
+      MAIN_URL: https://postiz.kiveclair.com
+      FRONTEND_URL: https://postiz.kiveclair.com
+      NEXT_PUBLIC_BACKEND_URL: https://postiz.kiveclair.com/api
+      BACKEND_INTERNAL_URL: http://postiz:3000
+      # Secret JWT (généré par Dokploy)
+      JWT_SECRET: ${POSTIZ_JWT_SECRET:?POSTIZ_JWT_SECRET requis}
+      # Base de données dédiée
+      DATABASE_URL: postgresql://postiz:${POSTIZ_POSTGRES_PASSWORD:?POSTIZ_POSTGRES_PASSWORD requis}@postiz-postgres:5432/postiz
+      # Redis dédié
+      REDIS_URL: redis://postiz-redis:6379
+      # Stockage local (volume)
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+      # Pas de Temporal (file d'attente interne Redis)
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "false"
+    volumes:
+      - postiz_uploads:/uploads
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_started
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.postiz-kiveclair.rule=Host(`postiz.kiveclair.com`)
+      - traefik.http.routers.postiz-kiveclair.entrypoints=websecure
+      - traefik.http.routers.postiz-kiveclair.tls.certresolver=letsencrypt
+      - traefik.http.routers.postiz-kiveclair.middlewares=redirect-to-https@file
+      - traefik.http.services.postiz-kiveclair.loadbalancer.server.port=3000
+      - traefik.http.routers.postiz-kiveclair-web.rule=Host(`postiz.kiveclair.com`)
+      - traefik.http.routers.postiz-kiveclair-web.entrypoints=web
+      - traefik.http.routers.postiz-kiveclair-web.middlewares=redirect-to-https@file
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:3000/health',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  postiz-postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postiz
+      POSTGRES_PASSWORD: ${POSTIZ_POSTGRES_PASSWORD:?POSTIZ_POSTGRES_PASSWORD requis}
+      POSTGRES_DB: postiz
+    volumes:
+      - postiz_pgdata:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postiz -d postiz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postiz-redis:
+    image: redis:7-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - postiz_redis_data:/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postiz_uploads:
+  postiz_pgdata:
+  postiz_redis_data:
+
+networks:
+  dokploy-network:
+    external: true
