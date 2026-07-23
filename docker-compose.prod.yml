@@ -82,12 +82,17 @@ services:
       - dokploy-network
     labels:
       - traefik.enable=true
-      - traefik.http.routers.kiveclair-vitrine.rule=Host(`kiveclair.com`) || Host(`www.kiveclair.com`)
+      - traefik.http.routers.kiveclair-vitrine.rule=Host(`kiveclair.com`)
       - traefik.http.routers.kiveclair-vitrine.entrypoints=websecure
       - traefik.http.routers.kiveclair-vitrine.tls.certresolver=letsencrypt
       - traefik.http.routers.kiveclair-vitrine.middlewares=redirect-to-https@file
       - traefik.http.services.kiveclair-vitrine.loadbalancer.server.port=4321
-      - traefik.http.routers.kiveclair-vitrine-web.rule=Host(`kiveclair.com`) || Host(`www.kiveclair.com`)
+      - traefik.http.routers.kiveclair-vitrine-www.rule=Host(`www.kiveclair.com`)
+      - traefik.http.routers.kiveclair-vitrine-www.entrypoints=websecure
+      - traefik.http.routers.kiveclair-vitrine-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-vitrine-www.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-vitrine-www.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-vitrine-web.rule=Host(`kiveclair.com`)
       - traefik.http.routers.kiveclair-vitrine-web.entrypoints=web
       - traefik.http.routers.kiveclair-vitrine-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
