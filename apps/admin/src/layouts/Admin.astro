@@ -1,86 +1,66 @@
 ---
 import "@kiveclair/design-system/styles/premium.css";
 
-interface Props {
-  title?: string;
-  active?: "dashboard" | "membres" | "agents";
-}
+export type AdminSection = "dashboard" | "agenda" | "taches" | "idees" | "documents" | "equipe" | "finances" | "profil" | "rapport" | "agents" | "membres";
+interface Props { title?: string; active?: AdminSection; }
 const { title = "Kiveclair Admin", active = "dashboard" } = Astro.props;
 const membre = Astro.locals.membre;
+const nav: Array<{ key: AdminSection; href: string; label: string; icon: string; privileged?: boolean }> = [
+  { key: "dashboard", href: "/", label: "Modération", icon: "◫" },
+  { key: "agenda", href: "/agenda", label: "Agenda", icon: "◷" },
+  { key: "taches", href: "/taches", label: "Tâches", icon: "✓" },
+  { key: "idees", href: "/boite-a-idees", label: "Idées", icon: "◇" },
+  { key: "documents", href: "/documents", label: "Documents", icon: "▤" },
+  { key: "equipe", href: "/equipe", label: "Équipe", icon: "◎" },
+  { key: "finances", href: "/finances", label: "Finances", icon: "₿", privileged: true },
+  { key: "rapport", href: "/rapport", label: "Rapports", icon: "▥" },
+  { key: "agents", href: "/agents", label: "Agents IA", icon: "✦" },
+  { key: "membres", href: "/membres", label: "Membres", icon: "◉", privileged: true },
+  { key: "profil", href: "/profil", label: "Mon profil", icon: "○" },
+];
+const isManager = Boolean(membre && ["hq", "admin"].includes(membre.role));
+const visibleNav = nav.filter((item) => !item.privileged || isManager);
+const initials = membre?.nom.split(" ").filter(Boolean).map((word) => word[0]).slice(0, 2).join("").toUpperCase() ?? "KC";
 ---
-
 <!doctype html>
 <html lang="fr" class="dark">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="robots" content="noindex, nofollow" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <script is:inline>
-      (function () {
-        try {
-          var stored = localStorage.getItem("kv-theme");
-          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var theme = stored || (prefersDark ? "dark" : "light");
-          if (theme === "dark") document.documentElement.classList.add("dark");
-          else document.documentElement.classList.remove("dark");
-        } catch (e) {}
-      })();
-    </script>
-  </head>
-  <body class="min-h-screen bg-bg font-body text-text antialiased transition-colors duration-300">
-    <header class="glass sticky top-0 z-40 border-b border-bord/40">
-      <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
-        <a href="/" class="font-title text-lg font-extrabold tracking-tight">
-          Kive<span class="text-jaune">clair</span>
-          <span class="ml-2 rounded-md bg-jaune/15 px-2 py-0.5 align-middle text-xs font-bold text-jaune">ADMIN</span>
-        </a>
-        <div class="flex items-center gap-3">
-          <a href="/" class:list={["navlink", active === "dashboard" && "text-jaune"]}>Modération</a>
-          <a href="/agents" class:list={["navlink", active === "agents" && "text-jaune"]}>Agents IA</a>
-          {membre && ["hq", "admin"].includes(membre.role) && (
-            <a href="/membres" class:list={["navlink", active === "membres" && "text-jaune"]}>Membres</a>
-          )}
-          <button id="theme-toggle" type="button" class="theme-btn" aria-label="Basculer clair / sombre">
-            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
-          </button>
-          {membre && (
-            <span class="hidden items-center gap-2 rounded-lg border border-bord/40 bg-surface/60 px-3 py-1.5 text-sm sm:flex">
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-jaune/20 font-title text-xs font-bold text-jaune">
-                {membre.nom.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-              </span>
-              <span class="max-w-[8rem] truncate">{membre.nom}</span>
-            </span>
-          )}
-          <form method="post" action="/api/logout">
-            <button type="submit" class="btn btn-ghost !px-3 !py-1.5 text-sm">Déconnexion</button>
-          </form>
-        </div>
-      </nav>
-    </header>
-
-    <main class="mx-auto max-w-6xl px-4 py-10">
-      <slot />
-    </main>
-
-    <script is:inline>
-      (function () {
-        var btn = document.getElementById("theme-toggle");
-        if (btn) btn.addEventListener("click", function () {
-          var isDark = document.documentElement.classList.contains("dark");
-          var next = isDark ? "light" : "dark";
-          if (next === "dark") document.documentElement.classList.add("dark");
-          else document.documentElement.classList.remove("dark");
-          try { localStorage.setItem("kv-theme", next); } catch (e) {}
-        });
-      })();
-    </script>
-  </body>
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title><meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script is:inline>(function(){try{var s=localStorage.getItem("kv-theme");var d=s?s==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(_){}})();</script>
+</head>
+<body class="min-h-screen bg-bg font-body text-text antialiased">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <a href="/" class="brand">Kive<span>clair</span><small>ADMIN</small></a>
+    <nav class="side-links">
+      {visibleNav.map((item) => <a href={item.href} aria-current={active === item.key ? "page" : undefined} class:list={[active === item.key && "active"]}><span aria-hidden="true">{item.icon}</span>{item.label}</a>)}
+    </nav>
+    <div class="side-user">
+      <div class="avatar">{initials}</div><div><strong>{membre?.nom}</strong><small>{membre?.role}</small></div>
+      <form method="post" action="/api/logout"><button type="submit" aria-label="Se déconnecter">↗</button></form>
+    </div>
+  </aside>
+  <header class="topbar">
+    <a href="/" class="mobile-brand">Kive<span>clair</span></a>
+    <div class="top-actions">
+      <a href="/profil" class="identity"><span class="avatar">{initials}</span><span>{membre?.nom}</span></a>
+      <button id="theme-toggle" type="button" class="theme-btn" aria-label="Basculer le thème">◐</button>
+    </div>
+  </header>
+  <main class="content"><slot /></main>
+  <nav class="bottom-nav" aria-label="Navigation mobile">
+    {visibleNav.map((item) => <a href={item.href} aria-current={active === item.key ? "page" : undefined} class:list={[active === item.key && "active"]}><span>{item.icon}</span><small>{item.label}</small></a>)}
+  </nav>
+  <script is:inline>(function(){document.getElementById("theme-toggle")?.addEventListener("click",function(){var d=document.documentElement.classList.toggle("dark");try{localStorage.setItem("kv-theme",d?"dark":"light")}catch(_){}})})();</script>
+</body>
 </html>
+<style>
+  .sidebar{position:fixed;inset:0 auto 0 0;z-index:50;display:flex;width:15.5rem;flex-direction:column;border-right:1px solid rgb(var(--color-border)/.45);background:rgb(var(--color-surface)/.94);padding:1.4rem 1rem;backdrop-filter:blur(18px)}
+  .brand,.mobile-brand{font:800 1.35rem Outfit,sans-serif;color:rgb(var(--color-text));text-decoration:none}.brand span,.mobile-brand span{color:#f2bf30}.brand small{margin-left:.55rem;border-radius:.35rem;background:rgb(var(--color-yellow)/.12);padding:.2rem .4rem;color:#f2bf30;font-size:.58rem;letter-spacing:.08em}
+  .side-links{display:flex;flex:1;flex-direction:column;gap:.2rem;margin-top:2rem;overflow:auto}.side-links a{display:flex;align-items:center;gap:.75rem;border-radius:.7rem;padding:.65rem .75rem;color:rgb(var(--color-muted));font-size:.85rem;font-weight:600;text-decoration:none}.side-links a span{display:grid;width:1.25rem;place-items:center}.side-links a:hover,.side-links a.active{background:rgb(var(--color-yellow)/.1);color:#f2bf30}.side-user{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;border-top:1px solid rgb(var(--color-border)/.4);padding-top:1rem}.avatar{display:grid;width:2rem;height:2rem;place-items:center;border-radius:50%;background:rgb(var(--color-yellow)/.15);color:#f2bf30;font:800 .7rem Outfit,sans-serif}.side-user strong,.side-user small{display:block;max-width:8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side-user strong{font-size:.72rem}.side-user small{color:rgb(var(--color-muted));font-size:.62rem;text-transform:uppercase}.side-user button{border:0;background:none;color:rgb(var(--color-muted));cursor:pointer}
+  .topbar{position:sticky;top:0;z-index:40;display:flex;justify-content:flex-end;align-items:center;height:4.25rem;border-bottom:1px solid rgb(var(--color-border)/.4);background:rgb(var(--color-bg)/.82);padding:0 1.5rem 0 17rem;backdrop-filter:blur(18px)}.mobile-brand{display:none}.top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem}.bottom-nav{display:none}
+  :global(.teem-head){display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}:global(.teem-head h1){margin:0;font:800 clamp(1.8rem,4vw,2.7rem) Outfit,sans-serif}:global(.teem-head p){margin:.35rem 0 0;color:rgb(var(--color-muted))}:global(.teem-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}:global(.teem-card){border:1px solid rgb(var(--color-border)/.48);border-radius:1rem;background:rgb(var(--color-surface)/.72);padding:1.15rem}:global(.teem-card h2),:global(.teem-card h3){font-family:Outfit,sans-serif}:global(.empty){padding:2.5rem;text-align:center;color:rgb(var(--color-muted));border:1px dashed rgb(var(--color-border));border-radius:1rem}:global(.form-stack){display:grid;gap:.8rem}:global(.form-stack label){display:grid;gap:.3rem;color:rgb(var(--color-muted));font-size:.78rem}:global(.form-stack input),:global(.form-stack textarea),:global(.form-stack select){width:100%;border:1px solid rgb(var(--color-border));border-radius:.55rem;background:rgb(var(--color-bg));padding:.65rem .75rem;color:rgb(var(--color-text))}:global(.form-stack button){justify-self:start;border:0;border-radius:.55rem;background:#f2bf30;padding:.65rem 1rem;color:#111;font-weight:800;cursor:pointer}:global(.table-scroll){overflow:auto}:global(.teem-table){width:100%;border-collapse:collapse;font-size:.82rem}:global(.teem-table th),:global(.teem-table td){padding:.75rem;text-align:left;border-bottom:1px solid rgb(var(--color-border)/.4)}:global(.teem-table th){color:rgb(var(--color-muted));font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
+  @media(max-width:800px){.sidebar{display:none}.topbar{justify-content:space-between;height:3.8rem;padding:0 1rem}.mobile-brand{display:block}.identity>span:last-child{display:none}.content{margin-left:0;padding:1.25rem 1rem 7rem}.bottom-nav{position:fixed;inset:auto 0 0;z-index:60;display:flex;gap:.15rem;overflow-x:auto;border-top:1px solid rgb(var(--color-border)/.5);background:rgb(var(--color-surface)/.96);padding:.45rem .35rem max(.45rem,env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.bottom-nav a{display:grid;min-width:4.2rem;place-items:center;gap:.15rem;border-radius:.5rem;padding:.35rem;color:rgb(var(--color-muted));text-decoration:none}.bottom-nav a.active{background:rgb(var(--color-yellow)/.1);color:#f2bf30}.bottom-nav small{font-size:.57rem;white-space:nowrap}:global(.teem-head){align-items:start;flex-direction:column}:global(.teem-grid){grid-template-columns:1fr}}
+</style>

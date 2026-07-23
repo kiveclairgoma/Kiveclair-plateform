@@ -1,0 +1,14 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+export const prerender = false;
+const actor = Astro.locals.membre!;
+const [documents, scopes] = await Promise.all([listTeemRows("teemDocument"), activeTeemScopes(actor.id)]);
+const canWrite = canWriteTeem(actor.role, scopes, "documents");
+const documentEntries = documents.map((doc) => ({ doc, path: field(doc,"filePath"), isUrl: /^https?:\/\//.test(field(doc,"filePath")) }));
+---
+<Admin title="Documents — Kiveclair Admin" active="documents">
+<header class="teem-head"><div><h1>Documents</h1><p>Métadonnées documentaires et emplacements contrôlés. Aucun stockage Supabase runtime.</p></div></header>
+{canWrite && <section class="teem-card"><h2>Référencer un document</h2><form class="form-stack" method="post" action="/api/teem/document.create"><label>Titre<input name="title" maxlength="200" required /></label><label>Catégorie<select name="category"><option>Statut</option><option>Règlement</option><option>Contrat</option><option>Fiche de poste</option><option>PV</option><option>Rapport</option><option>Autre</option></select></label><label>URL HTTPS<input name="url" type="url" maxlength="2000" placeholder="https://…" /></label><label>Clé de stockage interne<input name="storageKey" maxlength="500" /></label><label>Nom du fichier<input name="fileName" maxlength="255" /></label><button>Enregistrer les métadonnées</button></form></section>}
+<section class="teem-card" style="margin-top:1rem"><h2>Bibliothèque · {documentEntries.length}</h2>{documentEntries.length === 0 ? <div class="empty">Aucun document référencé.</div> : <div class="teem-grid">{documentEntries.map(({doc,path,isUrl}) => <article><small>{field(doc,"category","categorie")}</small><h3>{field(doc,"title","titre")}</h3><p>{field(doc,"fileName","file_name")}</p>{isUrl ? <a href={path} target="_blank" rel="noreferrer noopener">Ouvrir le document</a> : <small>Stockage interne configuré</small>}</article>)}</div>}</section>
+</Admin>

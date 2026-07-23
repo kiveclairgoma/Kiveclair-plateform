@@ -1,0 +1,15 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+export const prerender = false;
+const actor = Astro.locals.membre!;
+const [tasks, scopes] = await Promise.all([listTeemRows("teemTask"), activeTeemScopes(actor.id)]);
+const canWrite = canWriteTeem(actor.role, scopes, "tasks");
+const groups = ["todo","progress","done"].map((status) => ({ status, rows: tasks.filter((row) => field(row,"statut","status") === status) }));
+const labels: Record<string,string> = { todo:"À faire", progress:"En cours", done:"Terminé" };
+---
+<Admin title="Tâches — Kiveclair Admin" active="taches">
+<header class="teem-head"><div><h1>Tâches</h1><p>Suivi opérationnel partagé, sans attribution nominative implicite.</p></div></header>
+{canWrite && <section class="teem-card"><h2>Nouvelle tâche</h2><form class="form-stack" method="post" action="/api/teem/task.create"><label>Titre<input name="titre" maxlength="200" required /></label><label>Détails<textarea name="detail" maxlength="5000" rows="3"></textarea></label><label><span><input type="checkbox" name="urgent" /> Priorité haute</span></label><button>Créer</button></form></section>}
+<div class="teem-grid" style="margin-top:1rem">{groups.map((group) => <section class="teem-card"><h2>{labels[group.status]} · {group.rows.length}</h2>{group.rows.length === 0 ? <div class="empty">Aucune tâche.</div> : group.rows.map((task) => <article style="border-top:1px solid rgb(var(--color-border)/.4);padding:.8rem 0"><h3 style="margin:0">{field(task,"titre","title")}</h3><p>{field(task,"detail","description")}</p><small>{field(task,"deadline","dueAt")} · {field(task,"urgent") === "true" ? "Urgent" : "Priorité normale"}</small></article>)}</section>)}</div>
+</Admin>

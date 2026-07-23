@@ -40,3 +40,7 @@ coverage/
 tmp/
 temp/
 .cache/
+
+# État local de l'import Teem (contient des identifiants/emails)
+packages/db/.teem-import-checkpoint.json
+packages/db/teem-password-reset-required.json
