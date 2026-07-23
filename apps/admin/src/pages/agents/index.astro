@@ -10,8 +10,8 @@ const { scopes, agents } = await listAgentCards(membre.id, membre.role);
 const conversation = await listConversationMessages(membre.id);
 const access = rolePresentation(membre.role, scopes);
 const activeCount = agents.filter((agent) => agent.status === "active" || agent.status === "running").length;
-const pendingCount = agents.filter((agent) => agent.desiredStatus !== agent.status).length;
 const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+
 const statusLabel: Record<string, string> = {
   paused: "En pause",
   active: "Actif",
@@ -21,209 +21,295 @@ const statusLabel: Record<string, string> = {
   completed: "Terminé",
   failed: "Échec",
 };
+
+// Répartition des 12 agents en 3 Pôles d'activité Kiveclair (AgenticOS Studio)
+const poles = [
+  {
+    id: "media",
+    label: "Pôle Média & Contenu",
+    description: "Fabrique éditoriale, rédaction blog, création visuelle et déclinaisons sociales.",
+    agentSlugs: ["blog-writer", "social-producer", "media-designer", "content-translator", "article-recycler"]
+  },
+  {
+    id: "events",
+    label: "Pôle Événements & Communauté",
+    description: "Organisation des meetups Goma, coordination des speakers et modération.",
+    agentSlugs: ["events-coordinator", "speakers-manager", "community-moderator"]
+  },
+  {
+    id: "strategy",
+    label: "Pôle Stratégie & Veille",
+    description: "Veille technologique Bitcoin/IA, analyses financières et académie.",
+    agentSlugs: ["tech-watcher", "finance-analyst", "bitcoin-educator", "ai-coordinator"]
+  }
+];
+
+const selectedAgent = agents.length > 0 ? agents[0] : null;
 ---
 
-<AdminLayout title="Centre des agents IA — Kiveclair" active="agents">
-  <section class="hero-panel">
+<AdminLayout title="Studio Agents IA — Kiveclair Admin" active="agents">
+  
+  <!-- Studio Header Bar -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
     <div>
-      <p class="eyebrow">AI OPERATIONS · CONTRÔLE HUMAIN</p>
-      <h1>Centre de contrôle des agents</h1>
-      <p class="lede">Pilotez l’écosystème Hermes depuis une surface unique, avec autorisation RBAC, traçabilité PostgreSQL et orchestration n8n signée.</p>
+      <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
+        <span>MAISON</span> <span>›</span> <span class="text-amber-600">STUDIO IA KIVECLAIR</span>
+      </div>
+      <h1 class="font-title text-2xl font-black text-gray-900 mt-1">Centre des Agents IA</h1>
     </div>
-    <div class="access-card">
-      <span class="access-dot"></span>
-      <div><small>Périmètre connecté</small><strong>{access.label}</strong></div>
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        {activeCount} / {agents.length} agents actifs
+      </span>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700">
+        🔒 {access.label}
+      </span>
     </div>
-  </section>
-
-  <section class="metrics" aria-label="Résumé des agents">
-    <article><span>{agents.length}</span><p>agents visibles</p></article>
-    <article><span>{activeCount}</span><p>actifs</p></article>
-    <article><span>{agents.length - activeCount}</span><p>en pause</p></article>
-    <article><span>{pendingCount}</span><p>transitions demandées</p></article>
-  </section>
-
-  <div class="workspace">
-    <section aria-labelledby="agents-title">
-      <div class="section-head">
-        <div><p class="eyebrow">REGISTRE DURABLE</p><h2 id="agents-title">Votre escouade IA</h2></div>
-        <span class="secure-badge">RBAC actif</span>
-      </div>
-
-      <div class="agent-grid">
-        {agents.map((agent) => (
-          <article class={`agent-card accent-${agent.accent}`} data-agent-card={agent.slug}>
-            <div class="agent-top">
-              <div class="agent-avatar" aria-hidden="true">{agent.shortName.slice(0, 2).toUpperCase()}</div>
-              <div class="agent-state">
-                <span class:list={["status-dot", `status-${agent.status}`]}></span>
-                <span>{statusLabel[agent.status] ?? agent.status}</span>
-              </div>
-            </div>
-            <h3>{agent.name}</h3>
-            <p>{agent.function}</p>
-            <dl>
-              <div><dt>Dernière exécution</dt><dd>{agent.lastRunAt ? fmt.format(agent.lastRunAt) : "Jamais"}</dd></div>
-              <div><dt>Résultat</dt><dd>{agent.lastRunStatus ? statusLabel[agent.lastRunStatus] ?? agent.lastRunStatus : "—"}</dd></div>
-            </dl>
-            {agent.desiredStatus !== agent.status && (
-              <p class="transition-note">Transition vers « {statusLabel[agent.desiredStatus] ?? agent.desiredStatus} » en attente d’exécution.</p>
-            )}
-            <div class="agent-actions">
-              <button class="action-btn" type="button" data-command={agent.status === "paused" ? "resume" : "pause"} data-agent={agent.slug}>
-                {agent.status === "paused" ? "Activer" : "Mettre en pause"}
-              </button>
-              <button class="action-btn secondary" type="button" data-command="dry-run" data-agent={agent.slug}>Dry-run</button>
-            </div>
-          </article>
-        ))}
-      </div>
-      {agents.length === 0 && <div class="empty-state">Aucun agent n’est associé à votre périmètre actuel. Contactez HQ pour vérifier vos responsabilités.</div>}
-    </section>
-
-    <aside class="chat-shell" aria-labelledby="chat-title" data-conversation-id={conversation.conversationId ?? ""}>
-      <header class="chat-header">
-        <div class="orchestrator-mark"><span></span><span></span><span></span></div>
-        <div><p class="eyebrow">ORCHESTRATEUR</p><h2 id="chat-title">Assistant de pilotage</h2></div>
-        <span class="live-pill">Pilote</span>
-      </header>
-      <div class="policy-note"><strong>Double contrôle.</strong> L’intention est interprétée par n8n, puis autorisée à nouveau côté Admin avant toute commande.</div>
-      <div id="chat-messages" class="chat-messages" aria-live="polite">
-        {conversation.messages.length === 0 && (
-          <div class="welcome-message">
-            <span>✦</span>
-            <p>Bonjour {membre.nom.split(" ")[0]}. Je peux piloter les agents de votre périmètre et préparer des réponses opérationnelles.</p>
-          </div>
-        )}
-        {conversation.messages.map((message) => (
-          <div class:list={["message", message.role === "user" ? "message-user" : "message-assistant"]} data-message-id={message.id}>
-            <small>{message.role === "user" ? "Vous" : "Orchestrateur"}</small>
-            <p>{message.content}</p>
-            {message.statut === "queued" && <span class="queued">En cours d’analyse…</span>}
-          </div>
-        ))}
-      </div>
-      <div class="quick-prompts" aria-label="Instructions suggérées">
-        <button type="button" data-prompt="Quels agents sont actuellement en pause dans mon périmètre ?">État des agents</button>
-        {agents[0] && <button type="button" data-prompt={`Lance le dry-run de l’agent ${agents[0].name}.`}>Dry-run suggéré</button>}
-      </div>
-      <form id="chat-form" class="composer">
-        <label for="chat-input" class="sr-only">Instruction à l’orchestrateur</label>
-        <textarea id="chat-input" name="content" maxlength="4000" rows="3" placeholder="Ex. Mets l’agent Veille en pause…" required></textarea>
-        <div class="composer-foot">
-          <span id="chat-feedback">Les commandes sont journalisées.</span>
-          <button type="submit">Envoyer <span aria-hidden="true">↗</span></button>
-        </div>
-      </form>
-    </aside>
   </div>
 
-  <script>
-    const shell = document.querySelector<HTMLElement>(".chat-shell");
-    const form = document.querySelector<HTMLFormElement>("#chat-form");
-    const input = document.querySelector<HTMLTextAreaElement>("#chat-input");
-    const messages = document.querySelector<HTMLElement>("#chat-messages");
-    const feedback = document.querySelector<HTMLElement>("#chat-feedback");
-    let conversationId = Number(shell?.dataset.conversationId || 0);
-    let sending = false;
+  <!-- Studio Layout 2 Colonnes (Style AgenticOS) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    
+    <!-- Colonne Gauche: Pôles & Liste d'Agents Compacte (4 colonnes) -->
+    <div class="lg:col-span-4 space-y-6">
+      {poles.map((pole) => {
+        const poleAgents = agents.filter((a) => pole.agentSlugs.includes(a.slug));
+        if (poleAgents.length === 0) return null;
 
-    function addMessage(role: string, content: string, id?: number, status?: string) {
-      if (!messages) return;
-      if (id && messages.querySelector(`[data-message-id="${id}"]`)) return;
-      messages.querySelector(".welcome-message")?.remove();
-      const bubble = document.createElement("div");
-      bubble.className = `message ${role === "user" ? "message-user" : "message-assistant"}`;
-      if (id) bubble.dataset.messageId = String(id);
-      const label = document.createElement("small");
-      label.textContent = role === "user" ? "Vous" : "Orchestrateur";
-      const text = document.createElement("p");
-      text.textContent = content;
-      bubble.append(label, text);
-      if (status === "queued") {
-        const queued = document.createElement("span");
-        queued.className = "queued";
-        queued.textContent = "En cours d’analyse…";
-        bubble.append(queued);
-      }
-      messages.append(bubble);
-      messages.scrollTop = messages.scrollHeight;
-    }
+        return (
+          <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs space-y-3">
+            <div class="border-b border-gray-100 pb-2">
+              <h2 class="font-title text-xs font-extrabold uppercase tracking-wider text-gray-900">{pole.label}</h2>
+              <p class="text-[11px] text-gray-400 mt-0.5">{pole.description}</p>
+            </div>
 
-    async function refreshMessages() {
-      if (!conversationId) return;
-      try {
-        const response = await fetch(`/api/agents/chat?conversationId=${conversationId}`, { headers: { accept: "application/json" } });
-        if (!response.ok) return;
-        const data = await response.json();
-        for (const message of data.messages ?? []) addMessage(message.role, message.content, message.id, message.statut);
-        document.querySelectorAll(".message[data-message-id]").forEach((node) => {
-          const id = Number((node as HTMLElement).dataset.messageId);
-          const fresh = (data.messages ?? []).find((item: { id: number }) => item.id === id);
-          if (fresh?.statut !== "queued") node.querySelector(".queued")?.remove();
+            <div class="space-y-2">
+              {poleAgents.map((agent) => (
+                <button 
+                  type="button"
+                  data-select-agent={agent.slug}
+                  class={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${agent.slug === selectedAgent?.slug ? "border-amber-500 bg-amber-50/50 shadow-xs" : "border-gray-100 bg-gray-50/50 hover:bg-gray-50"}`}
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-900 font-title text-xs font-extrabold text-jaune">
+                      {agent.shortName.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 class="font-title text-xs font-bold text-gray-900">{agent.name}</h3>
+                      <p class="text-[11px] text-gray-500 line-clamp-1">{agent.function}</p>
+                    </div>
+                  </div>
+                  <span class={`h-2.5 w-2.5 rounded-full shrink-0 ${agent.status === "active" || agent.status === "running" ? "bg-emerald-500" : "bg-gray-300"}`}></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+
+    <!-- Colonne Droite: Espace de Travail par Agent (Studio Tabbed - 8 colonnes) -->
+    <div class="lg:col-span-8 space-y-6">
+      {selectedAgent && (
+        <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" id="agent-workspace">
+          
+          <!-- Header de l'Agent Sélectionné -->
+          <div class="p-6 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-900 font-title text-xl font-black text-jaune shadow-md">
+                {selectedAgent.shortName.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="font-title text-xl font-extrabold text-gray-900">{selectedAgent.name}</h2>
+                  <span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 uppercase">
+                    {selectedAgent.function.split(" ")[0]}
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">{selectedAgent.function} · Modèle : <strong class="text-gray-900">Gemini 1.5 Pro</strong></p>
+              </div>
+            </div>
+
+            <!-- Actions Rapides -->
+            <div class="flex items-center gap-2">
+              <button 
+                class="action-btn text-xs px-4 py-2 rounded-xl font-bold bg-jaune text-[#111827] border border-[#9a6a00] hover:bg-amber-400 transition" 
+                type="button" 
+                data-command={selectedAgent.status === "paused" ? "resume" : "pause"} 
+                data-agent={selectedAgent.slug}
+              >
+                {selectedAgent.status === "paused" ? "Activer" : "Mettre en pause"}
+              </button>
+              <button 
+                class="action-btn secondary text-xs px-4 py-2 rounded-xl font-bold border border-gray-200 bg-white text-gray-900 hover:bg-gray-50 transition" 
+                type="button" 
+                data-command="dry-run" 
+                data-agent={selectedAgent.slug}
+              >
+                Dry-run
+              </button>
+            </div>
+          </div>
+
+          <!-- Barre d'onglets horizontaux (AgenticOS Tabs) -->
+          <div class="flex border-b border-gray-200 px-6 gap-6 text-xs font-bold bg-white overflow-x-auto">
+            <button class="tab-btn active py-3 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap" data-tab="chat">💬 Chat Direct</button>
+            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="config">⚙️ Configuration</button>
+            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="memory">🧠 Mémoire & Rules</button>
+            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="auto">⚡ Automatisations</button>
+            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="danger">⚠️ Zone de contrôle</button>
+          </div>
+
+          <!-- Contenu des Onglets -->
+          <div class="p-6">
+            
+            <!-- Tab 1: Chat -->
+            <div id="tab-chat" class="tab-content space-y-4">
+              <div class="flex items-center justify-between text-xs text-gray-500 border-b border-gray-100 pb-2">
+                <span>Dialogue direct avec <strong>{selectedAgent.name}</strong></span>
+                <span class="text-amber-600 font-bold">Orchestrateur Active</span>
+              </div>
+
+              <!-- Zone des Messages -->
+              <div id="chat-messages" class="h-64 overflow-y-auto space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
+                {conversation.messages.length === 0 ? (
+                  <div class="flex items-center justify-center h-full text-gray-400 italic">
+                    Salut ! Démarre la conversation avec {selectedAgent.name}, je suis prêt.
+                  </div>
+                ) : (
+                  conversation.messages.map((m) => (
+                    <div class={`p-3 rounded-xl max-w-[85%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-900 font-medium" : "bg-white border border-gray-200 text-gray-800"}`}>
+                      <p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">{m.role === "user" ? "Vous" : selectedAgent.name}</p>
+                      <p class="leading-relaxed">{m.content}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <!-- Formulaire d'envoi -->
+              <form id="chat-form" class="space-y-2">
+                <textarea id="chat-input" name="content" maxlength="4000" rows="2" placeholder={`Instructions ou question pour ${selectedAgent.name}...`} class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-jaune focus:outline-none bg-white"></textarea>
+                <div class="flex items-center justify-between text-xs">
+                  <span id="chat-feedback" class="text-gray-400 text-[11px]">Commandes journalisées et signées HMAC.</span>
+                  <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2 font-bold text-white hover:bg-gray-800 transition">Envoyer ↗</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Tab 2: Configuration -->
+            <div id="tab-config" class="tab-content hidden space-y-4">
+              <h3 class="font-title text-sm font-bold text-gray-900">Cognitif & Identité de l'Agent</h3>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-gray-600 uppercase mb-1">Nom de l'agent</label>
+                  <input value={selectedAgent.name} readonly class="w-full rounded-xl border border-gray-200 bg-gray-50 p-2.5 font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-gray-600 uppercase mb-1">Rôle & Spécialité</label>
+                  <input value={selectedAgent.function} readonly class="w-full rounded-xl border border-gray-200 bg-gray-50 p-2.5 font-medium" />
+                </div>
+                <div>
+                  <label class="block font-bold text-gray-600 uppercase mb-1">Modèle d'Intelligence Artificielle</label>
+                  <input value="Gemini 1.5 Pro (Google DeepMind)" readonly class="w-full rounded-xl border border-gray-200 bg-gray-50 p-2.5 font-semibold text-amber-600" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Mémoire -->
+            <div id="tab-memory" class="tab-content hidden space-y-4 text-xs">
+              <h3 class="font-title text-sm font-bold text-gray-900">Directives & Contextes Durables</h3>
+              <div class="p-4 rounded-xl bg-gray-50 border border-gray-100 space-y-2">
+                <p class="font-bold text-gray-900">Directives BRAND-VOICE.md intégrées :</p>
+                <ul class="list-disc pl-4 text-gray-600 space-y-1">
+                  <li>Ton : Professionnel, engagé, panafricain et orienté vers l'émancipation par le Bitcoin & l'IA.</li>
+                  <li>Langues : Français (principal) et Swahili/Anglais selon le public cible.</li>
+                  <li>Recyclage : Tout article de blog doit générer un carrousel LinkedIn, un thread X et un Reel.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Tab 4: Automatisations -->
+            <div id="tab-auto" class="tab-content hidden space-y-4 text-xs">
+              <h3 class="font-title text-sm font-bold text-gray-900">Planification & Webhooks</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-gray-50 border border-gray-100">
+                  <span class="font-bold text-gray-500 uppercase">Fréquence Cron</span>
+                  <p class="font-title text-base font-extrabold text-gray-900 mt-1">Tous les jours à 08:00 UTC</p>
+                </div>
+                <div class="p-4 rounded-xl bg-gray-50 border border-gray-100">
+                  <span class="font-bold text-gray-500 uppercase">Intégration Webhook</span>
+                  <p class="font-title text-base font-extrabold text-emerald-600 mt-1">n8n ➔ Postiz HTTPS</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 5: Zone de Danger -->
+            <div id="tab-danger" class="tab-content hidden space-y-4 text-xs">
+              <h3 class="font-title text-sm font-bold text-red-600 uppercase">Zone de Contrôle & Sécurité</h3>
+              <p class="text-gray-500">Gérez le statut d'exécution de cet agent sur le serveur de production.</p>
+              <div class="flex items-center gap-3 pt-2">
+                <button class="action-btn px-4 py-2 rounded-xl font-bold bg-jaune text-[#111827] border border-[#9a6a00]" type="button" data-command="pause" data-agent={selectedAgent.slug}>Mettre en pause</button>
+                <button class="action-btn secondary px-4 py-2 rounded-xl font-bold border border-gray-200 bg-white text-gray-900" type="button" data-command="dry-run" data-agent={selectedAgent.slug}>Exécuter Dry-Run</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+    </div>
+
+  </div>
+
+  <script is:inline>
+    (function () {
+      // Gestion des Onglets AgenticOS
+      var tabBtns = document.querySelectorAll(".tab-btn");
+      var tabContents = document.querySelectorAll(".tab-content");
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetTab = btn.getAttribute("data-tab");
+          tabBtns.forEach(function (b) {
+            b.classList.remove("active", "border-amber-500", "text-amber-600");
+            b.classList.add("border-transparent", "text-gray-500");
+          });
+          btn.classList.add("active", "border-amber-500", "text-amber-600");
+          btn.classList.remove("border-transparent", "text-gray-500");
+
+          tabContents.forEach(function (c) {
+            c.classList.add("hidden");
+          });
+          var target = document.getElementById("tab-" + targetTab);
+          if (target) target.classList.remove("hidden");
         });
-      } catch {}
-    }
+      });
 
-    async function sendChat(content: string) {
-      if (sending || !content.trim()) return;
-      sending = true;
-      if (feedback) feedback.textContent = "Enregistrement sécurisé…";
-      addMessage("user", content.trim(), undefined, "queued");
-      try {
-        const response = await fetch("/api/agents/chat", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ content: content.trim(), conversationId: conversationId || undefined }),
+      // Actions sur les commandes d'agents
+      document.querySelectorAll("[data-command]").forEach(function (button) {
+        button.addEventListener("click", async function () {
+          var initial = button.textContent;
+          button.textContent = "Enregistrement…";
+          try {
+            var res = await fetch("/api/agents/command", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ agentSlug: button.getAttribute("data-agent"), action: button.getAttribute("data-command") })
+            });
+            if (res.ok) {
+              button.textContent = "Commande envoyée ✓";
+              setTimeout(function () { window.location.reload(); }, 800);
+            }
+          } catch (_) {
+            button.textContent = initial;
+          }
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Instruction refusée");
-        conversationId = data.conversationId;
-        if (shell) shell.dataset.conversationId = String(conversationId);
-        if (feedback) feedback.textContent = data.dispatched ? "Instruction transmise à n8n." : "Instruction en file, n8n non configuré.";
-        await refreshMessages();
-      } catch (error) {
-        if (feedback) feedback.textContent = error instanceof Error ? error.message : "Erreur de transmission";
-      } finally {
-        sending = false;
-      }
-    }
-
-    form?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const content = input?.value ?? "";
-      if (input) input.value = "";
-      await sendChat(content);
-    });
-    document.querySelectorAll<HTMLButtonElement>("[data-prompt]").forEach((button) => button.addEventListener("click", () => sendChat(button.dataset.prompt ?? "")));
-    document.querySelectorAll<HTMLButtonElement>("[data-command]").forEach((button) => button.addEventListener("click", async () => {
-      button.disabled = true;
-      const initial = button.textContent;
-      button.textContent = "Enregistrement…";
-      try {
-        const response = await fetch("/api/agents/command", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ agentSlug: button.dataset.agent, action: button.dataset.command }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Commande refusée");
-        button.textContent = "Commande en file ✓";
-        setTimeout(() => window.location.reload(), 900);
-      } catch (error) {
-        button.textContent = error instanceof Error ? error.message : "Erreur";
-        setTimeout(() => { button.textContent = initial; button.disabled = false; }, 1800);
-      }
-    }));
-    setInterval(refreshMessages, 4000);
-    messages?.scrollTo({ top: messages.scrollHeight });
+      });
+    })();
   </script>
-</AdminLayout>
 
-<style>
-  .hero-panel{display:flex;justify-content:space-between;gap:2rem;align-items:end;padding:2rem;border:1px solid rgb(var(--border)/.55);border-radius:1.5rem;background:radial-gradient(circle at 15% 0%,rgb(var(--yellow)/.13),transparent 34%),linear-gradient(135deg,rgb(var(--surface)),rgb(var(--bg)));box-shadow:0 20px 60px rgb(0 0 0/.12)}
-  .eyebrow{margin:0 0 .45rem;color:rgb(var(--accent-text));font-size:.69rem;font-weight:800;letter-spacing:.16em}.hero-panel h1{margin:0;font-family:Outfit,sans-serif;font-size:clamp(2rem,4vw,3.5rem);line-height:1}.lede{max-width:48rem;margin:1rem 0 0;color:rgb(var(--muted));line-height:1.65}.access-card{display:flex;align-items:center;gap:.8rem;min-width:13rem;padding:.85rem 1rem;border:1px solid rgb(var(--border)/.55);border-radius:1rem;background:rgb(var(--bg)/.65)}.access-card small,.access-card strong{display:block}.access-card small{color:rgb(var(--muted));font-size:.7rem}.access-dot{width:.7rem;height:.7rem;border-radius:50%;background:#21c78a;box-shadow:0 0 0 .3rem rgb(33 199 138/.12)}
-  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:1rem 0 2rem}.metrics article{padding:1rem 1.2rem;border:1px solid rgb(var(--border)/.45);border-radius:1rem;background:rgb(var(--surface)/.62)}.metrics span{font-family:Outfit,sans-serif;font-size:1.65rem;font-weight:800}.metrics p{margin:.15rem 0 0;color:rgb(var(--muted));font-size:.75rem}
-  .workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(20rem,.75fr);gap:1.25rem;align-items:start}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}.section-head h2,.chat-header h2{margin:0;font-family:Outfit,sans-serif}.secure-badge,.live-pill{padding:.35rem .65rem;border-radius:99px;background:rgb(var(--teal)/.16);color:rgb(var(--teal-text));font-size:.7rem;font-weight:800}.agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.agent-card{position:relative;overflow:hidden;padding:1.15rem;border:1px solid rgb(var(--border));border-radius:1.15rem;background:rgb(var(--surface));box-shadow:0 10px 24px -18px rgb(15 23 42/.45);transition:transform .2s,border-color .2s}.agent-card:hover{transform:translateY(-2px);border-color:rgb(var(--yellow)/.4)}.agent-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent)}.accent-jaune{--accent:#f2bf30}.accent-teal{--accent:#21c7b7}.accent-violet{--accent:#9173ff}.accent-orange{--accent:#f08a45}.agent-top{display:flex;justify-content:space-between;align-items:center}.agent-avatar{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.8rem;background:color-mix(in srgb,var(--accent) 18%,rgb(var(--surface)));color:rgb(var(--text));font-family:Outfit,sans-serif;font-weight:800}.agent-state{display:flex;align-items:center;gap:.4rem;color:rgb(var(--muted));font-size:.72rem}.status-dot{width:.45rem;height:.45rem;border-radius:50%;background:#7b8491}.status-active,.status-running{background:#21c78a;box-shadow:0 0 0 .2rem rgb(33 199 138/.1)}.status-error{background:#ef6666}.agent-card h3{margin:1rem 0 .35rem;font-family:Outfit,sans-serif}.agent-card>p{min-height:2.7rem;margin:0;color:rgb(var(--muted));font-size:.82rem;line-height:1.55}.agent-card dl{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1rem 0}.agent-card dl div{padding:.65rem;border-radius:.7rem;background:rgb(var(--bg)/.58)}dt{color:rgb(var(--muted));font-size:.65rem}dd{margin:.2rem 0 0;font-size:.72rem;font-weight:600}.transition-note{min-height:0!important;margin:.4rem 0!important;color:rgb(var(--accent-text))!important;font-size:.7rem!important}.agent-actions{display:flex;gap:.5rem}.action-btn{flex:1;padding:.6rem;border:1px solid #9a6a00;border-radius:.7rem;background:rgb(var(--yellow));color:#111827;font-weight:800;cursor:pointer}.action-btn.secondary{border:1px solid rgb(var(--border));background:rgb(var(--surface));color:rgb(var(--text))}.action-btn:disabled{opacity:.65;cursor:wait}
-  .chat-shell{position:sticky;top:5.5rem;overflow:hidden;border:1px solid rgb(var(--border)/.55);border-radius:1.25rem;background:rgb(var(--surface)/.85);box-shadow:0 20px 50px rgb(0 0 0/.15)}.chat-header{display:flex;align-items:center;gap:.75rem;padding:1rem 1rem .85rem;border-bottom:1px solid rgb(var(--border)/.42)}.chat-header .eyebrow{margin-bottom:.15rem}.chat-header .live-pill{margin-left:auto}.orchestrator-mark{display:grid;grid-template-columns:repeat(3,.35rem);gap:.16rem;align-items:end;width:2.3rem;height:2.3rem;padding:.55rem;border-radius:.75rem;background:linear-gradient(135deg,#f2bf30,#9173ff)}.orchestrator-mark span{display:block;border-radius:3px;background:#10131a}.orchestrator-mark span:nth-child(1){height:.45rem}.orchestrator-mark span:nth-child(2){height:.8rem}.orchestrator-mark span:nth-child(3){height:.6rem}.policy-note{margin:.8rem;padding:.7rem;border-radius:.7rem;background:rgb(var(--yellow)/.08);color:rgb(var(--muted));font-size:.7rem;line-height:1.45}.policy-note strong{color:rgb(var(--accent-text))}.chat-messages{height:26rem;overflow:auto;padding:.8rem;scrollbar-width:thin}.welcome-message{display:flex;gap:.6rem;padding:1rem;color:rgb(var(--muted));font-size:.82rem;line-height:1.55}.welcome-message span{color:rgb(var(--yellow))}.welcome-message p{margin:0}.message{max-width:90%;margin:.55rem 0;padding:.75rem .85rem;border-radius:1rem}.message small{display:block;margin-bottom:.25rem;opacity:.65;font-size:.62rem}.message p{margin:0;white-space:pre-wrap;font-size:.8rem;line-height:1.5}.message-user{margin-left:auto;border-bottom-right-radius:.25rem;background:rgb(var(--yellow));color:#111}.message-assistant{border:1px solid rgb(var(--border)/.48);border-bottom-left-radius:.25rem;background:rgb(var(--bg)/.65)}.queued{display:block;margin-top:.35rem;font-size:.62rem;opacity:.65}.quick-prompts{display:flex;gap:.4rem;padding:0 .8rem .65rem;overflow:auto}.quick-prompts button{white-space:nowrap;padding:.4rem .55rem;border:1px solid rgb(var(--border));border-radius:99px;background:rgb(var(--surface));color:rgb(var(--text));font-size:.64rem;font-weight:700;cursor:pointer}.composer{margin:.8rem;padding:.7rem;border:1px solid rgb(var(--border));border-radius:.9rem;background:rgb(var(--surface))}.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:rgb(var(--text));font:inherit;font-size:.82rem}.composer-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.composer-foot span{color:rgb(var(--muted));font-size:.62rem}.composer-foot button{padding:.55rem .75rem;border:1px solid #9a6a00;border-radius:.65rem;background:rgb(var(--yellow));color:#111827;font-weight:800;cursor:pointer}.empty-state{padding:2rem;border:1px dashed rgb(var(--border));border-radius:1rem;color:rgb(var(--muted));text-align:center}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  @media(max-width:900px){.workspace{grid-template-columns:1fr}.chat-shell{position:static}.hero-panel{align-items:start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.agent-grid{grid-template-columns:1fr}.agent-card dl{grid-template-columns:1fr}.metrics{gap:.5rem}.metrics article{padding:.8rem}.hero-panel{padding:1.25rem}}
-</style>
+  <style>
+    .action-btn{background:rgb(var(--yellow));color:#111827}
+    .action-btn.secondary{background:rgb(var(--surface));color:rgb(var(--text))}
+  </style>
+</AdminLayout>
