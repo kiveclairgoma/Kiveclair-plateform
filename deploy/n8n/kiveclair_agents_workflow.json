@@ -1,0 +1,74 @@
+{
+  "name": "Kiveclair — AgenticOS Orchestrator & Social Producer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-draft-approved",
+        "options": {}
+      },
+      "name": "Webhook Publication Sociale",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-chat",
+        "options": {}
+      },
+      "name": "Webhook Agent Chat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 500]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-control",
+        "options": {}
+      },
+      "name": "Webhook Agent Control",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 700]
+    },
+    {
+      "parameters": {
+        "url": "https://postiz.kiveclair.com/api/posts",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer C875EgCgyumI7l1jn2115wyEhknskEBZMgOD4t1yADS8p9dvnGYHZrNL1iqFWI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Postiz Publisher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [550, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Publication Sociale": {
+      "main": [
+        [
+          {
+            "node": "Postiz Publisher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

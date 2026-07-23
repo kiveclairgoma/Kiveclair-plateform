@@ -343,6 +343,7 @@ services:
       FRONTEND_URL: https://postiz.kiveclair.com
       NEXT_PUBLIC_BACKEND_URL: https://postiz.kiveclair.com/api
       BACKEND_INTERNAL_URL: http://postiz:3000
+      PORT: "4200"
       JWT_SECRET: ${POSTIZ_JWT_SECRET:-C875EgCgyumI7l1jn2115wyEhknskEBZMgOD4t1yADS8p9dvnGYHZrNL1iqFWI}
       DATABASE_URL: postgresql://postiz:${POSTIZ_POSTGRES_PASSWORD:-4STbvisGY3LHFPuvtT2R2mMWwIHp98lL}@postiz-postgres:5432/postiz
       REDIS_URL: redis://postiz-redis:6379
@@ -367,7 +368,7 @@ services:
       - traefik.http.routers.kiveclair-postiz.entrypoints=websecure
       - traefik.http.routers.kiveclair-postiz.tls.certresolver=letsencrypt
       - traefik.http.routers.kiveclair-postiz.middlewares=redirect-to-https@file
-      - traefik.http.services.kiveclair-postiz.loadbalancer.server.port=3000
+      - traefik.http.services.kiveclair-postiz.loadbalancer.server.port=4200
       - traefik.http.routers.kiveclair-postiz-web.rule=Host(`postiz.kiveclair.com`)
       - traefik.http.routers.kiveclair-postiz-web.entrypoints=web
       - traefik.http.routers.kiveclair-postiz-web.middlewares=redirect-to-https@file
