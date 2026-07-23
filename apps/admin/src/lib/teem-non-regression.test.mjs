@@ -25,6 +25,18 @@ const teemViews = [
   "apps/admin/src/pages/profil.astro",
 ];
 
+function relativeLuminance(hex) {
+  const channels = hex.match(/[a-f\d]{2}/gi).map((value) => Number.parseInt(value, 16) / 255);
+  const [red, green, blue] = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return (0.2126 * red) + (0.7152 * green) + (0.0722 * blue);
+}
+
+function contrastRatio(foreground, background = "ffffff") {
+  const light = Math.max(relativeLuminance(foreground), relativeLuminance(background));
+  const dark = Math.min(relativeLuminance(foreground), relativeLuminance(background));
+  return (light + 0.05) / (dark + 0.05);
+}
+
 test("les routes HMAC n8n/Postiz et Agents critiques restent présentes", async () => {
   for (const path of critical) assert.equal((await stat(path)).isFile(), true, path);
 });
@@ -46,5 +58,23 @@ test("la migration Teem ne recrée ni Supabase Auth ni magic-link", async () => 
     const source = (await readFile(path, "utf8")).toLowerCase();
     assert.equal(source.includes("supabase"), false, path);
     assert.equal(source.includes("magic-link"), false, path);
+  }
+});
+
+test("l’Admin démarre en thème clair avec des couleurs de texte WCAG AAA", async () => {
+  const layout = await readFile("apps/admin/src/layouts/Admin.astro", "utf8");
+  const login = await readFile("apps/admin/src/pages/login.astro", "utf8");
+  const styles = await readFile("packages/design-system/styles/premium.css", "utf8");
+  const agents = await readFile("apps/admin/src/pages/agents/index.astro", "utf8");
+
+  assert.doesNotMatch(layout, /<html lang="fr" class="dark">/);
+  assert.doesNotMatch(login, /<html lang="fr" class="dark">/);
+  assert.match(styles, /:root\s*{[\s\S]*--bg:\s*248 250 252;/);
+  assert.match(styles, /--text:\s*17 24 39;/);
+  assert.match(agents, /\.action-btn\{[^}]*background:rgb\(var\(--yellow\)\);color:#111827/);
+  assert.match(agents, /\.action-btn\.secondary\{[^}]*background:rgb\(var\(--surface\)\);color:rgb\(var\(--text\)\)/);
+
+  for (const color of ["111827", "374151", "654300", "005f50"]) {
+    assert.ok(contrastRatio(color) >= 7, `${color} doit atteindre le niveau WCAG AAA sur blanc`);
   }
 });

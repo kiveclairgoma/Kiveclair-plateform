@@ -3,17 +3,36 @@
    Esthétique architecturale stricte, corporative et lumineuse.
    ============================================================ */
 
-:root, .dark {
-  /* Thème sombre par défaut pour Kiveclair */
-  --bg: 17 24 39;             /* #111827 (gray-900) */
-  --surface: 31 41 55;        /* #1F2937 (gray-800) */
-  --card: 31 41 55;           /* #1F2937 (gray-800) */
-  --text: 255 255 255;        /* Blanc pur */
-  --muted: 156 163 175;       /* #9CA3AF (gray-400) */
-  --border: 55 65 81;         /* #374151 (gray-700) */
-  
+:root {
+  color-scheme: light;
+  --bg: 248 250 252;          /* #F8FAFC */
+  --surface: 255 255 255;     /* #FFFFFF */
+  --card: 255 255 255;        /* #FFFFFF */
+  --text: 17 24 39;           /* #111827 — 17.74:1 sur blanc */
+  --muted: 55 65 81;          /* #374151 — 10.31:1 sur blanc */
+  --border: 148 163 184;       /* #94A3B8 */
+  --yellow: 242 191 48;
+  --teal: 0 175 145;
+  --accent-text: 101 67 0;    /* #654300 — 8.91:1 sur blanc */
+  --teal-text: 0 95 80;       /* #005F50 — 7.63:1 sur blanc */
+  --glass-bg: 255 255 255;
+  --glass-alpha: 0.96;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: 17 24 39;
+  --surface: 31 41 55;
+  --card: 31 41 55;
+  --text: 255 255 255;
+  --muted: 209 213 219;
+  --border: 75 85 99;
+  --yellow: 242 191 48;
+  --teal: 0 175 145;
+  --accent-text: 242 191 48;
+  --teal-text: 94 234 212;
   --glass-bg: 17 24 39;
-  --glass-alpha: 0.90;
+  --glass-alpha: 0.94;
 }
 
 html { scroll-behavior: smooth; }
@@ -43,7 +62,7 @@ body {
   background: rgb(var(--card));
   border: 1px solid rgb(var(--border));
   border-radius: 8px; /* Angles droits corporatifs */
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 10px 25px -14px rgba(15, 23, 42, 0.28), 0 2px 8px -4px rgba(15, 23, 42, 0.16);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-premium:hover {
@@ -65,8 +84,8 @@ body {
   border: 1px solid #F2BF30; 
 }
 .btn-primary:hover { 
-  background: #D9A825; 
-  border-color: #D9A825;
+  background: #E4B129;
+  border-color: #9A6A00;
   transform: translateY(-1px);
 }
 .btn-ghost { 
@@ -75,6 +94,13 @@ body {
 .btn-ghost:hover { 
   border-color: #F2BF30; background: #F2BF30; color: #111827; 
 }
+
+.theme-btn {
+  display: inline-grid; width: 2.5rem; height: 2.5rem; place-items: center;
+  border: 1px solid rgb(var(--border)); border-radius: 8px;
+  background: rgb(var(--surface)); color: rgb(var(--text)); cursor: pointer;
+}
+.theme-btn:hover { border-color: rgb(var(--accent-text)); background: rgb(var(--bg)); }
 
 /* ---------- Nav ---------- */
 .navlink {

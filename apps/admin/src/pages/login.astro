@@ -7,7 +7,7 @@ const erreur = Astro.url.searchParams.get("erreur");
 ---
 
 <!doctype html>
-<html lang="fr" class="dark">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,7 +51,7 @@ const erreur = Astro.url.searchParams.get("erreur");
     <style>
       .field {
         width: 100%; border-radius: 10px; border: 1px solid rgb(var(--border) / 0.2);
-        background: rgb(var(--text) / 0.04); padding: 0.7rem 1rem; color: rgb(var(--text));
+        background: rgb(var(--surface)); padding: 0.7rem 1rem; color: rgb(var(--text));
         outline: none; transition: border-color 0.25s, box-shadow 0.25s;
       }
       .field:focus { border-color: #F2BF30; box-shadow: 0 0 0 3px rgba(242,191,48,0.15); }
