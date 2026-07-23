@@ -89,7 +89,8 @@ services:
     environment: *ssr-environment
     expose: ["80"]
     networks:
-      - dokploy-network
+      dokploy-network:
+        ipv4_address: 10.0.1.200
     labels:
       - traefik.enable=true
       - traefik.http.routers.kiveclair-vitrine.rule=Host(`kiveclair.com`)
