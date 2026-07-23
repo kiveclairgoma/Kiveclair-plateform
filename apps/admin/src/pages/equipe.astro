@@ -6,7 +6,7 @@ import { field, listTeemRows } from "../lib/teem";
 export const prerender = false;
 const actor = Astro.locals.membre!;
 const manager = ["hq","admin"].includes(actor.role);
-const [{ items: members }, invitations, vault] = await Promise.all([
+const [{ rows: members }, invitations, vault] = await Promise.all([
   listMemberCardsPage({ limit: 100 }),
   listTeemRows("teemInvitation", 250),
   manager ? listTeemRows("teemVaultEntry", 250) : Promise.resolve([]),

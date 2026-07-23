@@ -115,6 +115,7 @@ test("les vues Teem conservent leurs interactions principales", async () => {
   assert.match(agenda, /id="event-modal"/);
   assert.match(agenda, /:global\(\.calendar-day\)/);
   assert.match(team, /id="invite-modal"/);
+  assert.match(team, /rows: members/);
   assert.match(team, /member\.scopes\?\.length/);
   assert.match(team, /option value="hq"/);
   assert.match(team, /option value="admin"/);
