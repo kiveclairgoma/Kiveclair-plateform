@@ -1,0 +1,17 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+export const prerender = false;
+const actor = Astro.locals.membre!;
+const [events, scopes] = await Promise.all([listTeemRows("teemEvent"), activeTeemScopes(actor.id)]);
+const canWrite = canWriteTeem(actor.role, scopes, "events");
+---
+<Admin title="Agenda — Kiveclair Admin" active="agenda">
+  <header class="teem-head"><div><h1>Agenda</h1><p>Programme des activités et événements Kiveclair.</p></div>{!canWrite && <span>Lecture seule</span>}</header>
+  {canWrite && <section class="teem-card"><h2>Ajouter un événement</h2><form class="form-stack" method="post" action="/api/teem/event.create">
+    <label>Sujet<input name="sujet" maxlength="200" required /></label><label>Date<input name="dateStr" maxlength="80" placeholder="3 août 2026, 10 h" required /></label>
+    <label>Pôle<select name="pole"><option value="ia">IA</option><option value="open_source">Logiciel libre</option><option value="entrepreneuriat">Entrepreneuriat</option><option value="bitcoin">Bitcoin</option></select></label>
+    <label>Intervenant<input name="intervenant" maxlength="160" /></label><label>Lieu<input name="lieu" maxlength="200" /></label><button>Enregistrer</button>
+  </form></section>}
+  <section class="teem-card" style="margin-top:1rem"><h2>Calendrier</h2>{events.length === 0 ? <div class="empty">Aucun événement planifié.</div> : <div class="table-scroll"><table class="teem-table"><thead><tr><th>Date</th><th>Pôle</th><th>Sujet</th><th>Intervenant</th><th>Lieu</th><th>Statut</th></tr></thead><tbody>{events.map((event) => <tr><td>{field(event,"dateStr","date")}</td><td>{field(event,"pole")}</td><td>{field(event,"sujet","title")}</td><td>{field(event,"intervenant")}</td><td>{field(event,"lieu")}</td><td>{field(event,"statut","status")}</td></tr>)}</tbody></table></div>}</section>
+</Admin>
