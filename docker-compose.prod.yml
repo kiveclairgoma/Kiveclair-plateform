@@ -151,6 +151,152 @@ services:
       dockerfile: apps/media/Dockerfile
     restart: always
 
+  # ───────────────────────── n8n (automation) ─────────────────────────
+  n8n:
+    image: n8nio/n8n:latest
+    restart: always
+    environment:
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: "admin"
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD:-fTRBne1hclJWswMYc5asDP4}
+      N8N_HOST: n8n.kiveclair.com
+      WEBHOOK_URL: https://n8n.kiveclair.com/
+      N8N_PROTOCOL: https
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?N8N_WEBHOOK_SECRET doit être défini dans Dokploy}
+      NODE_ENV: production
+      N8N_SECURE_COOKIE: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: Africa/Lubumbashi
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: n8n-postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${N8N_POSTGRES_PASSWORD:-AIwRb2CDPuVfF13yro6fdHMA4EDC7Ak}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - dokploy-network
+    depends_on:
+      n8n-postgres:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-n8n.rule=Host(`n8n.kiveclair.com`)
+      - traefik.http.routers.kiveclair-n8n.entrypoints=websecure
+      - traefik.http.routers.kiveclair-n8n.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-n8n.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-n8n.loadbalancer.server.port=5678
+      - traefik.http.routers.kiveclair-n8n-web.rule=Host(`n8n.kiveclair.com`)
+      - traefik.http.routers.kiveclair-n8n-web.entrypoints=web
+      - traefik.http.routers.kiveclair-n8n-web.middlewares=redirect-to-https@file
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:5678/healthz',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  n8n-postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: ${N8N_POSTGRES_PASSWORD:-AIwRb2CDPuVfF13yro6fdHMA4EDC7Ak}
+      POSTGRES_DB: n8n
+    volumes:
+      - n8n_pgdata:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ───────────────────────── Postiz (social publishing) ─────────────────────────
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:latest
+    restart: always
+    environment:
+      MAIN_URL: https://postiz.kiveclair.com
+      FRONTEND_URL: https://postiz.kiveclair.com
+      NEXT_PUBLIC_BACKEND_URL: https://postiz.kiveclair.com/api
+      BACKEND_INTERNAL_URL: http://postiz:3000
+      JWT_SECRET: ${POSTIZ_JWT_SECRET:-C875EgCgyumI7l1jn2115wyEhknskEBZMgOD4t1yADS8p9dvnGYHZrNL1iqFWI}
+      DATABASE_URL: postgresql://postiz:${POSTIZ_POSTGRES_PASSWORD:-4STbvisGY3LHFPuvtT2R2mMWwIHp98lL}@postiz-postgres:5432/postiz
+      REDIS_URL: redis://postiz-redis:6379
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "false"
+    volumes:
+      - postiz_uploads:/uploads
+    networks:
+      - dokploy-network
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_started
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-postiz.rule=Host(`postiz.kiveclair.com`)
+      - traefik.http.routers.kiveclair-postiz.entrypoints=websecure
+      - traefik.http.routers.kiveclair-postiz.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-postiz.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-postiz.loadbalancer.server.port=3000
+      - traefik.http.routers.kiveclair-postiz-web.rule=Host(`postiz.kiveclair.com`)
+      - traefik.http.routers.kiveclair-postiz-web.entrypoints=web
+      - traefik.http.routers.kiveclair-postiz-web.middlewares=redirect-to-https@file
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:3000/health',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  postiz-postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postiz
+      POSTGRES_PASSWORD: ${POSTIZ_POSTGRES_PASSWORD:-4STbvisGY3LHFPuvtT2R2mMWwIHp98lL}
+      POSTGRES_DB: postiz
+    volumes:
+      - postiz_pgdata:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postiz -d postiz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postiz-redis:
+    image: redis:7-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - postiz_redis_data:/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pgdata:
   admin_secrets:
+  n8n_data:
+  n8n_pgdata:
+  postiz_uploads:
+  postiz_pgdata:
+  postiz_redis_data:
+
+networks:
+  dokploy-network:
+    external: true
