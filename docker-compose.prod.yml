@@ -1,6 +1,6 @@
 # Déploiement Dokploy : un service par sous-domaine.
 # Les apps hub, events, community et admin sont des serveurs Astro SSR Node.
-# Dokploy route leurs domaines vers le port interne 4321.
+# Dokploy route leurs domaines vers le port interne 4321 via Traefik.
 
 x-ssr-environment: &ssr-environment
   NODE_ENV: production
@@ -29,6 +29,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-kiveclair}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - dokploy-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kiveclair} -d ${POSTGRES_DB:-kiveclair}"]
       interval: 5s
@@ -42,6 +44,8 @@ services:
     restart: "no"
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être définie dans Dokploy}
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,13 +67,32 @@ services:
         fs.chmodSync(path, 0o444);
     volumes:
       - admin_secrets:/vault
+    networks:
+      - dokploy-network
 
+  # ───────────────────────── 1. Vitrine (kiveclair.com) ─────────────────────────
   vitrine:
     build:
       context: .
       dockerfile: apps/vitrine/Dockerfile
     restart: always
+    environment: *ssr-environment
+    expose: ["4321"]
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-vitrine.rule=Host(`kiveclair.com`) || Host(`www.kiveclair.com`)
+      - traefik.http.routers.kiveclair-vitrine.entrypoints=websecure
+      - traefik.http.routers.kiveclair-vitrine.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-vitrine.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-vitrine.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-vitrine-web.rule=Host(`kiveclair.com`) || Host(`www.kiveclair.com`)
+      - traefik.http.routers.kiveclair-vitrine-web.entrypoints=web
+      - traefik.http.routers.kiveclair-vitrine-web.middlewares=redirect-to-https@file
+    healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 2. Academy (academy.kiveclair.com) ─────────────────────────
   academy:
     build:
       context: .
@@ -80,11 +103,24 @@ services:
       N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL: ${N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL:-}
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
     expose: ["4321"]
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-academy.rule=Host(`academy.kiveclair.com`)
+      - traefik.http.routers.kiveclair-academy.entrypoints=websecure
+      - traefik.http.routers.kiveclair-academy.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-academy.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-academy.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-academy-web.rule=Host(`academy.kiveclair.com`)
+      - traefik.http.routers.kiveclair-academy-web.entrypoints=web
+      - traefik.http.routers.kiveclair-academy-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 3. Hub (hub.kiveclair.com) ─────────────────────────
   hub:
     build:
       context: .
@@ -92,11 +128,24 @@ services:
     restart: always
     environment: *ssr-environment
     expose: ["4321"]
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-hub.rule=Host(`hub.kiveclair.com`)
+      - traefik.http.routers.kiveclair-hub.entrypoints=websecure
+      - traefik.http.routers.kiveclair-hub.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-hub.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-hub.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-hub-web.rule=Host(`hub.kiveclair.com`)
+      - traefik.http.routers.kiveclair-hub-web.entrypoints=web
+      - traefik.http.routers.kiveclair-hub-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 4. Community (community.kiveclair.com) ─────────────────────────
   community:
     build:
       context: .
@@ -104,11 +153,24 @@ services:
     restart: always
     environment: *ssr-environment
     expose: ["4321"]
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-community.rule=Host(`community.kiveclair.com`)
+      - traefik.http.routers.kiveclair-community.entrypoints=websecure
+      - traefik.http.routers.kiveclair-community.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-community.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-community.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-community-web.rule=Host(`community.kiveclair.com`)
+      - traefik.http.routers.kiveclair-community-web.entrypoints=web
+      - traefik.http.routers.kiveclair-community-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 5. Events (events.kiveclair.com) ─────────────────────────
   events:
     build:
       context: .
@@ -116,11 +178,24 @@ services:
     restart: always
     environment: *ssr-environment
     expose: ["4321"]
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-events.rule=Host(`events.kiveclair.com`)
+      - traefik.http.routers.kiveclair-events.entrypoints=websecure
+      - traefik.http.routers.kiveclair-events.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-events.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-events.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-events-web.rule=Host(`events.kiveclair.com`)
+      - traefik.http.routers.kiveclair-events-web.entrypoints=web
+      - traefik.http.routers.kiveclair-events-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 6. Admin (admin.kiveclair.com) ─────────────────────────
   admin:
     build:
       context: .
@@ -137,6 +212,8 @@ services:
     volumes:
       - admin_secrets:/run/vault:ro
     expose: ["4321"]
+    networks:
+      - dokploy-network
     depends_on:
       postgres:
         condition: service_healthy
@@ -144,13 +221,39 @@ services:
         condition: service_completed_successfully
       vault-key-init:
         condition: service_completed_successfully
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-admin.rule=Host(`admin.kiveclair.com`)
+      - traefik.http.routers.kiveclair-admin.entrypoints=websecure
+      - traefik.http.routers.kiveclair-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-admin.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-admin.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-admin-web.rule=Host(`admin.kiveclair.com`)
+      - traefik.http.routers.kiveclair-admin-web.entrypoints=web
+      - traefik.http.routers.kiveclair-admin-web.middlewares=redirect-to-https@file
     healthcheck: *ssr-healthcheck
 
+  # ───────────────────────── 7. Media (media.kiveclair.com) ─────────────────────────
   media:
     build:
       context: .
       dockerfile: apps/media/Dockerfile
     restart: always
+    environment: *ssr-environment
+    expose: ["4321"]
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-media.rule=Host(`media.kiveclair.com`)
+      - traefik.http.routers.kiveclair-media.entrypoints=websecure
+      - traefik.http.routers.kiveclair-media.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-media.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-media.loadbalancer.server.port=4321
+      - traefik.http.routers.kiveclair-media-web.rule=Host(`media.kiveclair.com`)
+      - traefik.http.routers.kiveclair-media-web.entrypoints=web
+      - traefik.http.routers.kiveclair-media-web.middlewares=redirect-to-https@file
+    healthcheck: *ssr-healthcheck
 
   # ───────────────────────── n8n (automation) ─────────────────────────
   n8n:
