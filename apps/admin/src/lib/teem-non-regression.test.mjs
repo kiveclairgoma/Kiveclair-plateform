@@ -12,8 +12,26 @@ const critical = [
   "docs/n8n/postiz-workflow-config.example.json",
 ];
 
+const teemViews = [
+  "apps/admin/src/pages/index.astro",
+  "apps/admin/src/pages/login.astro",
+  "apps/admin/src/pages/agenda.astro",
+  "apps/admin/src/pages/taches.astro",
+  "apps/admin/src/pages/boite-a-idees.astro",
+  "apps/admin/src/pages/documents.astro",
+  "apps/admin/src/pages/equipe.astro",
+  "apps/admin/src/pages/finances.astro",
+  "apps/admin/src/pages/rapport.astro",
+  "apps/admin/src/pages/profil.astro",
+];
+
 test("les routes HMAC n8n/Postiz et Agents critiques restent présentes", async () => {
   for (const path of critical) assert.equal((await stat(path)).isFile(), true, path);
+});
+
+test("les 10 vues Teem restent présentes dans l’Admin Astro", async () => {
+  assert.equal(teemViews.length, 10);
+  for (const path of teemViews) assert.equal((await stat(path)).isFile(), true, path);
 });
 
 test("le registre du centre contient toujours exactement 12 agents", async () => {

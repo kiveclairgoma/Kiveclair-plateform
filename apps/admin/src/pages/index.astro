@@ -2,6 +2,7 @@
 import Admin from "../layouts/Admin.astro";
 import { allowedKinds, countPending, countMembres, countMembresPending, dbEnabled, KIND_LABELS } from "../lib/moderation";
 import { canManageMembers } from "../lib/security";
+import { listTeemRows } from "../lib/teem";
 
 export const prerender = false;
 
@@ -13,12 +14,24 @@ const totalPending = Object.values(counts).reduce((s, n) => s + n, 0);
 const showMembers = canManageMembers(actor.role);
 const nbMembres = showMembers ? await countMembres() : 0;
 const nbMembresPending = showMembers ? await countMembresPending() : 0;
+const [teemEvents, teemTasks, teemIdeas, teemDocuments] = await Promise.all([
+  listTeemRows("teemEvent", 250),
+  listTeemRows("teemTask", 250),
+  listTeemRows("teemProposition", 250),
+  listTeemRows("teemDocument", 250),
+]);
+const teemIndicators = [
+  { href: "/agenda", label: "Agenda", count: teemEvents.length, detail: "événements et rencontres" },
+  { href: "/taches", label: "Tâches", count: teemTasks.length, detail: "actions de l’équipe" },
+  { href: "/boite-a-idees", label: "Boîte à idées", count: teemIdeas.length, detail: "propositions collaboratives" },
+  { href: "/documents", label: "Documents", count: teemDocuments.length, detail: "références partagées" },
+];
 ---
 
-<Admin title="Modération — Kiveclair Admin" active="dashboard">
+<Admin title="Gouvernance — Kiveclair Admin" active="dashboard">
   <div data-reveal>
     <h1 class="font-title text-3xl font-extrabold">Tableau de bord</h1>
-    <p class="mt-2 text-muted">Contributions de la plateforme en attente de validation.</p>
+    <p class="mt-2 text-muted">Gouvernance interne, CRM et contributions à valider.</p>
   </div>
 
   {!enabled && (
@@ -45,6 +58,17 @@ const nbMembresPending = showMembers ? await countMembresPending() : 0;
       <p class="mt-2 font-title text-4xl font-extrabold text-teal">{enabled ? "En ligne" : "Hors ligne"}</p>
       <p class="mt-1 text-sm text-muted">base PostgreSQL</p>
     </div>
+  </div>
+
+  <h2 class="mt-12 font-title text-xl font-bold" data-reveal>Pilotage Teem</h2>
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {teemIndicators.map((indicator, i) => (
+      <a href={indicator.href} class="card-premium group p-5" data-reveal style={`--reveal-delay:${i * 70}ms`}>
+        <p class="eyebrow">{indicator.label}</p>
+        <p class="mt-2 font-title text-3xl font-extrabold text-jaune">{indicator.count}</p>
+        <p class="mt-1 text-sm text-muted">{indicator.detail}</p>
+      </a>
+    ))}
   </div>
 
   <!-- Files de modération -->
