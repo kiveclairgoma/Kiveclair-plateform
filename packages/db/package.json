@@ -6,14 +6,18 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./schema-teem": "./src/schema_teem.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
     "studio": "drizzle-kit studio",
     "automation": "node scripts/automation-worker.mjs",
-    "automation:health": "node scripts/automation-worker.mjs health"
+    "automation:health": "node scripts/automation-worker.mjs health",
+    "teem:import": "node scripts/import-from-supabase.mjs",
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --allowImportingTsExtensions src/schema_teem.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.33.0",

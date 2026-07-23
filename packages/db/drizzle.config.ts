@@ -5,6 +5,7 @@ export default defineConfig({
     "./src/schema.ts",
     "./src/schema_ai.ts",
     "./src/schema_governance.ts",
+    "./src/schema_teem.ts",
     "../auth/src/schema.ts",
   ],
   out: "./drizzle",

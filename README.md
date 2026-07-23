@@ -45,5 +45,11 @@ Inspiré de btrust.tech (sombre, épuré) mais aux couleurs Kiveclair.
 
 Les agents Hermes permanents sont enregistrés comme jobs durables. Le schéma, le worker idempotent et les contrôles de gouvernance sont implémentés ; les jobs restent **en pause** jusqu’à la réussite des builds, tests d’intégration et dry-runs individuels.
 
+## Migration de l'ancien Teem
+
+Le schéma Drizzle additif et l'import Supabase/PostgREST sont documentés dans
+[`docs/MIGRATION-TEEM-SUPABASE.md`](docs/MIGRATION-TEEM-SUPABASE.md). L'import est
+en dry-run par défaut et exige `--apply` pour écrire dans PostgreSQL.
+
 ## Licence
 MIT
