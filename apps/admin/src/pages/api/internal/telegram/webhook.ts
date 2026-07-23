@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { createChatRequest } from "../../../lib/agent-control";
-import { listTeemRows } from "../../../lib/teem";
+import { createChatRequest } from "../../../../lib/agent-control";
+import { listTeemRows } from "../../../../lib/teem";
 
 export const prerender = false;
 

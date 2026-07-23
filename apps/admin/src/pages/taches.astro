@@ -1,7 +1,6 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows, type TeemRow } from "../lib/teem";
-import { listMembres } from "../lib/security";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
@@ -9,8 +8,8 @@ const actor = Astro.locals.membre!;
 const [tasks, comments, scopes, membres] = await Promise.all([
   listTeemRows("teemTask", 250),
   listTeemRows("teemComment", 250).catch(() => []),
-  activeTeemScopes(actor.id),
-  listMembres().catch(() => [])
+  activeTeemScopes(actor.role),
+  listTeemRows("teemLegacyIdentity", 250).catch(() => [])
 ]);
 
 const canWrite = canWriteTeem(actor.role, scopes, "tasks");
