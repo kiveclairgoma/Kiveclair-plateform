@@ -2,15 +2,73 @@
 import Admin from "../layouts/Admin.astro";
 import { listMemberCardsPage } from "../lib/crm";
 import { field, listTeemRows } from "../lib/teem";
+
 export const prerender = false;
 const actor = Astro.locals.membre!;
 const manager = ["hq","admin"].includes(actor.role);
-const [{ items: members }, invitations, vault] = await Promise.all([listMemberCardsPage({limit:100}), listTeemRows("teemInvitation"), manager ? listTeemRows("teemVaultEntry") : Promise.resolve([])]);
+const [{ items: members }, invitations, vault] = await Promise.all([
+  listMemberCardsPage({ limit: 100 }),
+  listTeemRows("teemInvitation", 250),
+  manager ? listTeemRows("teemVaultEntry", 250) : Promise.resolve([]),
+]);
+const accessUrl = (email: string) => `${Astro.url.origin}/login?email=${encodeURIComponent(email)}`;
+const mailtoUrl = (email: string, role: string) => {
+  const subject = encodeURIComponent("Invitation à rejoindre Kiveclair Teem");
+  const body = encodeURIComponent(`Bonjour,\n\nVous êtes invité·e à rejoindre l’espace Kiveclair Teem avec le rôle demandé « ${role} ».\n\nAccès : ${accessUrl(email)}\n\nVotre compte et vos droits seront validés par l’équipe Kiveclair.`);
+  return `mailto:${email}?subject=${subject}&body=${body}`;
+};
 ---
 <Admin title="Équipe — Kiveclair Admin" active="equipe">
-<header class="teem-head"><div><h1>Équipe & CRM</h1><p>Membres approuvés, invitations et accès partagés sécurisés.</p></div>{manager && <a href="/membres">Gérer les accès RBAC</a>}</header>
-<section><h2>Annuaire</h2><div class="teem-grid">{members.length === 0 ? <div class="empty">Aucun membre.</div> : members.map((member) => <article class="teem-card"><div style="display:flex;gap:.8rem;align-items:center"><span style="display:grid;width:2.5rem;height:2.5rem;place-items:center;border-radius:50%;background:rgb(var(--yellow)/.12);color:rgb(var(--accent-text));font-weight:800">{member.nom.split(" ").map((part) => part[0]).slice(0,2).join("")}</span><div><h3 style="margin:0">{member.nom}</h3><small>{member.presentation.label} · {member.statut}</small></div></div>{member.scopes.length > 0 && <p>{member.scopes.join(" · ")}</p>}</article>)}</div></section>
-{manager && <div class="teem-grid" style="margin-top:1.5rem"><section class="teem-card"><h2>Inviter</h2><p>L’invitation ne crée ni magic-link ni rôle. L’accès sera attribué depuis le CRM après inscription normale.</p><form class="form-stack" method="post" action="/api/teem/invitation.create"><label>Email<input type="email" name="email" maxlength="180" required /></label><button>Créer l’invitation</button></form><h3>En attente</h3>{invitations.length === 0 ? <div class="empty">Aucune invitation.</div> : invitations.map((invite) => <p>{field(invite,"email")} · {field(invite,"statut","status")}</p>)}</section>
-<section class="teem-card"><h2>Coffre AES-256-GCM</h2><p>Les secrets sont chiffrés côté serveur. Cette page ne reçoit que les métadonnées.</p><form class="form-stack" method="post" action="/api/teem/vault.create" autocomplete="off"><label>Service<input name="name" maxlength="160" required /></label><label>Catégorie<select name="type"><option>Infrastructure</option><option>Email</option><option>Finance</option><option>Social Media</option><option>Sécurité</option></select></label><label>Identifiant<input name="username" maxlength="255" autocomplete="off" required /></label><label>Secret<input name="secret" type="password" maxlength="4096" autocomplete="new-password" required /></label><button>Chiffrer et enregistrer</button></form><h3>Entrées</h3>{vault.length === 0 ? <div class="empty">Coffre vide.</div> : vault.map((item) => <div style="padding:.65rem 0;border-top:1px solid rgb(var(--border)/.4)"><strong>{field(item,"name")}</strong><br/><small>{field(item,"type")} · {field(item,"username")}</small><form method="post" action="/api/teem/vault-reveal" data-vault-form><input type="hidden" name="id" value={field(item,"id")}/><button type="submit">Révéler temporairement</button><output aria-live="polite"></output></form></div>)}</section></div>}
-<script>document.querySelectorAll<HTMLFormElement>("[data-vault-form]").forEach((form)=>form.addEventListener("submit",async(e)=>{e.preventDefault();const output=form.querySelector("output");if(output)output.textContent="Déchiffrement…";try{const response=await fetch(form.action,{method:"POST",body:new FormData(form)});const data=await response.json();if(!response.ok)throw new Error(data.error??"Accès refusé");if(output)output.textContent=data.secret;setTimeout(()=>{if(output)output.textContent=""},15000)}catch(error){if(output)output.textContent=error instanceof Error?error.message:"Erreur"}}));</script>
+  <header class="teem-head">
+    <div><h1>Équipe & CRM</h1><p>Membres approuvés, invitations et accès partagés sécurisés.</p></div>
+    <div class="team-actions">{manager && <button id="open-invite-modal" class="primary-action" type="button">+ Inviter un membre</button>}{manager && <a href="/membres">Gérer les accès RBAC</a>}</div>
+  </header>
+
+  <section><div class="section-head"><div><small>ANNUAIRE</small><h2>{members.length} membres</h2></div></div>
+    <div class="team-grid">{members.length === 0 ? <div class="empty">Aucun membre.</div> : members.map((member) => (
+      <article class="member-card"><span class="member-avatar">{member.nom.split(" ").map((part) => part[0]).slice(0,2).join("")}</span><div><h3>{member.nom}</h3><p>{member.presentation.label}</p><small>{member.statut}{member.scopes.length ? ` · ${member.scopes.join(" · ")}` : ""}</small></div></article>
+    ))}</div>
+  </section>
+
+  {manager && <div class="management-grid">
+    <section class="teem-card invitations-card">
+      <div class="section-head"><div><small>ACCÈS</small><h2>Invitations</h2></div><span>{invitations.length}</span></div>
+      <p>Le rôle demandé est conservé, mais l’activation reste soumise à validation dans le CRM.</p>
+      {invitations.length === 0 ? <div class="empty">Aucune invitation.</div> : <div class="invitation-list">{invitations.map((invite) => {
+        const email = field(invite,"email"); const role = field(invite,"role");
+        return <article><div><strong>{email}</strong><small>{role} · {field(invite,"title")}</small></div><a href={mailtoUrl(email, role)}>Envoyer le lien</a></article>;
+      })}</div>}
+    </section>
+
+    <section class="teem-card"><div class="section-head"><div><small>SÉCURITÉ</small><h2>Coffre AES-256-GCM</h2></div><span>{vault.length}</span></div><p>Les secrets sont chiffrés côté serveur. Cette page ne reçoit que les métadonnées.</p>
+      <details><summary>Ajouter une entrée</summary><form class="form-stack vault-form" method="post" action="/api/teem/vault.create" autocomplete="off"><label>Service<input name="name" maxlength="160" required /></label><label>Catégorie<select name="type"><option>Infrastructure</option><option>Email</option><option>Finance</option><option>Social Media</option><option>Sécurité</option></select></label><label>Identifiant<input name="username" maxlength="255" autocomplete="off" required /></label><label>Secret<input name="secret" type="password" maxlength="4096" autocomplete="new-password" required /></label><button>Chiffrer et enregistrer</button></form></details>
+      <div class="vault-list">{vault.length === 0 ? <div class="empty">Coffre vide.</div> : vault.map((item) => <article><div><strong>{field(item,"name")}</strong><small>{field(item,"type")} · {field(item,"username")}</small></div><form method="post" action="/api/teem/vault-reveal" data-vault-form><input type="hidden" name="id" value={field(item,"id")}/><button type="submit">Révéler</button><output aria-live="polite"></output></form></article>)}</div>
+    </section>
+  </div>}
+
+  {manager && <dialog id="invite-modal" class="teem-dialog">
+    <form class="form-stack" method="post" action="/api/teem/invitation.create">
+      <div class="dialog-head"><div><small>NOUVEL ACCÈS</small><h2>Inviter un membre</h2></div><button type="button" data-close-dialog aria-label="Fermer">×</button></div>
+      <p>Un lien vers la connexion sera préparé. L’approbation finale reste humaine.</p>
+      <label>Email<input type="email" name="email" maxlength="180" required autofocus /></label>
+      <label>Rôle demandé<select name="role" required><option value="lead">Lead</option><option value="hq">HQ</option><option value="admin">Admin</option></select></label>
+      <button type="submit">Créer l’invitation</button>
+    </form>
+  </dialog>}
+
+  <script>
+    const inviteModal = document.querySelector<HTMLDialogElement>("#invite-modal");
+    document.querySelector("#open-invite-modal")?.addEventListener("click", () => inviteModal?.showModal());
+    inviteModal?.querySelector("[data-close-dialog]")?.addEventListener("click", () => inviteModal.close());
+    inviteModal?.addEventListener("click", (event) => { if (event.target === inviteModal) inviteModal.close(); });
+    document.querySelectorAll<HTMLFormElement>("[data-vault-form]").forEach((form) => form.addEventListener("submit", async (event) => {
+      event.preventDefault(); const output = form.querySelector("output"); if (output) output.textContent = "Déchiffrement…";
+      try { const response = await fetch(form.action, { method:"POST", body:new FormData(form) }); const data = await response.json(); if (!response.ok) throw new Error(data.error ?? "Accès refusé"); if (output) output.textContent = data.secret; window.setTimeout(() => { if (output) output.textContent = ""; }, 15000); }
+      catch (error) { if (output) output.textContent = error instanceof Error ? error.message : "Erreur"; }
+    }));
+  </script>
 </Admin>
+
+<style>
+  .team-actions{display:flex;align-items:center;gap:1rem}.primary-action{border:1px solid #9a6a00;border-radius:.65rem;background:#f2bf30;padding:.72rem 1rem;color:#111827;font-weight:800;cursor:pointer}.section-head{display:flex;align-items:center;justify-content:space-between}.section-head h2{margin:.2rem 0 1rem;font-family:Outfit,sans-serif}.section-head small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.12em}.section-head>span{display:grid;min-width:2rem;height:2rem;place-items:center;border-radius:99px;background:rgb(var(--yellow)/.16);color:rgb(var(--accent-text));font-weight:800}.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.75rem}.member-card{display:flex;align-items:center;gap:.8rem;border:1px solid rgb(var(--border));border-radius:.85rem;background:rgb(var(--surface));padding:.9rem}.member-avatar{display:grid;width:2.7rem;height:2.7rem;flex:0 0 auto;place-items:center;border-radius:.8rem;background:rgb(var(--yellow)/.18);color:rgb(var(--accent-text));font-weight:800}.member-card h3{margin:0;font:800 .9rem Outfit,sans-serif}.member-card p,.member-card small{margin:.15rem 0;color:rgb(var(--muted));font-size:.7rem}.management-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1rem;margin-top:1.5rem}.invitations-card>p,.teem-card>p{color:rgb(var(--muted));font-size:.78rem}.invitation-list,.vault-list{display:grid;gap:.55rem}.invitation-list article,.vault-list article{display:flex;align-items:center;justify-content:space-between;gap:.7rem;border-top:1px solid rgb(var(--border));padding:.7rem 0}.invitation-list strong,.invitation-list small,.vault-list strong,.vault-list small{display:block}.invitation-list small,.vault-list small{margin-top:.2rem;color:rgb(var(--muted));font-size:.68rem}.invitation-list a,.vault-list button{border:1px solid rgb(var(--border));border-radius:.5rem;background:rgb(var(--bg));padding:.45rem .6rem;color:rgb(var(--text));font-size:.7rem;font-weight:800;text-decoration:none}.vault-list form{display:grid;justify-items:end;gap:.25rem}.vault-list output{max-width:12rem;overflow-wrap:anywhere;color:rgb(var(--teal-text));font-size:.65rem}details{margin:.8rem 0}summary{cursor:pointer;color:rgb(var(--teal-text));font-weight:800}.vault-form{margin-top:.8rem}.teem-dialog{width:min(30rem,calc(100vw - 2rem));border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:1.2rem;color:rgb(var(--text));box-shadow:0 30px 80px rgb(15 23 42/.35)}.teem-dialog::backdrop{background:rgb(15 23 42/.55);backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:start}.dialog-head h2{margin:.15rem 0 1rem;font-family:Outfit,sans-serif}.dialog-head small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.1em}.dialog-head>button{border:0;background:none;color:rgb(var(--text));font-size:1.5rem;cursor:pointer}@media(max-width:900px){.management-grid{grid-template-columns:1fr}}@media(max-width:600px){.team-actions{align-items:flex-start;flex-direction:column}.invitation-list article,.vault-list article{align-items:flex-start;flex-direction:column}}
+</style>

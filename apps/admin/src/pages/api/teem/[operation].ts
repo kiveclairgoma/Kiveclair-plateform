@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   if (actorColumn && legacyActorId) values[actorColumn] = legacyActorId;
   const now = new Date();
   if (operationRaw === "setting.update") values.updatedAt = now;
-  else values.createdAt = now;
+  else if (operationRaw !== "task.transition") values.createdAt = now;
   if (operationRaw === "transaction.create" || operationRaw === "swap.create") values.par = actor!.nom;
   if (operationRaw === "vault.create") values.accessRoles = ["hq", "admin"];
   if (operationRaw === "vault.create") {
@@ -57,6 +57,14 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
         const key = String(values.key ?? "");
         const updated = await (tx.update as unknown as UpdateBuilder)(table).set(values).where(eq(columns.key as never, key)).returning();
         created = updated[0];
+      }
+      if (operationRaw === "task.transition") {
+        const columns = getTableColumns(table as never) as Record<string,unknown>;
+        const id = String(values.id ?? "");
+        const statut = String(values.statut ?? "");
+        const updated = await (tx.update as unknown as UpdateBuilder)(table).set({ statut }).where(eq(columns.id as never, id)).returning();
+        created = updated[0];
+        if (!created) throw new Error("TASK_NOT_FOUND");
       }
       if (!created) created = (await (tx.insert as unknown as InsertBuilder)(table).values({ id: randomUUID(), ...values }).returning())[0];
       const resourceUuid = typeof created?.id === "string" ? created.id : undefined;

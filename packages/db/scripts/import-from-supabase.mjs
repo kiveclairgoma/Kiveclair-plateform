@@ -112,12 +112,9 @@ function normalizeEmail(value) {
   return email;
 }
 
-function legacyPlatformAccess(role) {
-  const normalized = String(role ?? "").trim().toLowerCase();
-  if (normalized === "fenelon") return { role: "admin", statut: "approved" };
-  if (["mosengo", "stewart", "evan", "gloire", "programme"].includes(normalized)) {
-    return { role: "hq", statut: "approved" };
-  }
+function legacyPlatformAccess() {
+  // Les rôles Supabase sont des attributs métier historiques, jamais des
+  // autorisations plateforme. Toute élévation passe par le CRM Kiveclair.
   return { role: "membre", statut: "pending" };
 }
 

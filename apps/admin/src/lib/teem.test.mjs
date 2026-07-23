@@ -33,11 +33,12 @@ test("les payloads ignorent actor, owner et role venant du client", () => {
   const payload = normalizeTeemPayload("task.create", new Map([
     ["titre", "  Préparer le meetup  "],
     ["detail", "Programme"],
+    ["deadline", "2026-08-03"],
     ["actorId", "999"],
     ["owner", "admin"],
     ["role", "hq"],
   ]));
-  assert.deepEqual(payload, { titre: "Préparer le meetup", detail: "Programme", statut: "todo", urgent: false });
+  assert.deepEqual(payload, { titre: "Préparer le meetup", detail: "Programme", deadline: "2026-08-03", statut: "todo", urgent: false });
 });
 
 test("un commentaire conserve un UUID d’entité sans le convertir en nombre", () => {
@@ -48,6 +49,26 @@ test("un commentaire conserve un UUID d’entité sans le convertir en nombre", 
 
 test("la validation accepte le champ sujet d’un événement", () => {
   assert.equal(validateTeemPayload("event.create", new Map([["sujet", "Atelier Bitcoin"], ["pole", "bitcoin"], ["dateStr", "3 août 2026"]])).ok, true);
+});
+
+test("une transition Kanban exige un UUID et un statut fermé", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  assert.equal(validateTeemPayload("task.transition", new Map([["id", id], ["statut", "progress"]])).ok, true);
+  assert.equal(validateTeemPayload("task.transition", new Map([["id", "1"], ["statut", "done"]])).ok, false);
+  assert.equal(validateTeemPayload("task.transition", new Map([["id", id], ["statut", "admin"]])).ok, false);
+  assert.deepEqual(normalizeTeemPayload("task.transition", new Map([["id", id], ["statut", "done"]])), { id, statut: "done" });
+});
+
+test("une invitation accepte uniquement les rôles hq, admin et lead", () => {
+  for (const role of ["hq", "admin", "lead"]) {
+    assert.equal(validateTeemPayload("invitation.create", new Map([["email", "invite@example.org"], ["role", role]])).ok, true);
+  }
+  assert.equal(validateTeemPayload("invitation.create", new Map([["email", "invite@example.org"], ["role", "membre"]])).ok, false);
+  assert.deepEqual(normalizeTeemPayload("invitation.create", new Map([["email", "INVITE@example.org"], ["role", "lead"]])), {
+    email: "invite@example.org",
+    role: "lead",
+    title: "Lead invité",
+  });
 });
 
 test("la validation rejette montants invalides, URLs non HTTP et champs trop longs", () => {

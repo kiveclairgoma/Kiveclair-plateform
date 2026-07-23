@@ -1,17 +1,119 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+
 export const prerender = false;
 const actor = Astro.locals.membre!;
-const [events, scopes] = await Promise.all([listTeemRows("teemEvent"), activeTeemScopes(actor.id)]);
+const [events, scopes] = await Promise.all([listTeemRows("teemEvent", 250), activeTeemScopes(actor.id)]);
 const canWrite = canWriteTeem(actor.role, scopes, "events");
 ---
 <Admin title="Agenda — Kiveclair Admin" active="agenda">
-  <header class="teem-head"><div><h1>Agenda</h1><p>Programme des activités et événements Kiveclair.</p></div>{!canWrite && <span>Lecture seule</span>}</header>
-  {canWrite && <section class="teem-card"><h2>Ajouter un événement</h2><form class="form-stack" method="post" action="/api/teem/event.create">
-    <label>Sujet<input name="sujet" maxlength="200" required /></label><label>Date<input name="dateStr" maxlength="80" placeholder="3 août 2026, 10 h" required /></label>
-    <label>Pôle<select name="pole"><option value="ia">IA</option><option value="open_source">Logiciel libre</option><option value="entrepreneuriat">Entrepreneuriat</option><option value="bitcoin">Bitcoin</option></select></label>
-    <label>Intervenant<input name="intervenant" maxlength="160" /></label><label>Lieu<input name="lieu" maxlength="200" /></label><button>Enregistrer</button>
-  </form></section>}
-  <section class="teem-card" style="margin-top:1rem"><h2>Calendrier</h2>{events.length === 0 ? <div class="empty">Aucun événement planifié.</div> : <div class="table-scroll"><table class="teem-table"><thead><tr><th>Date</th><th>Pôle</th><th>Sujet</th><th>Intervenant</th><th>Lieu</th><th>Statut</th></tr></thead><tbody>{events.map((event) => <tr><td>{field(event,"dateStr","date")}</td><td>{field(event,"pole")}</td><td>{field(event,"sujet","title")}</td><td>{field(event,"intervenant")}</td><td>{field(event,"lieu")}</td><td>{field(event,"statut","status")}</td></tr>)}</tbody></table></div>}</section>
+  <header class="teem-head">
+    <div><h1>Agenda</h1><p>Calendrier partagé des activités et événements Kiveclair.</p></div>
+    {canWrite ? <button id="open-event-modal" class="primary-action" type="button">+ Nouvel événement</button> : <span>Lecture seule</span>}
+  </header>
+
+  <div id="event-data" hidden>
+    {events.map((event) => <i data-date={field(event,"dateStr","date")} data-pole={field(event,"pole")} data-title={field(event,"sujet","title")} data-speaker={field(event,"intervenant")} data-place={field(event,"lieu")} data-status={field(event,"statut","status")}></i>)}
+  </div>
+
+  <div class="calendar-workspace">
+    <section class="calendar-card" aria-labelledby="calendar-title">
+      <header><button id="calendar-prev" type="button" aria-label="Mois précédent">←</button><h2 id="calendar-title"></h2><button id="calendar-next" type="button" aria-label="Mois suivant">→</button></header>
+      <div class="weekday-row" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+      <div id="calendar-grid" class="calendar-grid" role="grid"></div>
+    </section>
+    <aside class="day-detail" aria-live="polite">
+      <small>JOUR SÉLECTIONNÉ</small><h2 id="selected-day-title">Aujourd’hui</h2>
+      <div id="selected-day-events"><p class="empty-day">Sélectionnez une date dans le calendrier.</p></div>
+      {canWrite && <button id="add-selected-day" type="button">Ajouter un événement ce jour</button>}
+    </aside>
+  </div>
+
+  {canWrite && <dialog id="event-modal" class="teem-dialog">
+    <form class="form-stack" method="post" action="/api/teem/event.create">
+      <div class="dialog-head"><div><small>NOUVEL ÉVÉNEMENT</small><h2>Planifier une activité</h2></div><button type="button" data-close-dialog aria-label="Fermer">×</button></div>
+      <label>Sujet<input name="sujet" maxlength="200" required autofocus /></label>
+      <label>Date<input id="event-date" type="date" name="dateStr" required /></label>
+      <label>Pôle<select name="pole"><option value="ia">IA</option><option value="open_source">Logiciel libre</option><option value="entrepreneuriat">Entrepreneuriat</option><option value="bitcoin">Bitcoin</option></select></label>
+      <label>Intervenant<input name="intervenant" maxlength="160" /></label>
+      <label>Lieu<input name="lieu" maxlength="200" /></label>
+      <button type="submit">Enregistrer</button>
+    </form>
+  </dialog>}
+
+  <script>
+    interface CalendarEvent { date: string; pole: string; title: string; speaker: string; place: string; status: string }
+    const source = Array.from(document.querySelectorAll<HTMLElement>("#event-data [data-date]")).map((node): CalendarEvent => ({
+      date: node.dataset.date ?? "", pole: node.dataset.pole ?? "", title: node.dataset.title ?? "Événement",
+      speaker: node.dataset.speaker ?? "", place: node.dataset.place ?? "", status: node.dataset.status ?? "",
+    }));
+    const grid = document.querySelector<HTMLElement>("#calendar-grid");
+    const title = document.querySelector<HTMLElement>("#calendar-title");
+    const selectedTitle = document.querySelector<HTMLElement>("#selected-day-title");
+    const selectedEvents = document.querySelector<HTMLElement>("#selected-day-events");
+    const modal = document.querySelector<HTMLDialogElement>("#event-modal");
+    const dateInput = document.querySelector<HTMLInputElement>("#event-date");
+    let cursor = new Date();
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+    let selectedKey = localKey(new Date());
+
+    function localKey(date: Date) {
+      const y = date.getFullYear(); const m = String(date.getMonth() + 1).padStart(2, "0"); const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+    function eventKey(value: string) {
+      const iso = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+      if (iso) return iso;
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.valueOf()) ? "" : localKey(parsed);
+    }
+    function eventsFor(key: string) { return source.filter((event) => eventKey(event.date) === key); }
+    function selectDay(key: string) {
+      selectedKey = key;
+      document.querySelectorAll(".calendar-day.selected").forEach((node) => node.classList.remove("selected"));
+      document.querySelector(`[data-day="${key}"]`)?.classList.add("selected");
+      const date = new Date(`${key}T12:00:00`);
+      if (selectedTitle) selectedTitle.textContent = new Intl.DateTimeFormat("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(date);
+      if (!selectedEvents) return;
+      selectedEvents.replaceChildren();
+      const dayEvents = eventsFor(key);
+      if (!dayEvents.length) { const empty = document.createElement("p"); empty.className = "empty-day"; empty.textContent = "Aucun événement planifié."; selectedEvents.append(empty); return; }
+      for (const event of dayEvents) {
+        const card = document.createElement("article"); card.className = "day-event";
+        const badge = document.createElement("span"); badge.textContent = event.pole;
+        const heading = document.createElement("h3"); heading.textContent = event.title;
+        const detail = document.createElement("p"); detail.textContent = [event.speaker, event.place, event.status].filter((value) => value && value !== "—").join(" · ");
+        card.append(badge, heading, detail); selectedEvents.append(card);
+      }
+    }
+    function renderCalendar() {
+      if (!grid || !title) return;
+      title.textContent = new Intl.DateTimeFormat("fr-FR", { month:"long", year:"numeric" }).format(cursor);
+      grid.replaceChildren();
+      const firstWeekday = (cursor.getDay() + 6) % 7;
+      const days = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+      for (let blank = 0; blank < firstWeekday; blank += 1) { const spacer = document.createElement("span"); spacer.className = "calendar-spacer"; grid.append(spacer); }
+      for (let day = 1; day <= days; day += 1) {
+        const date = new Date(cursor.getFullYear(), cursor.getMonth(), day); const key = localKey(date); const dayEvents = eventsFor(key);
+        const button = document.createElement("button"); button.type = "button"; button.className = "calendar-day"; button.dataset.day = key; button.setAttribute("role", "gridcell");
+        if (key === localKey(new Date())) button.classList.add("today"); if (key === selectedKey) button.classList.add("selected");
+        const number = document.createElement("strong"); number.textContent = String(day); button.append(number);
+        if (dayEvents.length) { const dots = document.createElement("span"); dots.className = "event-dots"; dots.textContent = `${dayEvents.length} événement${dayEvents.length > 1 ? "s" : ""}`; button.append(dots); }
+        button.addEventListener("click", () => selectDay(key)); grid.append(button);
+      }
+    }
+    function openModal() { if (dateInput) dateInput.value = selectedKey; modal?.showModal(); }
+    document.querySelector("#calendar-prev")?.addEventListener("click", () => { cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1); renderCalendar(); });
+    document.querySelector("#calendar-next")?.addEventListener("click", () => { cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1); renderCalendar(); });
+    document.querySelector("#open-event-modal")?.addEventListener("click", openModal);
+    document.querySelector("#add-selected-day")?.addEventListener("click", openModal);
+    modal?.querySelector("[data-close-dialog]")?.addEventListener("click", () => modal.close());
+    modal?.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+    renderCalendar(); selectDay(selectedKey);
+  </script>
 </Admin>
+
+<style>
+  .primary-action,.day-detail>button{border:1px solid #9a6a00;border-radius:.65rem;background:#f2bf30;padding:.72rem 1rem;color:#111827;font-weight:800;cursor:pointer}.calendar-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(17rem,.55fr);gap:1rem;align-items:start}.calendar-card,.day-detail{border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:1rem}.calendar-card>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}.calendar-card h2,.day-detail h2{margin:0;font-family:Outfit,sans-serif;text-transform:capitalize}.calendar-card>header button{display:grid;width:2.2rem;height:2.2rem;place-items:center;border:1px solid rgb(var(--border));border-radius:.6rem;background:rgb(var(--bg));color:rgb(var(--text));cursor:pointer}.weekday-row,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}.weekday-row{margin-bottom:.4rem;color:rgb(var(--muted));font-size:.68rem;font-weight:800;text-align:center}.calendar-day{display:flex;min-height:6.5rem;flex-direction:column;align-items:start;justify-content:space-between;border:1px solid rgb(var(--border));border-radius:.7rem;background:rgb(var(--bg)/.65);padding:.55rem;color:rgb(var(--text));text-align:left;cursor:pointer}.calendar-day:hover,.calendar-day.selected{border-color:#9a6a00;background:rgb(var(--yellow)/.12)}.calendar-day.today strong{display:grid;width:1.65rem;height:1.65rem;place-items:center;border-radius:50%;background:#f2bf30;color:#111827}.event-dots{color:rgb(var(--teal-text));font-size:.64rem;font-weight:800}.day-detail{position:sticky;top:5.25rem}.day-detail>small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.12em}.day-detail h2{margin:.35rem 0 1rem;font-size:1.2rem}.day-detail>button{width:100%;margin-top:.8rem}.empty-day{padding:1rem;border:1px dashed rgb(var(--border));border-radius:.7rem;color:rgb(var(--muted));font-size:.78rem}.day-event{margin:.6rem 0;border:1px solid rgb(var(--border));border-radius:.75rem;padding:.75rem}.day-event span{color:rgb(var(--teal-text));font-size:.65rem;font-weight:800;text-transform:uppercase}.day-event h3{margin:.3rem 0;font:800 .9rem Outfit,sans-serif}.day-event p{margin:0;color:rgb(var(--muted));font-size:.72rem}.teem-dialog{width:min(32rem,calc(100vw - 2rem));border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:1.2rem;color:rgb(var(--text));box-shadow:0 30px 80px rgb(15 23 42/.35)}.teem-dialog::backdrop{background:rgb(15 23 42/.55);backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:start}.dialog-head h2{margin:.15rem 0 1rem;font-family:Outfit,sans-serif}.dialog-head small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.1em}.dialog-head>button{border:0;background:none;color:rgb(var(--text));font-size:1.5rem;cursor:pointer}@media(max-width:950px){.calendar-workspace{grid-template-columns:1fr}.day-detail{position:static}}@media(max-width:650px){.calendar-day{min-height:4.4rem;padding:.35rem}.event-dots{font-size:0}.event-dots:after{content:"•";font-size:1rem}.weekday-row,.calendar-grid{gap:.2rem}}
+</style>

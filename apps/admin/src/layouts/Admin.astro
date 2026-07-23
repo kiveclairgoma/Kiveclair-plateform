@@ -50,16 +50,131 @@ const initials = membre?.nom.split(" ").filter(Boolean).map((word) => word[0]).s
     </div>
   </header>
   <main class="content"><slot /></main>
+  <button id="global-chat-toggle" class="global-chat-toggle" type="button" aria-controls="global-chat-panel" aria-expanded="false">
+    <span aria-hidden="true">✦</span><span>Hermes</span>
+  </button>
+  <aside id="global-chat-panel" class="global-chat-panel" aria-labelledby="global-chat-title" hidden>
+    <header>
+      <div><small>ASSISTANT IA</small><h2 id="global-chat-title">Hermes</h2></div>
+      <button id="global-chat-close" type="button" aria-label="Fermer le chat">×</button>
+    </header>
+    <p class="global-chat-policy">Session Kiveclair, périmètre RBAC et transmission n8n signée.</p>
+    <div id="global-chat-messages" class="global-chat-messages" aria-live="polite">
+      <p class="global-chat-welcome">Bonjour {membre?.nom.split(" ")[0]}. Comment puis-je vous aider ?</p>
+    </div>
+    <form id="global-chat-form" class="global-chat-form">
+      <label for="global-chat-input">Votre message</label>
+      <textarea id="global-chat-input" maxlength="4000" rows="3" placeholder="Écrivez à Hermes…" required></textarea>
+      <div><span id="global-chat-feedback">Les échanges sont journalisés.</span><button type="submit">Envoyer</button></div>
+    </form>
+  </aside>
   <nav class="bottom-nav" aria-label="Navigation mobile">
     {visibleNav.map((item) => <a href={item.href} aria-current={active === item.key ? "page" : undefined} class:list={[active === item.key && "active"]}><span>{item.icon}</span><small>{item.label}</small></a>)}
   </nav>
   <script is:inline>(function(){document.getElementById("theme-toggle")?.addEventListener("click",function(){var d=document.documentElement.classList.toggle("dark");try{localStorage.setItem("kv-theme",d?"dark":"light")}catch(_){}})})();</script>
+  <script>
+    const toggle = document.querySelector<HTMLButtonElement>("#global-chat-toggle");
+    const panel = document.querySelector<HTMLElement>("#global-chat-panel");
+    const close = document.querySelector<HTMLButtonElement>("#global-chat-close");
+    const form = document.querySelector<HTMLFormElement>("#global-chat-form");
+    const input = document.querySelector<HTMLTextAreaElement>("#global-chat-input");
+    const messages = document.querySelector<HTMLElement>("#global-chat-messages");
+    const feedback = document.querySelector<HTMLElement>("#global-chat-feedback");
+    let conversationId = 0;
+    let sending = false;
+    let refreshTimer: number | undefined;
+
+    function renderMessage(role: string, content: string, id?: number, queued = false) {
+      if (!messages || (id && messages.querySelector(`[data-message-id="${id}"]`))) return;
+      messages.querySelector(".global-chat-welcome")?.remove();
+      const bubble = document.createElement("article");
+      bubble.className = `global-chat-message ${role === "user" ? "user" : "assistant"}`;
+      if (id) bubble.dataset.messageId = String(id);
+      else if (queued) bubble.dataset.optimistic = "true";
+      const label = document.createElement("small");
+      label.textContent = role === "user" ? "Vous" : "Hermes";
+      const text = document.createElement("p");
+      text.textContent = content;
+      bubble.append(label, text);
+      if (queued) {
+        const state = document.createElement("span");
+        state.className = "global-chat-queued";
+        state.textContent = "En cours d’analyse…";
+        bubble.append(state);
+      }
+      messages.append(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function refreshChat() {
+      if (!panel || panel.hidden) return;
+      try {
+        const suffix = conversationId ? `?conversationId=${conversationId}` : "";
+        const response = await fetch(`/api/agents/chat${suffix}`, { headers: { accept: "application/json" } });
+        if (!response.ok) return;
+        const data = await response.json();
+        conversationId = Number(data.conversationId ?? conversationId ?? 0);
+        for (const message of data.messages ?? []) renderMessage(message.role, message.content, message.id, message.statut === "queued");
+        for (const node of messages?.querySelectorAll<HTMLElement>("[data-message-id]") ?? []) {
+          const fresh = (data.messages ?? []).find((item: { id: number; statut: string }) => item.id === Number(node.dataset.messageId));
+          if (fresh?.statut !== "queued") node.querySelector(".global-chat-queued")?.remove();
+        }
+      } catch {
+        if (feedback) feedback.textContent = "Connexion temporairement indisponible.";
+      }
+    }
+
+    function setOpen(open: boolean) {
+      if (!panel || !toggle) return;
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) {
+        input?.focus();
+        void refreshChat();
+        refreshTimer ??= window.setInterval(refreshChat, 4000);
+      } else if (refreshTimer !== undefined) {
+        window.clearInterval(refreshTimer);
+        refreshTimer = undefined;
+      }
+    }
+
+    toggle?.addEventListener("click", () => setOpen(panel?.hidden ?? true));
+    close?.addEventListener("click", () => setOpen(false));
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && panel && !panel.hidden) setOpen(false); });
+    form?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const content = input?.value.trim() ?? "";
+      if (sending || content.length < 2) return;
+      sending = true;
+      renderMessage("user", content, undefined, true);
+      if (input) input.value = "";
+      if (feedback) feedback.textContent = "Transmission sécurisée…";
+      try {
+        const response = await fetch("/api/agents/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ content, conversationId: conversationId || undefined }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Message refusé");
+        conversationId = Number(data.conversationId ?? 0);
+        messages?.querySelector("[data-optimistic='true']")?.remove();
+        if (feedback) feedback.textContent = data.dispatched ? "Message transmis à Hermes." : "Message enregistré, orchestration en attente.";
+        await refreshChat();
+      } catch (error) {
+        if (feedback) feedback.textContent = error instanceof Error ? error.message : "Échec de transmission";
+      } finally {
+        sending = false;
+      }
+    });
+  </script>
 </body>
 </html>
 <style>
   .sidebar{position:fixed;inset:0 auto 0 0;z-index:50;display:flex;width:15.5rem;flex-direction:column;border-right:1px solid rgb(var(--border)/.45);background:rgb(var(--surface)/.94);padding:1.4rem 1rem;backdrop-filter:blur(18px)}
   .brand,.mobile-brand{font:800 1.35rem Outfit,sans-serif;color:rgb(var(--text));text-decoration:none}.brand span,.mobile-brand span{color:rgb(var(--accent-text))}.brand small{margin-left:.55rem;border-radius:.35rem;background:rgb(var(--yellow)/.22);padding:.2rem .4rem;color:rgb(var(--accent-text));font-size:.58rem;letter-spacing:.08em}.side-links{display:flex;flex:1;flex-direction:column;gap:.2rem;margin-top:2rem;overflow:auto}.side-links a{display:flex;align-items:center;gap:.75rem;border-radius:.7rem;padding:.65rem .75rem;color:rgb(var(--muted));font-size:.85rem;font-weight:700;text-decoration:none}.side-links a span{display:grid;width:1.25rem;place-items:center}.side-links a:hover,.side-links a.active{background:rgb(var(--yellow)/.28);color:rgb(var(--accent-text))}.side-user{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem;border-top:1px solid rgb(var(--border)/.7);padding-top:1rem}.avatar{display:grid;width:2rem;height:2rem;place-items:center;border-radius:50%;background:rgb(var(--yellow)/.28);color:rgb(var(--accent-text));font:800 .7rem Outfit,sans-serif}.side-user strong,.side-user small{display:block;max-width:8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.side-user strong{font-size:.72rem}.side-user small{color:rgb(var(--muted));font-size:.62rem;text-transform:uppercase}.side-user button{border:0;background:none;color:rgb(var(--muted));cursor:pointer}
   .topbar{position:sticky;top:0;z-index:40;display:flex;justify-content:flex-end;align-items:center;height:4.25rem;border-bottom:1px solid rgb(var(--border)/.4);background:rgb(var(--bg)/.82);padding:0 1.5rem 0 17rem;backdrop-filter:blur(18px)}.mobile-brand{display:none}.top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem}.bottom-nav{display:none}
+  .global-chat-toggle{position:fixed;right:1.25rem;bottom:1.25rem;z-index:75;display:flex;align-items:center;gap:.55rem;border:1px solid #9a6a00;border-radius:999px;background:#f2bf30;padding:.75rem 1rem;color:#111827;box-shadow:0 14px 35px rgb(15 23 42/.28);font:800 .82rem Outfit,sans-serif;cursor:pointer}.global-chat-toggle span:first-child{display:grid;width:1.65rem;height:1.65rem;place-items:center;border-radius:50%;background:#111827;color:#f2bf30}.global-chat-panel[hidden]{display:none}.global-chat-panel{position:fixed;right:1.25rem;bottom:5.25rem;z-index:74;display:flex;width:min(25rem,calc(100vw - 2rem));max-height:min(42rem,calc(100vh - 7rem));flex-direction:column;overflow:hidden;border:1px solid rgb(var(--border));border-radius:1.2rem;background:rgb(var(--surface));box-shadow:0 24px 70px rgb(15 23 42/.28)}.global-chat-panel>header{display:flex;align-items:center;justify-content:space-between;padding:1rem;border-bottom:1px solid rgb(var(--border))}.global-chat-panel h2{margin:0;font:800 1.15rem Outfit,sans-serif}.global-chat-panel header small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.12em}.global-chat-panel header button{display:grid;width:2rem;height:2rem;place-items:center;border:1px solid rgb(var(--border));border-radius:50%;background:rgb(var(--bg));color:rgb(var(--text));font-size:1.25rem;cursor:pointer}.global-chat-policy{margin:.75rem .85rem 0;border-radius:.65rem;background:rgb(var(--yellow)/.1);padding:.65rem;color:rgb(var(--muted));font-size:.7rem}.global-chat-messages{min-height:12rem;flex:1;overflow:auto;padding:.85rem}.global-chat-welcome{color:rgb(var(--muted));font-size:.82rem;line-height:1.5}.global-chat-message{max-width:88%;margin:.55rem 0;border:1px solid rgb(var(--border));border-radius:.9rem;padding:.65rem .75rem;background:rgb(var(--bg))}.global-chat-message.user{margin-left:auto;border-color:#9a6a00;background:#f2bf30;color:#111827}.global-chat-message small{display:block;margin-bottom:.2rem;font-weight:800;opacity:.72}.global-chat-message p{margin:0;white-space:pre-wrap;font-size:.8rem;line-height:1.45}.global-chat-queued{display:block;margin-top:.3rem;font-size:.65rem;opacity:.7}.global-chat-form{display:grid;gap:.55rem;border-top:1px solid rgb(var(--border));padding:.85rem}.global-chat-form>label{font-size:.7rem;font-weight:800}.global-chat-form textarea{resize:vertical;border:1px solid rgb(var(--border));border-radius:.65rem;background:rgb(var(--bg));padding:.7rem;color:rgb(var(--text))}.global-chat-form>div{display:flex;align-items:center;justify-content:space-between;gap:.6rem}.global-chat-form span{color:rgb(var(--muted));font-size:.65rem}.global-chat-form button{border:1px solid #9a6a00;border-radius:.55rem;background:#f2bf30;padding:.55rem .8rem;color:#111827;font-weight:800;cursor:pointer}
   :global(html:not(.dark) .text-jaune){color:#654300!important}:global(html:not(.dark) .text-teal){color:#005f50!important}:global(.teem-head){display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}:global(.teem-head h1){margin:0;color:rgb(var(--text));font:800 clamp(1.8rem,4vw,2.7rem) Outfit,sans-serif}:global(.teem-head p){margin:.35rem 0 0;color:rgb(var(--muted))}:global(.teem-head a){color:rgb(var(--teal-text));font-weight:700}:global(.teem-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}:global(.teem-card){border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:1.15rem;box-shadow:0 10px 25px -18px rgb(15 23 42/.45)}:global(.teem-card h2),:global(.teem-card h3){color:rgb(var(--text));font-family:Outfit,sans-serif}:global(.empty){padding:2.5rem;text-align:center;color:rgb(var(--muted));border:1px dashed rgb(var(--border));border-radius:1rem}:global(.form-stack){display:grid;gap:.8rem}:global(.form-stack label){display:grid;gap:.3rem;color:rgb(var(--muted));font-size:.78rem;font-weight:700}:global(.form-stack input),:global(.form-stack textarea),:global(.form-stack select){width:100%;border:1px solid rgb(var(--border));border-radius:.55rem;background:rgb(var(--surface));padding:.65rem .75rem;color:rgb(var(--text))}:global(.form-stack input::placeholder),:global(.form-stack textarea::placeholder){color:rgb(var(--muted))}:global(.form-stack button){justify-self:start;border:1px solid #9a6a00;border-radius:.55rem;background:#f2bf30;padding:.65rem 1rem;color:#111827;font-weight:800;cursor:pointer}:global(.form-stack button:hover){background:#e4b129}:global(.table-scroll){overflow:auto}:global(.teem-table){width:100%;border-collapse:collapse;color:rgb(var(--text));font-size:.82rem}:global(.teem-table th),:global(.teem-table td){padding:.75rem;text-align:left;border-bottom:1px solid rgb(var(--border)/.72)}:global(.teem-table th){color:rgb(var(--muted));font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
-  @media(max-width:800px){.sidebar{display:none}.topbar{justify-content:space-between;height:3.8rem;padding:0 1rem}.mobile-brand{display:block}.identity>span:last-child{display:none}.content{margin-left:0;padding:1.25rem 1rem 7rem}.bottom-nav{position:fixed;inset:auto 0 0;z-index:60;display:flex;gap:.15rem;overflow-x:auto;border-top:1px solid rgb(var(--border)/.5);background:rgb(var(--surface)/.96);padding:.45rem .35rem max(.45rem,env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.bottom-nav a{display:grid;min-width:4.2rem;place-items:center;gap:.15rem;border-radius:.5rem;padding:.35rem;color:rgb(var(--muted));text-decoration:none}.bottom-nav a.active{background:rgb(var(--yellow)/.1);color:rgb(var(--accent-text))}.bottom-nav small{font-size:.57rem;white-space:nowrap}:global(.teem-head){align-items:start;flex-direction:column}:global(.teem-grid){grid-template-columns:1fr}}
+  @media(max-width:800px){.sidebar{display:none}.topbar{justify-content:space-between;height:3.8rem;padding:0 1rem}.mobile-brand{display:block}.identity>span:last-child{display:none}.content{margin-left:0;padding:1.25rem 1rem 7rem}.bottom-nav{position:fixed;inset:auto 0 0;z-index:60;display:flex;gap:.15rem;overflow-x:auto;border-top:1px solid rgb(var(--border)/.5);background:rgb(var(--surface)/.96);padding:.45rem .35rem max(.45rem,env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.bottom-nav a{display:grid;min-width:4.2rem;place-items:center;gap:.15rem;border-radius:.5rem;padding:.35rem;color:rgb(var(--muted));text-decoration:none}.bottom-nav a.active{background:rgb(var(--yellow)/.1);color:rgb(var(--accent-text))}.bottom-nav small{font-size:.57rem;white-space:nowrap}.global-chat-toggle{right:.75rem;bottom:4.8rem}.global-chat-panel{inset:.75rem .75rem 4.6rem;width:auto;max-height:none}:global(.teem-head){align-items:start;flex-direction:column}:global(.teem-grid){grid-template-columns:1fr}}
 </style>

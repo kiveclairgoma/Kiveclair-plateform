@@ -1,6 +1,6 @@
 export type TeemScope = "events" | "tasks" | "ideas" | "documents" | "comments" | "finances" | "vault" | "invitations";
 export type TeemOperation =
-  | "event.create" | "task.create" | "idea.create" | "comment.create"
+  | "event.create" | "task.create" | "task.transition" | "idea.create" | "comment.create"
   | "document.create" | "transaction.create" | "swap.create" | "setting.update"
   | "vault.create" | "invitation.create";
 
@@ -44,12 +44,15 @@ function finitePositive(value: string): boolean {
 export function validateTeemPayload(operation: TeemOperation, form: FormValues): ValidationResult {
   const titleKey = operation === "document.create" ? "title" : operation === "vault.create" ? "name" : operation === "event.create" ? "sujet" : "titre";
   const title = rawText(form, titleKey);
-  const operationsWithoutTitle = new Set<TeemOperation>(["transaction.create", "swap.create", "setting.update", "invitation.create", "comment.create"]);
+  const operationsWithoutTitle = new Set<TeemOperation>(["task.transition", "transaction.create", "swap.create", "setting.update", "invitation.create", "comment.create"]);
   if (!operationsWithoutTitle.has(operation) && (title.length < 2 || title.length > 200)) return { ok: false, error: "Titre invalide" };
 
   if (operation === "idea.create" && (rawText(form, "description").length < 2 || rawText(form, "description").length > 5000)) return { ok: false, error: "Description invalide" };
   if (operation === "event.create" && !["ia", "open_source", "entrepreneuriat", "bitcoin"].includes(rawText(form, "pole"))) return { ok: false, error: "Pôle invalide" };
   if (operation === "event.create" && (rawText(form, "dateStr").length < 2 || rawText(form, "dateStr").length > 80)) return { ok: false, error: "Date invalide" };
+  if (operation === "task.transition" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "id"))) return { ok: false, error: "Tâche invalide" };
+  if (operation === "task.transition" && !["todo", "progress", "done"].includes(rawText(form, "statut"))) return { ok: false, error: "Étape invalide" };
+  if (operation === "task.create" && rawText(form, "deadline") && !/^\d{4}-\d{2}-\d{2}$/.test(rawText(form, "deadline"))) return { ok: false, error: "Échéance invalide" };
   if (operation === "comment.create" && (rawText(form, "content").length < 1 || rawText(form, "content").length > 4000)) return { ok: false, error: "Commentaire invalide" };
   if (operation === "comment.create" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "entityId"))) return { ok: false, error: "Entité invalide" };
   if (operation === "comment.create" && !["task", "proposition"].includes(rawText(form, "entityType"))) return { ok: false, error: "Type d’entité invalide" };
@@ -63,6 +66,7 @@ export function validateTeemPayload(operation: TeemOperation, form: FormValues):
   if (operation === "setting.update" && !["budget_annuel", "tresorerie_btc", "tresorerie_usdt", "fonds_operationnel"].includes(rawText(form, "key"))) return { ok: false, error: "Réglage inconnu" };
   if (operation === "setting.update" && !finitePositive(rawText(form, "value"))) return { ok: false, error: "Valeur invalide" };
   if (operation === "invitation.create" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawText(form, "email")) ) return { ok: false, error: "Email invalide" };
+  if (operation === "invitation.create" && !["hq", "admin", "lead"].includes(rawText(form, "role"))) return { ok: false, error: "Rôle d’invitation invalide" };
   if (operation === "vault.create" && (!rawText(form, "username") || rawText(form, "secret").length < 1 || rawText(form, "secret").length > 4096)) return { ok: false, error: "Coffre incomplet" };
   if (operation === "vault.create" && !["Infrastructure", "Email", "Finance", "Social Media", "Sécurité"].includes(rawText(form, "type"))) return { ok: false, error: "Catégorie de coffre invalide" };
   return { ok: true };
@@ -71,7 +75,8 @@ export function validateTeemPayload(operation: TeemOperation, form: FormValues):
 export function normalizeTeemPayload(operation: TeemOperation, form: FormValues): Record<string, unknown> {
   switch (operation) {
     case "event.create": return { sujet: text(form, "sujet", 200), dateStr: text(form, "dateStr", 80), pole: text(form, "pole", 40), intervenant: text(form, "intervenant", 160), lieu: text(form, "lieu", 200), statut: "planned" };
-    case "task.create": return { titre: text(form, "titre", 200), detail: text(form, "detail", 5000), statut: "todo", urgent: form.get("urgent") === "on" };
+    case "task.create": return { titre: text(form, "titre", 200), detail: text(form, "detail", 5000), deadline: text(form, "deadline", 10), statut: "todo", urgent: form.get("urgent") === "on" };
+    case "task.transition": return { id: rawText(form, "id"), statut: text(form, "statut", 20) };
     case "idea.create": return { titre: text(form, "titre", 200), description: text(form, "description", 5000), statut: "pending" };
     case "comment.create": return { entityType: text(form, "entityType", 40), entityId: rawText(form, "entityId"), content: text(form, "content", 4000) };
     case "document.create": return { title: text(form, "title", 200), category: text(form, "category", 60), filePath: text(form, "url", 2000) || text(form, "storageKey", 500), fileName: text(form, "fileName", 255) || text(form, "title", 200), visibleTo: ["all"] };
@@ -79,18 +84,21 @@ export function normalizeTeemPayload(operation: TeemOperation, form: FormValues)
     case "swap.create": return { btcAmount: rawText(form, "btcAmount"), usdtAmount: rawText(form, "usdtAmount"), dateStr: text(form, "dateStr", 80) };
     case "setting.update": return { key: text(form, "key", 80), value: text(form, "value", 200) };
     case "vault.create": return { name: text(form, "name", 160), type: text(form, "type", 60), username: text(form, "username", 255) };
-    case "invitation.create": return { email: text(form, "email", 180).toLowerCase(), role: "membre", title: "Membre invité" };
+    case "invitation.create": {
+      const role = text(form, "role", 20);
+      return { email: text(form, "email", 180).toLowerCase(), role, title: `${role === "hq" ? "HQ" : role === "admin" ? "Admin" : "Lead"} invité` };
+    }
   }
 }
 
 export const OPERATION_SCOPE: Readonly<Record<TeemOperation, TeemScope>> = {
-  "event.create": "events", "task.create": "tasks", "idea.create": "ideas", "comment.create": "comments",
+  "event.create": "events", "task.create": "tasks", "task.transition": "tasks", "idea.create": "ideas", "comment.create": "comments",
   "document.create": "documents", "transaction.create": "finances", "swap.create": "finances", "setting.update": "finances",
   "vault.create": "vault", "invitation.create": "invitations",
 };
 
 export const OPERATION_TABLE: Readonly<Record<TeemOperation, string>> = {
-  "event.create": "teemEvent", "task.create": "teemTask", "idea.create": "teemProposition", "comment.create": "teemComment",
+  "event.create": "teemEvent", "task.create": "teemTask", "task.transition": "teemTask", "idea.create": "teemProposition", "comment.create": "teemComment",
   "document.create": "teemDocument", "transaction.create": "teemTransaction", "swap.create": "teemSwap", "setting.update": "teemSetting",
   "vault.create": "teemVaultEntry", "invitation.create": "teemInvitation",
 };

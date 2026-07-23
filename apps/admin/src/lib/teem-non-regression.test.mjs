@@ -91,3 +91,32 @@ test("le compose production applique les migrations avant de démarrer l’Admin
   assert.match(compose, /vault-key-init:[\s\S]*condition: service_completed_successfully/);
   assert.match(migrationImage, /CMD \["pnpm", "migrate"\]/);
 });
+
+test("le layout expose le chat Hermes global via l’API serveur signée", async () => {
+  const layout = await readFile("apps/admin/src/layouts/Admin.astro", "utf8");
+  assert.match(layout, /id="global-chat-toggle"/);
+  assert.match(layout, /id="global-chat-panel"/);
+  assert.match(layout, /fetch\("\/api\/agents\/chat"/);
+  assert.match(layout, /Hermes/);
+});
+
+test("les vues Teem conservent leurs interactions principales", async () => {
+  const [tasks, agenda, team, dashboard] = await Promise.all([
+    readFile("apps/admin/src/pages/taches.astro", "utf8"),
+    readFile("apps/admin/src/pages/agenda.astro", "utf8"),
+    readFile("apps/admin/src/pages/equipe.astro", "utf8"),
+    readFile("apps/admin/src/pages/index.astro", "utf8"),
+  ]);
+  assert.match(tasks, /data-dropzone/);
+  assert.match(tasks, /\/api\/teem\/task\.transition/);
+  assert.match(tasks, /id="task-modal"/);
+  assert.match(agenda, /id="calendar-grid"/);
+  assert.match(agenda, /id="selected-day-events"/);
+  assert.match(agenda, /id="event-modal"/);
+  assert.match(team, /id="invite-modal"/);
+  assert.match(team, /option value="hq"/);
+  assert.match(team, /option value="admin"/);
+  assert.match(team, /option value="lead"/);
+  assert.match(dashboard, /Gouvernance interne/);
+  assert.match(dashboard, /Gestion plateforme/);
+});

@@ -100,7 +100,7 @@ test("les enveloppes AEAD exigent ciphertext, iv et authTag sans repli legacy", 
   assert.throws(() => extractAeadEnvelope({ ciphertext: "cipher", iv: "nonce" }, "secret"), /authTag/);
 });
 
-test("le mapping profil prépare membre, account à réinitialiser et identité UUID", () => {
+test("le mapping profil prépare membre, account à réinitialiser et identité UUID sans promotion plateforme", () => {
   const mapped = mapProfile(
     {
       id: "11111111-1111-4111-8111-111111111111",
@@ -115,8 +115,8 @@ test("le mapping profil prépare membre, account à réinitialiser et identité 
   );
 
   assert.equal(mapped.membre.email, "user@example.org");
-  assert.equal(mapped.membre.role, "hq");
-  assert.equal(mapped.membre.statut, "approved");
+  assert.equal(mapped.membre.role, "membre");
+  assert.equal(mapped.membre.statut, "pending");
   assert.equal(mapped.identity.id, "11111111-1111-4111-8111-111111111111");
   assert.match(mapped.account.passwordHash, /^!teem-reset-required:/);
   assert.deepEqual(mapped.reset, {
@@ -124,6 +124,20 @@ test("le mapping profil prépare membre, account à réinitialiser et identité 
     email: "user@example.org",
     reason: "password_reset_required",
   });
+});
+
+test("aucun rôle Supabase nominatif ne confère admin ou hq", () => {
+  for (const [index, role] of ["fenelon", "mosengo", "stewart", "evan", "gloire"].entries()) {
+    const mapped = mapProfile({
+      id: `33333333-3333-4333-8${String(index).padStart(3, "0")}-333333333333`,
+      email: `${role}@example.org`,
+      name: role,
+      role,
+      created_at: "2024-01-02T03:04:05Z",
+    });
+    assert.equal(mapped.membre.role, "membre");
+    assert.equal(mapped.membre.statut, "pending");
+  }
 });
 
 test("un rôle Supabase inconnu reste membre en attente", () => {

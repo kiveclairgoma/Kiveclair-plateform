@@ -14,12 +14,14 @@ const totalPending = Object.values(counts).reduce((s, n) => s + n, 0);
 const showMembers = canManageMembers(actor.role);
 const nbMembres = showMembers ? await countMembres() : 0;
 const nbMembresPending = showMembers ? await countMembresPending() : 0;
-const [teemEvents, teemTasks, teemIdeas, teemDocuments] = await Promise.all([
+const [teemEvents, teemTasks, teemIdeas, teemDocuments, teemSettings] = await Promise.all([
   listTeemRows("teemEvent", 250),
   listTeemRows("teemTask", 250),
   listTeemRows("teemProposition", 250),
   listTeemRows("teemDocument", 250),
+  listTeemRows("teemSetting", 50),
 ]);
+const budget = teemSettings.find((row) => String(row.key ?? "") === "budget_annuel")?.value;
 const teemIndicators = [
   { href: "/agenda", label: "Agenda", count: teemEvents.length, detail: "événements et rencontres" },
   { href: "/taches", label: "Tâches", count: teemTasks.length, detail: "actions de l’équipe" },
@@ -60,7 +62,8 @@ const teemIndicators = [
     </div>
   </div>
 
-  <h2 class="mt-12 font-title text-xl font-bold" data-reveal>Pilotage Teem</h2>
+  <section class="dashboard-zone internal-zone" data-reveal>
+  <div class="zone-heading"><span>1</span><div><h2>Gouvernance interne</h2><p>Budget entreprise, agenda et exécution de l’équipe.</p></div></div>
   <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     {teemIndicators.map((indicator, i) => (
       <a href={indicator.href} class="card-premium group p-5" data-reveal style={`--reveal-delay:${i * 70}ms`}>
@@ -69,10 +72,22 @@ const teemIndicators = [
         <p class="mt-1 text-sm text-muted">{indicator.detail}</p>
       </a>
     ))}
+    <a href="/finances" class="card-premium group p-5" data-reveal>
+      <p class="eyebrow">Budget entreprise</p>
+      <p class="mt-2 font-title text-3xl font-extrabold text-jaune">{budget ? `${budget} USD` : "À définir"}</p>
+      <p class="mt-1 text-sm text-muted">trésorerie et opérations</p>
+    </a>
   </div>
+  </section>
 
-  <!-- Files de modération -->
-  <h2 class="mt-12 font-title text-xl font-bold" data-reveal>Files de modération</h2>
+  <section class="dashboard-zone platform-zone" data-reveal>
+  <div class="zone-heading"><span>2</span><div><h2>Gestion plateforme</h2><p>Sites publics, modération des contenus et agents IA.</p></div></div>
+  <div class="platform-links">
+    <a href="https://kiveclair.com" target="_blank" rel="noreferrer"><strong>Sites Kiveclair</strong><small>Vitrine et espaces publics ↗</small></a>
+    <a href="/agents"><strong>Agents IA</strong><small>12 agents · contrôle humain</small></a>
+    {showMembers && <a href="/membres"><strong>Accès plateforme</strong><small>{nbMembres} membres · {nbMembresPending} en attente</small></a>}
+  </div>
+  <h3 class="mt-8 font-title text-lg font-bold">Files de modération</h3>
   <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {kinds.map((kind, i) => (
       <a href={`/moderation/${kind}`} class="card-premium group p-5" data-reveal style={`--reveal-delay:${i * 70}ms`}>
@@ -90,4 +105,9 @@ const teemIndicators = [
       </a>
     ))}
   </div>
+  </section>
 </Admin>
+
+<style>
+  .dashboard-zone{margin-top:2.5rem;border:1px solid rgb(var(--border));border-radius:1.2rem;background:rgb(var(--surface)/.55);padding:1.25rem}.zone-heading{display:flex;align-items:center;gap:.85rem}.zone-heading>span{display:grid;width:2.4rem;height:2.4rem;flex:0 0 auto;place-items:center;border-radius:.75rem;background:#f2bf30;color:#111827;font:800 1rem Outfit,sans-serif}.zone-heading h2{margin:0;font:800 1.25rem Outfit,sans-serif}.zone-heading p{margin:.2rem 0 0;color:rgb(var(--muted));font-size:.78rem}.platform-zone{background:linear-gradient(135deg,rgb(var(--surface)),rgb(var(--bg)))}.platform-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-top:1.2rem}.platform-links a{display:grid;gap:.25rem;border:1px solid rgb(var(--border));border-radius:.8rem;background:rgb(var(--surface));padding:1rem;color:rgb(var(--text));text-decoration:none}.platform-links a:hover{border-color:#9a6a00}.platform-links strong{font-family:Outfit,sans-serif}.platform-links small{color:rgb(var(--muted))}@media(max-width:800px){.platform-links{grid-template-columns:1fr}}
+</style>
