@@ -1,14 +1,171 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { field, listTeemRows } from "../lib/teem";
+
 export const prerender = false;
 const actor = Astro.locals.membre!;
-const [signed, identities] = await Promise.all([listTeemRows("teemSignedDocument"), listTeemRows("teemLegacyIdentity",250)]);
-const legacyIdentity = identities.find((row) => Number(row.membreId ?? 0) === actor.id);
-const mine = signed.filter((row) => legacyIdentity && row.createdBy === legacyIdentity.id);
-const initials = actor.nom.split(" ").map((part)=>part[0]).slice(0,2).join("");
+const isManager = ["hq", "admin"].includes(actor.role);
+
+const [documents, settings] = await Promise.all([
+  listTeemRows("teemDocument", 100),
+  listTeemRows("teemSetting", 100)
+]);
+
+const setting = (key: string, fallback: string = "") => 
+  field(settings.find((row) => field(row, "key") === key) ?? {}, "value") || fallback;
+
+const officialDocs = documents.filter((doc) => {
+  const vis = field(doc, "visibility", "visibilite");
+  return !vis || vis === "Toute l'équipe" || vis === "all" || vis === "public";
+});
+
+const privateDocs = documents.filter((doc) => {
+  const vis = field(doc, "visibility", "visibilite").toLowerCase();
+  return vis && vis !== "toute l'équipe" && vis !== "all" && vis !== "public" && vis.includes(actor.nom.toLowerCase().split(" ")[0]);
+});
+
+const initials = actor.nom.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 ---
-<Admin title="Mon profil — Kiveclair Admin" active="profil">
-<header class="teem-head"><div><h1>Mon profil</h1><p>Identité issue de la session <code>@kiveclair/auth</code>.</p></div></header>
-<div class="teem-grid"><section class="teem-card" style="text-align:center"><div style="display:grid;width:5rem;height:5rem;margin:auto;place-items:center;border-radius:50%;background:rgb(var(--yellow)/.14);color:rgb(var(--accent-text));font:800 1.5rem Outfit">{initials}</div><h2>{actor.nom}</h2><p>{actor.email}</p><p><strong>{actor.role}</strong> · {actor.statut}</p></section><section class="teem-card"><h2>Mes documents signés</h2>{mine.length===0?<div class="empty">Aucun document signé archivé pour ce compte.</div>:mine.map((signature)=><article style="padding:.7rem 0;border-bottom:1px solid rgb(var(--border)/.4)"><strong>{field(signature,"title")}</strong><p>Archivé le {field(signature,"createdAt")}</p><small>{/^https?:\/\//.test(field(signature,"filePath")) ? "Document externe disponible" : "Stockage interne"}</small></article>)}</section></div>
+
+<Admin title="Mon Profil — Kiveclair Admin" active="profil">
+  <div class="space-y-8 max-w-5xl mx-auto">
+    
+    <!-- Carte Profil Utilisateur -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-6">
+      <div class="flex flex-col sm:flex-row items-center gap-5 border-b border-gray-100 pb-6 text-center sm:text-left">
+        <div class="flex h-20 w-20 items-center justify-center rounded-full bg-amber-500 font-title text-2xl font-black text-white shadow-md">
+          {initials}
+        </div>
+        <div>
+          <h1 class="font-title text-2xl font-extrabold text-gray-900">{actor.nom}</h1>
+          <p class="text-sm font-bold text-amber-600 uppercase tracking-wider mt-0.5">{actor.role === "hq" ? "Directeur Général" : actor.role}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+        <div class="pt-2 sm:pt-0 sm:px-4 first:pl-0">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Email</span>
+          <p class="font-medium text-gray-900 mt-1 break-all">{actor.email}</p>
+        </div>
+        <div class="pt-2 sm:pt-0 sm:px-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Rôle Officiel</span>
+          <p class="font-medium text-gray-900 mt-1 capitalize">{actor.role === "hq" ? "Directeur Général (HQ)" : actor.role}</p>
+        </div>
+        <div class="pt-2 sm:pt-0 sm:px-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Rémunération</span>
+          <p class="font-medium text-gray-900 mt-1">25% — $720/an</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents Officiels (Accessibles à tous) -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Documents Officiels (Accessibles à tous)</h2>
+
+      {officialDocs.length === 0 ? (
+        <div class="rounded-xl bg-gray-50 p-6 text-center text-sm text-gray-400 italic">
+          Aucun document officiel archivé.
+        </div>
+      ) : (
+        <div class="space-y-3">
+          {officialDocs.map((doc) => (
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-gray-100 bg-gray-50/70 hover:bg-gray-50 transition gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📜</span>
+                <div>
+                  <h3 class="font-title text-sm font-bold text-gray-900">{field(doc, "title", "titre")}</h3>
+                  <p class="text-xs text-gray-500 mt-0.5">
+                    Ajouté le {field(doc, "createdAt", "date")} · Cliquez pour télécharger
+                  </p>
+                </div>
+              </div>
+              <a 
+                href={field(doc, "filePath", "url") || "#"} 
+                target="_blank" 
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition"
+              >
+                📥 Télécharger
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <!-- Mes Documents Privés -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Mes Documents Privés</h2>
+
+      {privateDocs.length === 0 ? (
+        <div class="rounded-xl bg-gray-50 p-6 text-center text-sm text-gray-400 italic">
+          Aucun document privé vous concernant.
+        </div>
+      ) : (
+        <div class="space-y-3">
+          {privateDocs.map((doc) => (
+            <div class="flex items-center justify-between p-4 rounded-xl border border-gray-100 bg-gray-50/70">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📑</span>
+                <div>
+                  <h3 class="font-title text-sm font-bold text-gray-900">{field(doc, "title", "titre")}</h3>
+                  <p class="text-xs text-gray-500">Ajouté le {field(doc, "createdAt", "date")}</p>
+                </div>
+              </div>
+              <a href={field(doc, "filePath", "url") || "#"} target="_blank" class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white">📥 Télécharger</a>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <!-- Paramètres de Gestion Finances (Réservé HQ / Admin) -->
+    {isManager && (
+      <div class="rounded-2xl border-2 border-blue-500/40 bg-white p-6 shadow-md space-y-6">
+        <div>
+          <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider text-blue-700">Paramètres de Gestion Finances</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Visible uniquement par la direction (Fénelon et Mosengo)</p>
+        </div>
+
+        <form method="post" action="/api/teem/setting.update" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (BTC)</label>
+              <input name="value" defaultValue={setting("tresorerie_btc", "0.04634")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+              <input type="hidden" name="key" value="tresorerie_btc" />
+              <p class="text-[11px] text-gray-400 mt-1">Solde du Cold Wallet en BTC</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (USDT)</label>
+              <input name="tresorerie_usdt" defaultValue={setting("tresorerie_usdt", "3600")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+              <p class="text-[11px] text-gray-400 mt-1">Montant USDT/USD affiché sur le tableau de bord</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fonds Opérationnel (USDT)</label>
+              <input name="fonds_op" defaultValue={setting("fonds_operationnel", "240")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+              <p class="text-[11px] text-gray-400 mt-1">Solde du Hot Wallet en USDT</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Budget Total Annuel (USD)</label>
+              <input name="budget_annuel" defaultValue={setting("budget_annuel", "2880")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fonds de Rémunération Annuel (USD)</label>
+              <input name="remun" defaultValue={setting("fonds_remuneration", "15000")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">
+              Enregistrer les paramètres
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
+
+  </div>
 </Admin>

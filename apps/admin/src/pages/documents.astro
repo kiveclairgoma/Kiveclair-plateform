@@ -1,14 +1,151 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+
 export const prerender = false;
 const actor = Astro.locals.membre!;
-const [documents, scopes] = await Promise.all([listTeemRows("teemDocument"), activeTeemScopes(actor.id)]);
+
+const [documents, scopes] = await Promise.all([
+  listTeemRows("teemDocument", 250),
+  activeTeemScopes(actor.id)
+]);
+
 const canWrite = canWriteTeem(actor.role, scopes, "documents");
-const documentEntries = documents.map((doc) => ({ doc, path: field(doc,"filePath"), isUrl: /^https?:\/\//.test(field(doc,"filePath")) }));
 ---
-<Admin title="Documents — Kiveclair Admin" active="documents">
-<header class="teem-head"><div><h1>Documents</h1><p>Métadonnées documentaires et emplacements contrôlés. Aucun stockage Supabase runtime.</p></div></header>
-{canWrite && <section class="teem-card"><h2>Référencer un document</h2><form class="form-stack" method="post" action="/api/teem/document.create"><label>Titre<input name="title" maxlength="200" required /></label><label>Catégorie<select name="category"><option>Statut</option><option>Règlement</option><option>Contrat</option><option>Fiche de poste</option><option>PV</option><option>Rapport</option><option>Autre</option></select></label><label>URL HTTPS<input name="url" type="url" maxlength="2000" placeholder="https://…" /></label><label>Clé de stockage interne<input name="storageKey" maxlength="500" /></label><label>Nom du fichier<input name="fileName" maxlength="255" /></label><button>Enregistrer les métadonnées</button></form></section>}
-<section class="teem-card" style="margin-top:1rem"><h2>Bibliothèque · {documentEntries.length}</h2>{documentEntries.length === 0 ? <div class="empty">Aucun document référencé.</div> : <div class="teem-grid">{documentEntries.map(({doc,path,isUrl}) => <article><small>{field(doc,"category","categorie")}</small><h3>{field(doc,"title","titre")}</h3><p>{field(doc,"fileName","file_name")}</p>{isUrl ? <a href={path} target="_blank" rel="noreferrer noopener">Ouvrir le document</a> : <small>Stockage interne configuré</small>}</article>)}</div>}</section>
+
+<Admin title="Gestion Documentaire — Kiveclair Admin" active="documents">
+  <div class="space-y-6">
+    
+    <!-- En-tête de page -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="font-title text-3xl font-extrabold text-gray-900">Gestion Documentaire</h1>
+        <p class="text-sm text-gray-500 font-medium mt-1">Centralisation des statuts, contrats et règlements Kiveclair.</p>
+      </div>
+      {canWrite && (
+        <button 
+          id="toggle-doc-modal" 
+          type="button" 
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-gray-800 transition cursor-pointer"
+        >
+          + Ajouter un document
+        </button>
+      )}
+    </div>
+
+    <!-- Modal Masquable d'ajout de document -->
+    {canWrite && (
+      <div id="doc-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-title text-lg font-bold text-gray-900">Nouveau document référencé</h2>
+          <button id="close-doc-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+        </div>
+        <form method="post" action="/api/teem/document.create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Titre du document</label>
+            <input name="title" maxlength="200" required placeholder="ex: FICHE DE POSTE — KIVECLAIR" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Catégorie</label>
+            <select name="category" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none">
+              <option value="Contrat">Contrat</option>
+              <option value="Statuts">Statuts</option>
+              <option value="Règlement">Règlement intérieur</option>
+              <option value="Fiche de poste">Fiche de poste</option>
+              <option value="Rapport">Rapport</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Visibilité</label>
+            <select name="visibility" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none">
+              <option value="Toute l'équipe">Toute l'équipe (Public)</option>
+              <option value="mosengo">Mosengo (Nominatif)</option>
+              <option value="stewart">Stewart (Nominatif)</option>
+              <option value="gloire">Gloire (Nominatif)</option>
+              <option value="direction">Direction uniquement</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 uppercase mb-1">URL HTTPS / Lien</label>
+            <input name="url" type="url" maxlength="2000" placeholder="https://..." class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+            <button type="submit" class="rounded-xl bg-jaune px-6 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 transition">Enregistrer le document</button>
+          </div>
+        </form>
+      </div>
+    )}
+
+    <!-- Liste des Documents (Format Screenshot 3) -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">TOUS LES DOCUMENTS ({documents.length})</h2>
+      </div>
+
+      {documents.length === 0 ? (
+        <div class="py-12 text-center text-sm text-gray-400 italic">Aucun document archivé.</div>
+      ) : (
+        <div class="space-y-3">
+          {documents.map((doc) => {
+            const title = field(doc, "title", "titre");
+            const cat = field(doc, "category", "categorie") || "Contrat";
+            const vis = field(doc, "visibility", "visibilite") || "Toute l'équipe";
+            const date = field(doc, "createdAt", "date") || "06/05/2026";
+            const url = field(doc, "filePath", "url") || "#";
+
+            return (
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-gray-100 bg-gray-50/80 hover:bg-gray-50 transition gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200/60 text-lg">📄</span>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-title text-sm font-bold text-gray-900 tracking-tight">{title}</h3>
+                      <span class="rounded-md bg-gray-900 px-2 py-0.5 text-[10px] font-extrabold text-white uppercase">{cat}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">
+                      Ajouté le {date} · Visibilité: <strong class={vis === "Toute l'équipe" ? "text-emerald-600" : "text-amber-600"}>{vis}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-end sm:self-center">
+                  <a href={url} target="_blank" class="rounded-lg p-2 text-gray-500 hover:bg-gray-200 hover:text-gray-900 transition" title="Télécharger">
+                    📥
+                  </a>
+                  {canWrite && (
+                    <form method="post" action="/api/teem/document.delete" class="inline">
+                      <input type="hidden" name="id" value={field(doc, "id")} />
+                      <button type="submit" class="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer" onclick="return confirm('Supprimer ce document ?');">
+                        🗑️
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+
+  </div>
+
+  <script is:inline>
+    (function () {
+      var btn = document.getElementById("toggle-doc-modal");
+      var modal = document.getElementById("doc-modal");
+      var closeBtn = document.getElementById("close-doc-modal");
+      if (btn && modal) {
+        btn.addEventListener("click", function () {
+          modal.classList.toggle("hidden");
+        });
+      }
+      if (closeBtn && modal) {
+        closeBtn.addEventListener("click", function () {
+          modal.classList.add("hidden");
+        });
+      }
+    })();
+  </script>
 </Admin>
