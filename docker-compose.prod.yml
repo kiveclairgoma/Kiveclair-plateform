@@ -218,9 +218,9 @@ services:
     restart: always
     environment:
       <<: *ssr-environment
-      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
-      N8N_AGENT_CHAT_WEBHOOK_URL: ${N8N_AGENT_CHAT_WEBHOOK_URL:-}
-      N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-}
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-kiveclair_hmac_secret_key_prod_2026!}
+      N8N_AGENT_CHAT_WEBHOOK_URL: ${N8N_AGENT_CHAT_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/agent-chat}
+      N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/agent-control}
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
       VAULT_ENCRYPTION_KEY_FILE: /run/vault/vault.key
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
