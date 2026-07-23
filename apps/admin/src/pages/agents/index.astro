@@ -307,11 +307,33 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
         </div>
 
         <div>
-          <label class="block font-bold text-gray-700 uppercase mb-1">MODÈLE (OPTIONNEL)</label>
-          <select name="model" class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none">
-            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Recommandé par défaut)</option>
-            <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-            <option value="gpt-4o">GPT-4o</option>
+          <label class="block font-bold text-gray-700 uppercase mb-1">MODÈLE COGNITIF (OPTIONNEL)</label>
+          <select name="model" class="w-full rounded-xl border border-gray-300 p-3 text-xs focus:border-emerald-500 focus:outline-none bg-white font-medium">
+            <option value="default">Par défaut (recommandé — Gemini 1.5 Pro)</option>
+            
+            <optgroup label="google-deepmind">
+              <option value="gemini-1.5-pro">Gemini 1.5 Pro (Grand Contexte 2M tokens)</option>
+              <option value="gemini-1.5-flash">Gemini 1.5 Flash (Ultra-rapide)</option>
+            </optgroup>
+
+            <optgroup label="ollama-cloud / open-models">
+              <option value="deepseek-v4-pro">DeepSeek V4 Pro (Raisonnement Éditorial)</option>
+              <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+              <option value="qwen-3-32b">Qwen 3 32b</option>
+              <option value="kimi-k2.5">Kimi k2.5</option>
+            </optgroup>
+
+            <optgroup label="openai-codex">
+              <option value="gpt-4o">GPT-4o (Multimodal)</option>
+              <option value="gpt-5.6-sol">GPT-5.6-Sol</option>
+              <option value="gpt-5.5">GPT-5.5</option>
+              <option value="gpt-4.5-mini">GPT-4.5-Mini</option>
+            </optgroup>
+
+            <optgroup label="anthropic-claude">
+              <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+              <option value="claude-3.5-haiku">Claude 3.5 Haiku</option>
+            </optgroup>
           </select>
         </div>
 
