@@ -28,8 +28,9 @@ services:
       STORAGE_PROVIDER: local
       UPLOAD_DIRECTORY: /uploads
       NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
-      # Pas de Temporal (file d'attente interne Redis)
+      # Pas de Temporal (file d'attente interne Redis BullMQ)
       IS_GENERAL: "true"
+      DISABLE_TEMPORAL: "true"
       DISABLE_REGISTRATION: "false"
     volumes:
       - postiz_uploads:/uploads
