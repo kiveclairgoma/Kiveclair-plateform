@@ -290,6 +290,7 @@ services:
       N8N_SECURE_COOKIE: "true"
       N8N_DIAGNOSTICS_ENABLED: "false"
       GENERIC_TIMEZONE: Africa/Lubumbashi
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-8877196901:AAF9zr-RATB5wXxbUr5M4Pw694O8Yv3wAUI}
       NODE_FUNCTION_ALLOW_BUILTIN: "*"
       NODE_FUNCTION_ALLOW_EXTERNAL: "crypto,crypto-js"
       DB_TYPE: postgresdb
