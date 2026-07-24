@@ -77,24 +77,61 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
     </div>
 
     <!-- ======= NAV ======= -->
-    <header class="sticky top-0 z-[1000] w-full bg-white/90 backdrop-blur border-b border-border shadow-sm">
-      <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+    <header class="sticky top-0 z-[1000] w-full bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
         <a href={homeHref} class="flex items-center gap-2">
           <img src="/images/logo/LOGO KIVECLAIR.png" alt="Kiveclair Logo" class="h-8 lg:h-10 w-auto" />
-          <span class="ml-2 font-title text-sm font-bold text-muted uppercase tracking-widest">Events</span>
+          <span class="ml-1 font-title text-xs lg:text-sm font-bold text-slate-500 uppercase tracking-widest">Events</span>
         </a>
-        <ul class="flex flex-wrap items-center gap-6 text-sm font-medium text-text">
+
+        <!-- Menu Hamburger Mobile Button -->
+        <button id="events-mobile-menu-btn" type="button" class="lg:hidden flex items-center justify-center p-2 rounded-lg text-slate-700 hover:bg-slate-100 focus:outline-none" aria-label="Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <!-- Desktop Links -->
+        <ul class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-900">
           {nav.map((item) => (
             <li>
-              <a class:list={["transition hover:text-jaune", active === item.key && "text-jaune"]} href={item.href}>
+              <a class:list={["transition hover:text-amber-500 font-semibold", active === item.key && "text-amber-500 font-bold"]} href={item.href}>
                 {item.label}
               </a>
             </li>
           ))}
-          <li><a class="btn btn-primary text-xs !px-4 !py-2" href="https://kiveclair.com">Retour au site</a></li>
+          <li><a class="btn btn-primary text-xs !px-4 !py-2 rounded-lg bg-amber-400 font-bold text-slate-900 hover:bg-amber-500 transition" href="https://kiveclair.com">Retour au site</a></li>
         </ul>
       </nav>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="events-mobile-menu-panel" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
+        <ul class="space-y-2 text-sm font-semibold text-slate-900">
+          {nav.map((item) => (
+            <li>
+              <a class:list={["block py-2 px-3 rounded-lg hover:bg-slate-50", active === item.key && "bg-amber-50 text-amber-600 font-bold"]} href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="pt-2 border-t border-slate-100">
+          <a class="block text-center rounded-lg bg-amber-400 py-2.5 px-4 text-xs font-bold text-slate-900 hover:bg-amber-500 transition" href="https://kiveclair.com">Retour au site principal</a>
+        </div>
+      </div>
     </header>
+
+    <script is:inline>
+      (function() {
+        var btn = document.getElementById("events-mobile-menu-btn");
+        var panel = document.getElementById("events-mobile-menu-panel");
+        if (btn && panel) {
+          btn.addEventListener("click", function() {
+            panel.classList.toggle("hidden");
+          });
+        }
+      })();
+    </script>
 
     <main class="mx-auto max-w-6xl px-4 py-12">
       <slot />
