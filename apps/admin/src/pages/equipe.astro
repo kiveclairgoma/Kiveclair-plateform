@@ -60,16 +60,22 @@ const mailtoUrl = (email: string, role: string) => {
         {members.map((member) => {
           const initials = member.nom.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
           return (
-            <div class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/80 hover:bg-gray-50 transition">
-              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 font-title text-sm font-extrabold text-white shadow-sm">
+            <a 
+              href={`/membres/${member.id}`} 
+              class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/80 hover:bg-amber-50/60 hover:border-amber-200 transition group cursor-pointer"
+              title={`Gérer les accès de ${member.nom}`}
+            >
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 font-title text-sm font-extrabold text-white shadow-sm group-hover:scale-105 transition">
                 {initials}
               </div>
               <div class="overflow-hidden">
-                <h3 class="font-title text-sm font-bold text-gray-900 truncate">{member.nom}</h3>
+                <h3 class="font-title text-sm font-bold text-gray-900 group-hover:text-amber-700 transition truncate flex items-center gap-1">
+                  {member.nom} <span class="text-xs opacity-0 group-hover:opacity-100 transition">↗</span>
+                </h3>
                 <p class="text-xs font-semibold text-amber-600 truncate">{member.presentation.label}</p>
-                <p class="text-[11px] text-gray-400 truncate mt-0.5">{member.scopes?.length ? member.scopes.join(" · ") : "Standard"}</p>
+                <p class="text-[11px] text-gray-400 truncate mt-0.5">{member.scopes?.length ? member.scopes.join(" · ") : "Tous accès"}</p>
               </div>
-            </div>
+            </a>
           );
         })}
       </div>

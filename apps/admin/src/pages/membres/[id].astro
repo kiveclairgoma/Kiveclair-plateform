@@ -14,7 +14,17 @@ const canEdit = actor.id !== member.id;
 const roleOptions = actor.role === "hq"
   ? [["membre", "Membre"], ["formateur", "Formateur"], ["lead", "Lead"], ["admin", "Administrateur"], ["hq", "HQ"]]
   : [["membre", "Membre"], ["formateur", "Formateur"], ["lead", "Lead"], ["admin", "Administrateur"]];
-const scopeOptions = [["media", "Média"], ["events", "Events"], ["hub", "Hub"], ["community", "Community"]];
+const scopeOptions = [
+  ["media", "Média & Rédaction Blog"],
+  ["events", "Événements & Meetups"],
+  ["hub", "Open Hub Directory"],
+  ["community", "Communauté & Task Forces"],
+  ["tasks", "Gestion des Tâches Teem"],
+  ["ideas", "Boîte à Idées"],
+  ["documents", "Gestion Documentaire & Rapports"],
+  ["finances", "Finances & Trésorerie"],
+  ["vault", "Coffre-Fort & Secrets"]
+];
 const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 const initials = member.nom.split(" ").map((word) => word[0]).slice(0, 2).join("");
 ---
