@@ -374,8 +374,9 @@ services:
       - traefik.http.routers.kiveclair-postiz.rule=Host(`postiz.kiveclair.com`)
       - traefik.http.routers.kiveclair-postiz.entrypoints=websecure
       - traefik.http.routers.kiveclair-postiz.tls.certresolver=letsencrypt
-      - traefik.http.routers.kiveclair-postiz.middlewares=redirect-to-https@file
       - traefik.http.services.kiveclair-postiz.loadbalancer.server.port=4200
+      - traefik.http.routers.kiveclair-postiz.middlewares=redirect-to-https@file,postiz-compress@docker
+      - traefik.http.middlewares.postiz-compress.compress=true
       - traefik.http.routers.kiveclair-postiz-web.rule=Host(`postiz.kiveclair.com`)
       - traefik.http.routers.kiveclair-postiz-web.entrypoints=web
       - traefik.http.routers.kiveclair-postiz-web.middlewares=redirect-to-https@file
