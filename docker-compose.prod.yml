@@ -222,7 +222,7 @@ services:
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-kiveclair_hmac_secret_key_prod_2026!}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-chat}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-sk-b0569effe3ce47b1ad51585fef0422ee}
       N8N_AGENT_CHAT_WEBHOOK_URL: ${N8N_AGENT_CHAT_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/agent-chat}
       N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/agent-control}
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
