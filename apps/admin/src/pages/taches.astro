@@ -114,6 +114,12 @@ const groups = statuses.map((status) => ({
                       {canWrite && groupIndex < statuses.length - 1 && (
                         <button type="button" data-move={statuses[groupIndex + 1]} class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900" title="Suivant">→</button>
                       )}
+                      {canWrite && (
+                        <form method="post" action="/api/teem/task.delete" class="inline" onsubmit="return confirm('Supprimer cette tâche ?');">
+                          <input type="hidden" name="id" value={id} />
+                          <button type="submit" class="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer la tâche">🗑️</button>
+                        </form>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -129,51 +135,32 @@ const groups = statuses.map((status) => ({
       <dialog id="task-modal" class="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl backdrop:bg-gray-900/50 backdrop:backdrop-blur-sm">
         <form method="post" action="/api/teem/task.create" class="space-y-4">
           <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-            <div>
-              <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">Nouvelle action</span>
-              <h2 class="font-title text-xl font-bold text-gray-900">Créer une tâche</h2>
-            </div>
-            <button type="button" data-close-dialog class="text-gray-400 hover:text-gray-600 text-lg font-bold">×</button>
+            <h2 class="font-title text-lg font-bold text-gray-900">Nouvelle Tâche</h2>
+            <button type="button" data-close-dialog class="text-gray-400 hover:text-gray-600 font-bold">×</button>
           </div>
-
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Titre de la tâche</label>
-            <input name="titre" maxlength="200" required placeholder="ex: Organiser le meetup Bitcoin Goma" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+            <input name="titre" maxlength="200" required placeholder="Ex: Rédiger le rapport d'activité" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-jaune focus:outline-none" />
           </div>
-
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Responsable assigné</label>
-            <select name="responsable" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none">
-              <option value="Non assigné">Sélectionner un membre...</option>
-              {membres.map((m) => (
-                <option value={m.nom}>{m.nom} ({m.role})</option>
-              ))}
-              <option value="Fénelon">Fénelon (Directeur)</option>
-              <option value="Mosengo">Mosengo (Lead Events)</option>
-              <option value="Équipe Kiveclair">Toute l'équipe</option>
-            </select>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Détails & Instructions</label>
+            <textarea name="detail" maxlength="5000" rows="3" placeholder="Description des objectifs et livrables attendus..." class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-jaune focus:outline-none"></textarea>
           </div>
-
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Détails</label>
-            <textarea name="detail" maxlength="5000" rows="3" placeholder="Description complète des actions à mener..." class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none"></textarea>
-          </div>
-
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Échéance</label>
-              <input type="date" name="deadline" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+              <input type="date" name="deadline" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-jaune focus:outline-none" />
             </div>
             <div class="flex items-center pt-5">
-              <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" name="urgent" class="rounded border-gray-300 text-jaune focus:ring-jaune h-4 w-4" />
-                <span class="text-xs font-bold text-gray-700">Priorité haute (Urgent)</span>
+              <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+                <input type="checkbox" name="urgent" class="rounded border-gray-300 text-jaune focus:ring-jaune" />
+                Marquer comme urgent
               </label>
             </div>
           </div>
-
-          <div class="flex justify-end pt-3">
-            <button type="submit" class="rounded-xl bg-jaune px-6 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 transition">Créer la tâche</button>
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" data-close-dialog class="rounded-xl border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 transition">Annuler</button>
+            <button type="submit" class="rounded-xl bg-jaune px-5 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition">Créer la tâche</button>
           </div>
         </form>
       </dialog>
@@ -191,6 +178,7 @@ const groups = statuses.map((status) => ({
         </div>
 
         <form method="post" action="/api/teem/comment.create" class="space-y-3">
+          <input type="hidden" name="entityType" value="task" />
           <input type="hidden" id="comment-entity-id" name="entityId" value="" />
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Votre commentaire</label>

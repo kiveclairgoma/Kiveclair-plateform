@@ -52,13 +52,20 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   try {
     await db.transaction(async (tx) => {
       let created: TeemRow | undefined;
-      if (operationRaw === "setting.update") {
+      if (operationRaw.endsWith(".delete")) {
+        type DeleteBuilder = (table: object) => { where(condition: unknown): Promise<unknown> };
+        const columns = getTableColumns(table as never) as Record<string,unknown>;
+        const id = String(values.id ?? "");
+        await (tx.delete as unknown as DeleteBuilder)(table).where(eq(columns.id as never, id));
+        created = { id };
+      }
+      else if (operationRaw === "setting.update") {
         const columns = getTableColumns(table as never) as Record<string,unknown>;
         const key = String(values.key ?? "");
         const updated = await (tx.update as unknown as UpdateBuilder)(table).set(values).where(eq(columns.key as never, key)).returning();
         created = updated[0];
       }
-      if (operationRaw === "task.transition") {
+      else if (operationRaw === "task.transition") {
         const columns = getTableColumns(table as never) as Record<string,unknown>;
         const id = String(values.id ?? "");
         const statut = String(values.statut ?? "");
@@ -75,6 +82,13 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
     // Ne jamais journaliser le formulaire ni un secret. Le type d'opération suffit au diagnostic.
     console.error("[teem] mutation échouée", { operation: operationRaw, error: error instanceof Error ? error.name : "UNKNOWN" });
     return new Response("Écriture non appliquée", { status: 409 });
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      const refUrl = new URL(referer);
+      if (refUrl.origin === new URL(request.url).origin) return redirect(refUrl.pathname, 303);
+    } catch {}
   }
   return redirect(REDIRECTS[operationRaw.split(".")[0]] ?? "/", 303);
 };

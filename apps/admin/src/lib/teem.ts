@@ -1,7 +1,7 @@
 export type TeemScope = "events" | "tasks" | "ideas" | "documents" | "comments" | "finances" | "vault" | "invitations";
 export type TeemOperation =
-  | "event.create" | "task.create" | "task.transition" | "idea.create" | "comment.create"
-  | "document.create" | "transaction.create" | "swap.create" | "setting.update"
+  | "event.create" | "event.delete" | "task.create" | "task.transition" | "task.delete" | "idea.create" | "idea.delete" | "comment.create"
+  | "document.create" | "document.delete" | "transaction.create" | "swap.create" | "setting.update"
   | "vault.create" | "invitation.create";
 
 export interface ValidationResult {
@@ -42,6 +42,11 @@ function finitePositive(value: string): boolean {
 }
 
 export function validateTeemPayload(operation: TeemOperation, form: FormValues): ValidationResult {
+  if (operation.endsWith(".delete")) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "id"))) return { ok: false, error: "Identifiant invalide" };
+    return { ok: true };
+  }
+
   const titleKey = operation === "document.create" ? "title" : operation === "vault.create" ? "name" : operation === "event.create" ? "sujet" : "titre";
   const title = rawText(form, titleKey);
   const operationsWithoutTitle = new Set<TeemOperation>(["task.transition", "transaction.create", "swap.create", "setting.update", "invitation.create", "comment.create"]);
@@ -73,6 +78,7 @@ export function validateTeemPayload(operation: TeemOperation, form: FormValues):
 }
 
 export function normalizeTeemPayload(operation: TeemOperation, form: FormValues): Record<string, unknown> {
+  if (operation.endsWith(".delete")) return { id: rawText(form, "id") };
   switch (operation) {
     case "event.create": return { sujet: text(form, "sujet", 200), dateStr: text(form, "dateStr", 80), pole: text(form, "pole", 40), intervenant: text(form, "intervenant", 160), lieu: text(form, "lieu", 200), statut: "planned" };
     case "task.create": return { titre: text(form, "titre", 200), detail: text(form, "detail", 5000), deadline: text(form, "deadline", 10), statut: "todo", urgent: form.get("urgent") === "on" };
@@ -92,14 +98,16 @@ export function normalizeTeemPayload(operation: TeemOperation, form: FormValues)
 }
 
 export const OPERATION_SCOPE: Readonly<Record<TeemOperation, TeemScope>> = {
-  "event.create": "events", "task.create": "tasks", "task.transition": "tasks", "idea.create": "ideas", "comment.create": "comments",
-  "document.create": "documents", "transaction.create": "finances", "swap.create": "finances", "setting.update": "finances",
+  "event.create": "events", "event.delete": "events", "task.create": "tasks", "task.transition": "tasks", "task.delete": "tasks",
+  "idea.create": "ideas", "idea.delete": "ideas", "comment.create": "comments",
+  "document.create": "documents", "document.delete": "documents", "transaction.create": "finances", "swap.create": "finances", "setting.update": "finances",
   "vault.create": "vault", "invitation.create": "invitations",
 };
 
 export const OPERATION_TABLE: Readonly<Record<TeemOperation, string>> = {
-  "event.create": "teemEvent", "task.create": "teemTask", "task.transition": "teemTask", "idea.create": "teemProposition", "comment.create": "teemComment",
-  "document.create": "teemDocument", "transaction.create": "teemTransaction", "swap.create": "teemSwap", "setting.update": "teemSetting",
+  "event.create": "teemEvent", "event.delete": "teemEvent", "task.create": "teemTask", "task.transition": "teemTask", "task.delete": "teemTask",
+  "idea.create": "teemProposition", "idea.delete": "teemProposition", "comment.create": "teemComment",
+  "document.create": "teemDocument", "document.delete": "teemDocument", "transaction.create": "teemTransaction", "swap.create": "teemSwap", "setting.update": "teemSetting",
   "vault.create": "teemVaultEntry", "invitation.create": "teemInvitation",
 };
 
