@@ -64,7 +64,7 @@ def call_deepseek(instruction, conversation_history=None):
         messages.extend(conversation_history)
     messages.append({"role": "user", "content": instruction})
 
-    body = json.dumps({"model": "deepseek-v4-flash", "messages": messages}).encode()
+    body = json.dumps({"model": "deepseek-v4-flash", "messages": messages, "max_tokens": 800}).encode()
     req = urllib.request.Request(
         "https://api.deepseek.com/v1/chat/completions",
         data=body,

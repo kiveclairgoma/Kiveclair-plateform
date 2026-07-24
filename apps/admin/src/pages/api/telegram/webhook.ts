@@ -116,6 +116,7 @@ export const POST: APIRoute = async ({ request }) => {
           { role: "system", content: HERMES_EXECUTIVE_SYSTEM_PROMPT },
           { role: "user", content: userText },
         ],
+        max_tokens: 800,
       }),
     });
 
