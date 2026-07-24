@@ -15,6 +15,7 @@ export interface AgentDefinition {
 }
 
 const BASE_PRODUCTION_INSTRUCTIONS = [
+  "Moteur LLM actif : OpenRouter (modèle DeepSeek deepseek/deepseek-chat & deepseek/deepseek-r1).",
   "Lire docs/BRAND-VOICE.md avant toute production publique et appliquer la règle « mettre peu et simple ».",
   "Toute sortie publique doit prévoir un média : prompt image Kiveclair précis, ou script Short/Reel exact avec directives visuelles et sous-titres.",
   "Traiter le déclencheur « Recyclage d’Article » : article publié vers carrousel LinkedIn, thread X et Reel Instagram, tous pending.",
