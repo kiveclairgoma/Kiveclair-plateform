@@ -96,14 +96,22 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const isDeepSeekKey = apiKey.startsWith("sk-") && !apiKey.startsWith("sk-or-");
+    const apiUrl = isDeepSeekKey
+      ? "https://api.deepseek.com/v1/chat/completions"
+      : "https://openrouter.ai/api/v1/chat/completions";
+    const apiModel = isDeepSeekKey
+      ? "deepseek-chat"
+      : (process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat");
+
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model,
+        model: apiModel,
         messages: [
           { role: "system", content: HERMES_EXECUTIVE_SYSTEM_PROMPT },
           { role: "user", content: userText },
