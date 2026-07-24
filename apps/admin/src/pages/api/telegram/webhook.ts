@@ -101,7 +101,7 @@ export const POST: APIRoute = async ({ request }) => {
       ? "https://api.deepseek.com/v1/chat/completions"
       : "https://openrouter.ai/api/v1/chat/completions";
     const apiModel = isDeepSeekKey
-      ? "deepseek-chat"
+      ? "deepseek-v4-flash"
       : (process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat");
 
     const response = await fetch(apiUrl, {
