@@ -287,6 +287,8 @@ services:
       N8N_SECURE_COOKIE: "true"
       N8N_DIAGNOSTICS_ENABLED: "false"
       GENERIC_TIMEZONE: Africa/Lubumbashi
+      NODE_FUNCTION_ALLOW_BUILTIN: "*"
+      NODE_FUNCTION_ALLOW_EXTERNAL: "crypto,crypto-js"
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: n8n-postgres
       DB_POSTGRESDB_PORT: 5432
