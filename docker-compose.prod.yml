@@ -338,6 +338,12 @@ services:
   postiz:
     image: ghcr.io/gitroomhq/postiz-app:latest
     restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:3002/health',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 5
     environment:
       MAIN_URL: https://postiz.kiveclair.com
       FRONTEND_URL: https://postiz.kiveclair.com
