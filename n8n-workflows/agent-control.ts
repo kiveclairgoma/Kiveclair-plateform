@@ -28,7 +28,7 @@ const signCallback = node({
 const secret = 'kiveclair_hmac_secret_key_prod_2026!';
 const timestamp = Math.floor(Date.now() / 1000).toString();
 
-const body = $input.first().json;
+const body = $input.first().json.body;
 const callbackPayload = {
   eventType: 'agent.command.completed',
   runId: body.runId,
@@ -38,19 +38,21 @@ const callbackPayload = {
 };
 
 const rawBody = JSON.stringify(callbackPayload);
+const crypto = require('crypto');
 const sig = crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');
 const idempotencyKey = 'n8n-' + body.runId + '-' + Date.now();
 
 return [{
-  json: callbackPayload,
-  binary: undefined,
-  url: 'https://admin.kiveclair.com/api/internal/n8n/agent-command-result',
-  headers: {
-    'content-type': 'application/json',
-    'x-kiveclair-timestamp': timestamp,
-    'x-kiveclair-signature': 'sha256=' + sig,
-    'idempotency-key': idempotencyKey,
-  },
+  json: {
+    payload: callbackPayload,
+    __url: 'https://admin.kiveclair.com/api/internal/n8n/agent-command-result',
+    __headers: {
+      'content-type': 'application/json',
+      'x-kiveclair-timestamp': timestamp,
+      'x-kiveclair-signature': 'sha256=' + sig,
+      'idempotency-key': idempotencyKey,
+    }
+  }
 }];
 `.trim(),
       language: 'javaScript',
@@ -66,20 +68,21 @@ const notifyAdmin = node({
     name: 'Callback Admin',
     parameters: {
       method: 'POST',
-      url: '={{ $json.url }}',
+      url: '={{ $json.__url }}',
       authentication: 'none',
       sendHeaders: true,
       headerParameters: {
         parameters: [
-          { name: 'content-type', value: '={{ $json.headers[\"content-type\"] }}' },
-          { name: 'x-kiveclair-timestamp', value: '={{ $json.headers[\"x-kiveclair-timestamp\"] }}' },
-          { name: 'x-kiveclair-signature', value: '={{ $json.headers[\"x-kiveclair-signature\"] }}' },
-          { name: 'idempotency-key', value: '={{ $json.headers[\"idempotency-key\"] }}' },
+          { name: 'content-type', value: '={{ $json.__headers["content-type"] }}' },
+          { name: 'x-kiveclair-timestamp', value: '={{ $json.__headers["x-kiveclair-timestamp"] }}' },
+          { name: 'x-kiveclair-signature', value: '={{ $json.__headers["x-kiveclair-signature"] }}' },
+          { name: 'idempotency-key', value: '={{ $json.__headers["idempotency-key"] }}' },
         ],
       },
       sendBody: true,
+      specifyBody: 'json',
+      jsonBody: '={{ JSON.stringify($json.payload) }}',
       bodyParameters: {
-        parameters: [],
       },
       options: {},
     },
