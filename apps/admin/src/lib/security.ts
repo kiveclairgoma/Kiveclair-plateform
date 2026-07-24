@@ -1,7 +1,6 @@
 export type MemberStatus = "pending" | "approved" | "rejected";
 
-// Re-export listMembres (used by taches.astro via transitive import chain)
-export { listMembres, listMembresPage } from "./moderation";
+
 
 const ADMIN_ROLES = new Set(["hq", "admin", "lead"]);
 const MEMBER_MANAGER_ROLES = new Set(["hq", "admin"]);
