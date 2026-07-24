@@ -1,0 +1,184 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+
+export const prerender = false;
+const actor = Astro.locals.membre!;
+
+const [documents, signed, events, tasks, transactions, scopes] = await Promise.all([
+  listTeemRows("teemDocument", 250),
+  listTeemRows("teemSignedDocument", 250),
+  listTeemRows("teemEvent", 250),
+  listTeemRows("teemTask", 250),
+  listTeemRows("teemTransaction", 250),
+  activeTeemScopes(actor.id)
+]);
+
+const canWrite = canWriteTeem(actor.role, scopes, "documents");
+
+const reports = documents.filter((row) => {
+  const cat = field(row, "category", "categorie").toLowerCase();
+  return cat === "rapport" || cat === "google doc" || cat === "google sheet";
+});
+
+const reportEntries = reports.map((report) => ({
+  id: field(report, "id"),
+  title: field(report, "title", "titre"),
+  category: field(report, "category", "categorie"),
+  path: field(report, "filePath"),
+  createdAt: field(report, "createdAt"),
+  isUrl: /^https?:\/\//.test(field(report, "filePath")),
+  isGoogle: field(report, "filePath").includes("google.com") || field(report, "filePath").includes("drive.google.com")
+}));
+
+const completed = tasks.filter((row) => field(row, "statut", "status") === "done").length;
+const debits = transactions
+  .filter((row) => field(row, "type") === "debit")
+  .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+---
+
+<Admin title="Rapports & Google Workspace — Kiveclair Admin" active="rapport">
+  <div class="space-y-6">
+    
+    <!-- En-tête -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="font-title text-3xl font-extrabold text-gray-900">Rapports & Archives Google</h1>
+        <p class="text-sm text-gray-500 font-medium mt-1">Synthèse opérationnelle, intégration Google Workspace / Drive & signatures.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition">
+          📂 Ouvrir Google Drive
+        </a>
+        <a href="/agents" class="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-gray-800 transition">
+          🤖 Centre Agents IA →
+        </a>
+      </div>
+    </div>
+
+    <!-- Métriques Clés -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <span class="text-xs font-bold text-gray-400 uppercase">Événements</span>
+        <h2 class="font-title text-2xl font-black text-gray-900 mt-1">{events.length}</h2>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <span class="text-xs font-bold text-gray-400 uppercase">Tâches Terminées</span>
+        <h2 class="font-title text-2xl font-black text-emerald-600 mt-1">{completed} / {tasks.length}</h2>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <span class="text-xs font-bold text-gray-400 uppercase">Dépenses Enregistrées</span>
+        <h2 class="font-title text-2xl font-black text-gray-900 mt-1">{debits.toLocaleString("fr-FR")} $</h2>
+      </div>
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <span class="text-xs font-bold text-gray-400 uppercase">Archive Google & Docs</span>
+        <h2 class="font-title text-2xl font-black text-amber-600 mt-1">{reportEntries.length}</h2>
+      </div>
+    </div>
+
+    <!-- Formulaire rapide d'ajout de Rapport Google Workspace -->
+    {canWrite && (
+      <section class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-title text-base font-bold text-gray-900">🔗 Ajouter un Rapport Google Doc / Sheet / Drive</h2>
+            <p class="text-xs text-gray-600">Liez un rapport Google Workspace ou un document d'analyse Kiveclair.</p>
+          </div>
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">Google Workspace</span>
+        </div>
+        <form method="post" action="/api/teem/document.create" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="hidden" name="category" value="Rapport" />
+          <input type="hidden" name="visibleTo" value="all" />
+          <input name="title" maxlength="200" required placeholder="Titre du rapport (ex: Rapport Mensuel Activités - Juillet)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+          <input type="url" name="url" required placeholder="Lien Google Doc/Sheet (ex: https://docs.google.com/document/d/...)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">
+            + Enregistrer le Rapport Google
+          </button>
+        </form>
+      </section>
+    )}
+
+    <!-- Grille des Rapports & Archives -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      
+      <!-- Rapports Google & Fichiers Partagés -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="font-title text-lg font-bold text-gray-900">📑 Rapports Partagés</h2>
+          <span class="text-xs font-bold text-gray-400">{reportEntries.length} rapport(s)</span>
+        </div>
+
+        {reportEntries.length === 0 ? (
+          <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
+            Aucun rapport actuellement référencé. Utilisez le formulaire ci-dessus pour ajouter un Google Doc ou un fichier PDF.
+          </div>
+        ) : (
+          <div class="space-y-3">
+            {reportEntries.map(({ id, title, path, isUrl, isGoogle, createdAt }) => (
+              <div class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-4 hover:border-amber-200 transition">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-base">{isGoogle ? "📄" : "📑"}</span>
+                    <h3 class="font-title text-sm font-bold text-gray-900">{title}</h3>
+                  </div>
+                  <p class="text-xs text-gray-400">{createdAt}</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  {isUrl && (
+                    <a href={path} target="_blank" rel="noreferrer noopener" class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition">
+                      {isGoogle ? "Ouvrir Google Doc" : "Consulter"} ↗
+                    </a>
+                  )}
+                  {canWrite && (
+                    <form method="post" action="/api/teem/document.delete" onsubmit="return confirm('Supprimer ce rapport ?');" class="inline">
+                      <input type="hidden" name="id" value={id} />
+                      <button type="submit" class="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer">🗑️</button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <!-- Archive Signatures & Conformité -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="font-title text-lg font-bold text-gray-900">✍️ Archive des Signatures</h2>
+          <span class="text-xs font-bold text-gray-400">{signed.length} document(s)</span>
+        </div>
+
+        {signed.length === 0 ? (
+          <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
+            Aucun document signé archivé.
+          </div>
+        ) : (
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-400 uppercase font-bold">
+                <tr>
+                  <th class="p-3">Document</th>
+                  <th class="p-3">Auteur</th>
+                  <th class="p-3">Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100 text-gray-700 font-medium">
+                {signed.map((row) => (
+                  <tr>
+                    <td class="p-3 font-bold text-gray-900">{field(row, "title")}</td>
+                    <td class="p-3">{field(row, "createdBy")}</td>
+                    <td class="p-3 text-gray-400">{field(row, "createdAt")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+    </div>
+
+  </div>
+</Admin>
