@@ -6,13 +6,24 @@ interface Props {
   lang?: Lang;
   title?: string;
   description?: string;
+  image?: string;
+  type?: "website" | "article";
   active?: "accueil" | "veille" | "galerie";
+  articleMeta?: {
+    datePub?: Date;
+    auteurNom?: string;
+    categorie?: string;
+    slug?: string;
+  };
 }
 const {
   lang = "fr",
   title,
   description,
+  image = "https://media.kiveclair.com/images/events/ecole_bitcoin.png",
+  type = "website",
   active = "accueil",
+  articleMeta,
 } = Astro.props;
 
 // Préfixe de base : FR à la racine, EN sous /en (calqué sur la vitrine).
@@ -24,7 +35,6 @@ const nav = [
   { href: `${base}/veille`, label: t(lang, "nav.veille") as string, key: "veille" as const },
 ];
 
-// Sélecteur de langue : on échange simplement le préfixe /en de l'URL courante.
 const currentPath = Astro.url.pathname;
 const altPath =
   lang === "en"
@@ -35,22 +45,72 @@ const altLabel = t(lang, "langLabel." + altLang) as string;
 
 const metaTitle = title ?? (t(lang, "home.metaTitle") as string);
 const metaDesc = description ?? (t(lang, "home.metaDesc") as string);
-const footerText = t(lang, "footer") as string;
+const canonicalUrl = new URL(currentPath, "https://media.kiveclair.com").href;
+
+// JSON-LD Structured Data
+const jsonLd = type === "article" && articleMeta ? {
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  "headline": title,
+  "description": metaDesc,
+  "image": [image],
+  "datePublished": articleMeta.datePub?.toISOString(),
+  "author": [{
+    "@type": "Organization",
+    "name": articleMeta.auteurNom ?? "Rédaction Kiveclair",
+    "url": "https://kiveclair.com"
+  }],
+  "publisher": {
+    "@type": "Organization",
+    "name": "Kiveclair Media",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://media.kiveclair.com/images/logo/LOGO%20KIVECLAIR.png"
+    }
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": canonicalUrl
+  }
+} : {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Kiveclair Media",
+  "url": "https://media.kiveclair.com",
+  "description": metaDesc
+};
 ---
 
 <!doctype html>
-<html lang={lang} >
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    
+    <!-- SEO Primary Meta -->
     <title>{metaTitle}</title>
     <meta name="description" content={metaDesc} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{metaTitle}</title>
-    <meta name="description" content={metaDesc} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+
+    <!-- OpenGraph / Facebook / WhatsApp -->
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={metaTitle} />
+    <meta property="og:description" content={metaDesc} />
+    <meta property="og:image" content={image} />
+    <meta property="og:site_name" content="Kiveclair Media" />
+    <meta property="og:locale" content={lang === "en" ? "en_US" : "fr_FR"} />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@kiveclair" />
+    <meta name="twitter:title" content={metaTitle} />
+    <meta name="twitter:description" content={metaDesc} />
+    <meta name="twitter:image" content={image} />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -61,7 +121,11 @@ const footerText = t(lang, "footer") as string;
     <style is:inline>
       [data-reveal] { opacity: 1 !important; transform: none !important; }
     </style>
-  <script defer src="https://stats.kiveclair.com/script.js" data-website-id="8b5c54fa-5127-426c-88e7-e946189b7dfe"></script>
+
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <script defer src="https://stats.kiveclair.com/script.js" data-website-id="8b5c54fa-5127-426c-88e7-e946189b7dfe"></script>
   </head>
   <body class="min-h-screen bg-white font-body text-slate-900 antialiased transition-colors duration-300">
     <!-- ======= TOP BAR ======= -->
