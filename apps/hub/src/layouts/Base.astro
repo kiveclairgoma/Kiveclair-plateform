@@ -354,15 +354,12 @@ const navSoumettre = t(lang, "nav.soumettre") as string;
   
     <script is:inline>
       (function () {
-        
-        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var els = document.querySelectorAll("[data-reveal]");
-        if (reduced || !("IntersectionObserver" in window)) {
-          els.forEach(function (el) { el.classList.add("is-visible"); });
-        } else {
+        els.forEach(function (el) { el.classList.add("is-visible"); });
+        if ("IntersectionObserver" in window) {
           var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-visible"); io.unobserve(en.target); } });
-          }, { threshold: 0.12 });
+            entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-visible"); } });
+          }, { threshold: 0.05 });
           els.forEach(function (el) { io.observe(el); });
         }
       })();
