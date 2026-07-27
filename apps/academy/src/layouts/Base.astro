@@ -136,8 +136,52 @@ const footerText = t(lang, "footer") as string;
       <slot />
     </main>
 
-    <footer class="border-t border-slate-200 py-10 text-center text-sm text-slate-500">
-      {footerText}
+    <!-- ======= FOOTER KIVECLAIR UNIFIÉ ======= -->
+    <footer class="mt-16 border-t border-slate-200 bg-slate-50 text-slate-700">
+      <div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div>
+          <a href="https://kiveclair.com" class="font-title text-2xl font-extrabold tracking-tight text-slate-900">Kive<span class="text-amber-500">clair</span></a>
+          <p class="mt-4 max-w-xs text-xs leading-relaxed text-slate-500 font-medium">
+            Kiveclair est une organisation basée à Goma (RDC) qui forme les Africains au Bitcoin, à l'IA, à l'open source et à l'entrepreneuriat numérique.
+          </p>
+          <div class="mt-5 flex gap-4 text-xs font-bold text-slate-600">
+            <a class="transition hover:text-amber-500" href="https://x.com/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="X">X</a>
+            <a class="transition hover:text-amber-500" href="https://linkedin.com/company/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a>
+            <a class="transition hover:text-amber-500" href="https://youtube.com/@kiveclair" target="_blank" rel="noopener noreferrer" aria-label="YouTube">YouTube</a>
+            <a class="transition hover:text-amber-500" href="https://t.me/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="Telegram">Telegram</a>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Explorer</h3>
+          <ul class="space-y-2 text-xs font-medium">
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/piliers">Nos Piliers</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/programmes">Programmes</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/ressources">Ressources</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/accepter-bitcoin">Accepter Bitcoin</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Espaces</h3>
+          <ul class="space-y-2 text-xs font-medium">
+            <li><a class="hover:text-amber-500 transition text-slate-600 font-bold" href="https://academy.kiveclair.com">Academy</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://hub.kiveclair.com">Open Hub</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://community.kiveclair.com">Community</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://events.kiveclair.com">Events</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://media.kiveclair.com">Media (Blog)</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Organisation</h3>
+          <ul class="space-y-2 text-xs font-medium">
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/apropos">À propos</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/rejoindre">Nous rejoindre</a></li>
+            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/contact">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 font-medium">
+        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. Liberté · Souveraineté · Résilience.
+      </div>
     </footer>
   </body>
 </html>
