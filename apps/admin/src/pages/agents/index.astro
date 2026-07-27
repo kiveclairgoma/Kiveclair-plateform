@@ -282,11 +282,19 @@ const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?
         bubble.className = "p-3 rounded-xl max-w-[85%] ml-auto bg-jaune text-gray-900 font-medium";
         bubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">Vous</p><p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(content)}</p>`;
         chatMessages.appendChild(bubble);
+
+        // Bulle "En attente..."
+        const pendingBubble = document.createElement("div");
+        pendingBubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-500 italic";
+        pendingBubble.id = "pending-response";
+        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-400 mb-0.5">Hermes</p><p class="text-xs">Analyse en cours…</p>`;
+        chatMessages.appendChild(pendingBubble);
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
       if (chatInput) chatInput.value = "";
       if (chatFeedback) chatFeedback.textContent = "Transmission en cours…";
 
+      let conversationId = 0;
       try {
         const res = await fetch("/api/agents/chat", {
           method: "POST",
@@ -295,17 +303,71 @@ const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?
         });
         const data = await res.json();
         if (data.ok) {
-          if (chatFeedback) chatFeedback.textContent = data.dispatched ? "Transmis à Hermes." : "Enregistré, orchestration en attente.";
+          conversationId = data.conversationId ?? 0;
+          if (chatFeedback) chatFeedback.textContent = data.dispatched ? "Transmis à Hermes." : "Enregistré, attente de réponse…";
         } else {
           if (chatFeedback) chatFeedback.textContent = data.error || "Échec de transmission";
+          const pending = document.getElementById("pending-response");
+          if (pending) pending.innerHTML = '<p class="text-xs text-red-500">Échec de transmission.</p>';
+          sending = false;
+          if (chatSubmit) chatSubmit.disabled = false;
+          return;
         }
       } catch {
         if (chatFeedback) chatFeedback.textContent = "Erreur réseau.";
-      } finally {
         sending = false;
         if (chatSubmit) chatSubmit.disabled = false;
-        if (chatInput) chatInput.focus();
+        return;
       }
+
+      // Poller la réponse toutes les 2 secondes (max 30 secondes)
+      let attempts = 0;
+      const maxAttempts = 15;
+      const pollInterval = setInterval(async () => {
+        attempts++;
+        try {
+          const pollRes = await fetch(`/api/agents/chat?conversationId=${conversationId}`);
+          const pollData = await pollRes.json();
+          const messages = pollData.messages ?? [];
+          const newAssistant = messages.filter((m: any) => m.role === "assistant" && m.statut !== "queued");
+          
+          if (newAssistant.length > 0 || attempts >= maxAttempts) {
+            clearInterval(pollInterval);
+            const pending = document.getElementById("pending-response");
+            if (pending) pending.remove();
+
+            if (newAssistant.length > 0) {
+              for (const msg of newAssistant) {
+                // Éviter les doublons
+                if (chatMessages?.querySelector(`[data-msg-id="${msg.id}"]`)) continue;
+                const bubble = document.createElement("div");
+                bubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-800";
+                bubble.dataset.msgId = String(msg.id);
+                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">Hermes</p><p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.content)}</p>`;
+                chatMessages?.appendChild(bubble);
+              }
+              chatMessages!.scrollTop = chatMessages!.scrollHeight;
+              if (chatFeedback) chatFeedback.textContent = "Réponse reçue.";
+            } else {
+              // Timeout : relancer le rafraîchissement
+              const timeoutBubble = document.createElement("div");
+              timeoutBubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-500 italic";
+              timeoutBubble.innerHTML = '<p class="text-xs">Réponse en cours de traitement… <a href="javascript:location.reload()" class="text-amber-600 underline">Rafraîchir</a></p>';
+              chatMessages?.appendChild(timeoutBubble);
+              if (chatFeedback) chatFeedback.textContent = "Délai dépassé. Rafraîchissez la page.";
+            }
+            sending = false;
+            if (chatSubmit) chatSubmit.disabled = false;
+            if (chatInput) chatInput.focus();
+          }
+        } catch {
+          if (attempts >= maxAttempts) {
+            clearInterval(pollInterval);
+            sending = false;
+            if (chatSubmit) chatSubmit.disabled = false;
+          }
+        }
+      }, 2000);
     });
 
     function escapeHtml(str: string): string {
