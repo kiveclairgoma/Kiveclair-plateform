@@ -153,7 +153,10 @@ export type ParcoursAvecModules = ParcoursRow & {
  */
 export async function getParcours(): Promise<ParcoursRow[]> {
   try {
-    const data = await db.select().from(parcours);
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("DB_TIMEOUT")), 1500)
+    );
+    const data = await Promise.race([db.select().from(parcours), timeout]);
     if (data && data.length > 0) return data as ParcoursRow[];
     return SEED_PARCOURS;
   } catch {

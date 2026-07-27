@@ -51,79 +51,113 @@ function runBelongsToAgent(run: { jobName: string; input: unknown }, slug: strin
 }
 
 export async function listAgentCards(membreId: number, role: string): Promise<{ scopes: string[]; agents: AgentCard[] }> {
-  const scopes = role === "lead" ? await getMemberScopes(membreId) : [];
-  const definitions = visibleAgents(role, scopes);
-  if (definitions.length === 0) return { scopes, agents: [] };
+  try {
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("DB_TIMEOUT")), 1500)
+    );
+    const fetchWork = (async () => {
+      const scopes = role === "lead" ? await getMemberScopes(membreId).catch(() => []) : [];
+      const definitions = visibleAgents(role, scopes);
+      if (definitions.length === 0) return { scopes, agents: [] };
 
-  await ensureAgentStates();
-  const slugs = definitions.map((agent) => agent.slug);
-  const [states, recentRuns] = await Promise.all([
-    db.select().from(schema.agentControlState).where(inArray(schema.agentControlState.slug, slugs)),
-    db
-      .select({
-        id: schema.automationRun.id,
-        jobName: schema.automationRun.jobName,
-        statut: schema.automationRun.statut,
-        input: schema.automationRun.input,
-        erreur: schema.automationRun.erreur,
-        startedAt: schema.automationRun.startedAt,
-      })
-      .from(schema.automationRun)
-      .orderBy(desc(schema.automationRun.id))
-      .limit(250),
-  ]);
-  const stateBySlug = new Map(states.map((state) => [state.slug, state]));
+      try { await ensureAgentStates(); } catch (_) {}
+      const slugs = definitions.map((agent) => agent.slug);
+      const [states, recentRuns] = await Promise.all([
+        db.select().from(schema.agentControlState).where(inArray(schema.agentControlState.slug, slugs)).catch(() => []),
+        db
+          .select({
+            id: schema.automationRun.id,
+            jobName: schema.automationRun.jobName,
+            statut: schema.automationRun.statut,
+            input: schema.automationRun.input,
+            erreur: schema.automationRun.erreur,
+            startedAt: schema.automationRun.startedAt,
+          })
+          .from(schema.automationRun)
+          .orderBy(desc(schema.automationRun.id))
+          .limit(250)
+          .catch(() => []),
+      ]);
+      const stateBySlug = new Map(states.map((state) => [state.slug, state]));
 
-  return {
-    scopes,
-    agents: definitions.map((agent) => {
-      const state = stateBySlug.get(agent.slug);
-      const run = recentRuns.find((candidate) => runBelongsToAgent(candidate, agent.slug));
       return {
-        ...agent,
-        status: state?.statut ?? "paused",
-        desiredStatus: state?.desiredStatus ?? "paused",
-        lastRunAt: run?.startedAt ?? null,
-        lastRunStatus: run?.statut ?? null,
-        lastRunError: run?.erreur ?? null,
+        scopes,
+        agents: definitions.map((agent) => {
+          const state = stateBySlug.get(agent.slug);
+          const run = recentRuns.find((candidate) => runBelongsToAgent(candidate, agent.slug));
+          return {
+            ...agent,
+            status: state?.statut ?? "paused",
+            desiredStatus: state?.desiredStatus ?? "paused",
+            lastRunAt: run?.startedAt ?? null,
+            lastRunStatus: run?.statut ?? null,
+            lastRunError: run?.erreur ?? null,
+          };
+        }),
       };
-    }),
-  };
+    })();
+
+    return await Promise.race([fetchWork, timeout]);
+  } catch {
+    const definitions = visibleAgents(role, []);
+    return {
+      scopes: [],
+      agents: definitions.map((agent) => ({
+        ...agent,
+        status: "paused",
+        desiredStatus: "paused",
+        lastRunAt: null,
+        lastRunStatus: null,
+        lastRunError: null,
+      })),
+    };
+  }
 }
 
 export async function listConversationMessages(membreId: number, conversationId?: number) {
-  let resolvedConversationId = conversationId;
-  if (resolvedConversationId) {
-    const owned = await db
-      .select({ id: schema.agentConversation.id })
-      .from(schema.agentConversation)
-      .where(and(eq(schema.agentConversation.id, resolvedConversationId), eq(schema.agentConversation.membreId, membreId)))
-      .limit(1);
-    if (owned.length === 0) return { conversationId: null, messages: [] };
-  } else {
-    const latest = await db
-      .select({ id: schema.agentConversation.id })
-      .from(schema.agentConversation)
-      .where(eq(schema.agentConversation.membreId, membreId))
-      .orderBy(desc(schema.agentConversation.updatedAt), desc(schema.agentConversation.id))
-      .limit(1);
-    resolvedConversationId = latest[0]?.id;
-  }
-  if (!resolvedConversationId) return { conversationId: null, messages: [] };
+  try {
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("DB_TIMEOUT")), 1500)
+    );
+    const fetchWork = (async () => {
+      let resolvedConversationId = conversationId;
+      if (resolvedConversationId) {
+        const owned = await db
+          .select({ id: schema.agentConversation.id })
+          .from(schema.agentConversation)
+          .where(and(eq(schema.agentConversation.id, resolvedConversationId), eq(schema.agentConversation.membreId, membreId)))
+          .limit(1);
+        if (owned.length === 0) return { conversationId: null, messages: [] };
+      } else {
+        const latest = await db
+          .select({ id: schema.agentConversation.id })
+          .from(schema.agentConversation)
+          .where(eq(schema.agentConversation.membreId, membreId))
+          .orderBy(desc(schema.agentConversation.updatedAt), desc(schema.agentConversation.id))
+          .limit(1);
+        resolvedConversationId = latest[0]?.id;
+      }
+      if (!resolvedConversationId) return { conversationId: null, messages: [] };
 
-  const messages = await db
-    .select({
-      id: schema.agentChatMessage.id,
-      role: schema.agentChatMessage.role,
-      content: schema.agentChatMessage.content,
-      statut: schema.agentChatMessage.statut,
-      createdAt: schema.agentChatMessage.createdAt,
-    })
-    .from(schema.agentChatMessage)
-    .where(eq(schema.agentChatMessage.conversationId, resolvedConversationId))
-    .orderBy(schema.agentChatMessage.id)
-    .limit(200);
-  return { conversationId: resolvedConversationId, messages };
+      const messages = await db
+        .select({
+          id: schema.agentChatMessage.id,
+          role: schema.agentChatMessage.role,
+          content: schema.agentChatMessage.content,
+          statut: schema.agentChatMessage.statut,
+          createdAt: schema.agentChatMessage.createdAt,
+        })
+        .from(schema.agentChatMessage)
+        .where(eq(schema.agentChatMessage.conversationId, resolvedConversationId))
+        .orderBy(schema.agentChatMessage.id)
+        .limit(200);
+      return { conversationId: resolvedConversationId, messages };
+    })();
+
+    return await Promise.race([fetchWork, timeout]);
+  } catch {
+    return { conversationId: null, messages: [] };
+  }
 }
 
 export async function createChatRequest(params: {

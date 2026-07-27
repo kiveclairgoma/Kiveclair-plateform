@@ -45,7 +45,7 @@ const agoDays = (n: number) => new Date(Date.now() - n * day);
 
 /** Garde-fou : ne jamais laisser le build bloquer sur une base lente. */
 async function safeQuery<T>(query: Promise<T[]>, fallback: T[]): Promise<DataResult<T>> {
-  const timeout = new Promise<T[]>((resolve) => setTimeout(() => resolve([]), 8000));
+  const timeout = new Promise<T[]>((resolve) => setTimeout(() => resolve([]), 1500));
   let rows: T[];
   try {
     rows = await Promise.race([query, timeout]);
