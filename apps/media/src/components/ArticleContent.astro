@@ -12,8 +12,6 @@ const { lang, article, source } = Astro.props;
 
 const articleUI = (t(lang, "article") as Record<string, string>) ?? {};
 
-// Contenu brut : on découpe sur les sauts de ligne pour un rendu lisible
-// (markdown basique, sans dépendance supplémentaire).
 const paragraphes = article.contenu
   .split(/\n{2,}/)
   .map((p) => p.trim())
@@ -22,45 +20,130 @@ const paragraphes = article.contenu
 const base = lang === "en" ? "/en" : "";
 ---
 
-<a href={base || "/"} class="text-sm text-white/60 hover:text-jaune">{articleUI.back}</a>
+<!-- Breadcrumb -->
+<nav class="mb-8 flex items-center gap-2 text-xs font-semibold text-slate-500">
+  <a href={base || "/"} class="hover:text-jaune transition">← {articleUI.back ?? "Retour au journal"}</a>
+  <span>/</span>
+  <span class="text-jaune uppercase tracking-wider">{article.categorie ?? "Tech"}</span>
+</nav>
 
-<article class="py-8">
-  <div class="mx-auto max-w-3xl">
-    <span class="inline-block rounded-full bg-jaune/15 px-3 py-1 text-xs font-medium text-jaune">
-      {article.categorie ?? "Article"}
-    </span>
-    <h1 class="mt-4 font-title text-3xl font-extrabold leading-tight sm:text-4xl">
-      {article.titre}
-    </h1>
-    <p class="mt-3 text-sm text-white/50">{formatDate(article.datePub)}</p>
-
-    <div class="mt-8 space-y-5 leading-relaxed text-white/80">
-      {
-        paragraphes.map((p) => (
-          <p>{p}</p>
-        ))
-      }
+<article class="mx-auto max-w-4xl py-4">
+  <!-- Article Header -->
+  <header class="mb-10 text-center sm:text-left">
+    <div class="inline-flex items-center gap-2 rounded-full bg-jaune/10 px-3 py-1 text-xs font-extrabold text-jaune mb-4">
+      <span>{article.categorie ?? "Article"}</span>
+      <span>•</span>
+      <span>📖 {article.readTime ?? "5 min"} de lecture</span>
     </div>
 
+    <h1 class="font-title text-3xl sm:text-5xl font-black leading-tight tracking-tight text-slate-900 mb-6">
+      {article.titre}
+    </h1>
+
+    <!-- Author & Metadata Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-y border-slate-200 py-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-full bg-slate-900 text-jaune font-black flex items-center justify-center text-sm shadow-sm border border-jaune/30">
+          KC
+        </div>
+        <div class="text-left">
+          <p class="text-sm font-bold text-slate-900">{article.auteurNom ?? "Rédaction Kiveclair"}</p>
+          <p class="text-xs text-slate-500">Publié le {formatDate(article.datePub)}</p>
+        </div>
+      </div>
+
+      <!-- Social Share Buttons -->
+      <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+        <span class="text-slate-400 mr-1 hidden sm:inline">Partager :</span>
+        <a 
+          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.titre)}&url=${encodeURIComponent(`https://media.kiveclair.com/article/${article.slug}`)}`}
+          target="_blank"
+          rel="noopener"
+          class="rounded-lg bg-slate-100 px-3 py-2 hover:bg-jaune hover:text-slate-950 transition"
+        >
+          𝕏 Twitter
+        </a>
+        <a 
+          href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${article.titre} — https://media.kiveclair.com/article/${article.slug}`)}`}
+          target="_blank"
+          rel="noopener"
+          class="rounded-lg bg-emerald-50 text-emerald-700 px-3 py-2 hover:bg-emerald-600 hover:text-white transition"
+        >
+          WhatsApp
+        </a>
+        <a 
+          href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://media.kiveclair.com/article/${article.slug}`)}`}
+          target="_blank"
+          rel="noopener"
+          class="rounded-lg bg-blue-50 text-blue-700 px-3 py-2 hover:bg-blue-600 hover:text-white transition"
+        >
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cover Image -->
+  <div class="mb-10 aspect-[21/9] sm:aspect-[21/10] overflow-hidden rounded-2xl bg-slate-900 shadow-lg border border-slate-200">
+    <img 
+      src={article.coverImage ?? "/images/events/ecole_bitcoin.png"} 
+      alt={article.titre}
+      class="h-full w-full object-cover"
+    />
+  </div>
+
+  <!-- Body Content -->
+  <div class="mx-auto max-w-3xl space-y-6 text-base sm:text-lg text-slate-800 leading-relaxed font-normal">
     {
-      source === "seed" && (
-        <p class="mt-8 inline-block rounded bg-white/5 px-3 py-1 text-xs text-white/50">
-          {articleUI.seedNotice}
-        </p>
-      )
+      paragraphes.map((p) => (
+        <p class="first-letter:text-4xl first-letter:font-black first-letter:text-jaune first-letter:mr-1 first-letter:float-left">{p}</p>
+      ))
     }
   </div>
+
+  <!-- Author Bio Card Footer -->
+  <div class="mt-14 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6">
+    <div class="h-14 w-14 rounded-full bg-slate-900 text-jaune font-black text-lg flex items-center justify-center shrink-0 border-2 border-jaune/40">
+      KC
+    </div>
+    <div class="text-center sm:text-left flex-1">
+      <h3 class="font-title text-base font-extrabold text-slate-900 mb-1">
+        {article.auteurNom ?? "Rédaction Kiveclair"}
+      </h3>
+      <p class="text-xs text-slate-600 leading-relaxed mb-4">
+        Le média Kiveclair publie des synthèses et des enquêtes indépendantes sur le Bitcoin, l'intelligence artificielle et les technologies libres en RDC et en Afrique.
+      </p>
+      <a href="https://community.kiveclair.com" class="text-xs font-bold text-jaune hover:underline">
+        Rejoindre notre collectif de rédacteurs →
+      </a>
+    </div>
+  </div>
+
+  {
+    source === "seed" && (
+      <p class="mt-8 text-center text-xs text-slate-400">
+        {articleUI.seedNotice ?? "Article de démonstration de la rédaction Kiveclair."}
+      </p>
+    )
+  }
 </article>
 
-<section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
-  <h2 class="font-title text-xl font-bold text-jaune">{articleUI.bandeauTitle}</h2>
-  <p class="mt-2 max-w-2xl text-white/70">
-    {articleUI.bandeauText}
-  </p>
+<!-- Call to Action Banner -->
+<section class="my-14 rounded-2xl border border-jaune/30 bg-gradient-to-r from-slate-900 to-slate-950 p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+  <div class="max-w-xl">
+    <span class="inline-block rounded-md bg-jaune/20 px-3 py-1 text-2xs font-extrabold text-jaune uppercase tracking-wider mb-2">
+      ⚡ Écosystème Kiveclair
+    </span>
+    <h2 class="font-title text-2xl sm:text-3xl font-extrabold text-white mb-2">{articleUI.bandeauTitle ?? "Envie d'aller plus loin ?"}</h2>
+    <p class="text-sm text-slate-300 leading-relaxed">
+      {articleUI.bandeauText ?? "Rejoignez notre réseau de formations, participez à nos événements locaux ou accédez à nos outils Open Source."}
+    </p>
+  </div>
   <a
-    href={base || "/"}
-    class="mt-4 inline-block rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
+    href="https://academy.kiveclair.com"
+    class="shrink-0 rounded-xl bg-jaune px-7 py-3.5 font-black text-slate-950 shadow-lg hover:bg-yellow-400 transition transform hover:-translate-y-0.5"
   >
-    {articleUI.bandeauCta}
+    {articleUI.bandeauCta ?? "Explorer l'Academy"}
   </a>
 </section>
+

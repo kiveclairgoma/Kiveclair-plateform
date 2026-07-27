@@ -18,8 +18,11 @@ export interface ArticleRow {
   contenu: string;
   categorie: string | null;
   auteurId: number | null;
+  auteurNom?: string;
   datePub: Date;
   statut: string;
+  coverImage?: string;
+  readTime?: string;
 }
 
 export interface VeilleRow {
@@ -32,15 +35,12 @@ export interface VeilleRow {
   statut: string;
 }
 
-
-
 export interface DataResult<T> {
   rows: T[];
   source: "db" | "seed";
 }
 
 const day = 86_400_000;
-const inDays = (n: number) => new Date(Date.now() + n * day);
 const agoDays = (n: number) => new Date(Date.now() - n * day);
 
 /** Garde-fou : ne jamais laisser le build bloquer sur une base lente. */
@@ -52,14 +52,11 @@ async function safeQuery<T>(query: Promise<T[]>, fallback: T[]): Promise<DataRes
   } catch {
     return { rows: fallback, source: "seed" };
   }
-  // DB joignable mais vide -> on préfère le seed pour un site toujours vivant.
   if (!rows || rows.length === 0) {
     return { rows: fallback, source: "seed" };
   }
   return { rows, source: "db" };
 }
-
-// ───────────────────────── Seed de secours (réaliste, 4 piliers) ─────────────────────────
 
 function slugify(s: string): string {
   return s
@@ -76,44 +73,88 @@ const seedArticles: ArticleRow[] = [
     titre: "Pourquoi posséder ses clés Bitcoin change tout en RDC",
     slug: slugify("Pourquoi posséder ses clés Bitcoin change tout en RDC"),
     contenu:
-      "L'inflation ronge l'épargne, les virements internationaux coûtent cher et mettent des jours. Avec un portefeuille auto-déposé, c'est toi qui tiens tes clés — personne d'autre ne peut geler ton argent. On revient sur les bases : clé privée, phrase mnémonique, et pourquoi on ne confie jamais ses sats à un tiers. Le réseau Lightning ajoute la cerise : un paiement à Goma ou à Kinshasa, instantané et pour quelques francs de frais. Cet article est une introduction terrain, sans jargon, pour ceux qui veulent comprendre avant d'agir.",
+      "L'inflation ronge l'épargne, les virements internationaux coûtent cher et mettent des jours. Avec un portefeuille auto-déposé (non-custodial), c'est toi qui tiens tes clés privées — personne d'autre ne peut geler ton argent ni imposer de frais abusifs.\n\nDans cet article, nous revenons sur les fondamentaux indispensables : la différence entre une plateforme d'échange centralisée et un portefeuille personnel, le rôle d'une phrase mnémonique de 12 ou 24 mots, et les règles d'or de la sécurité physique et numérique.\n\nLe réseau Lightning Network apporte la touche finale : des paiements instantanés de Goma à Kinshasa pour une fraction de centime de frais. Une souveraineté monétaire concrète et accessible à chacun.",
     categorie: "Bitcoin",
-    auteurId: null,
-    datePub: agoDays(6),
+    auteurId: 1,
+    auteurNom: "Rédaction Kiveclair",
+    datePub: agoDays(2),
     statut: "approved",
+    coverImage: "/images/events/ecole_bitcoin.png",
+    readTime: "4 min",
   },
   {
     id: 2,
-    titre: "L'IA qu'on maîtrise : trois outils utiles au quotidien",
-    slug: slugify("L'IA qu'on maîtrise : trois outils utiles au quotidien"),
+    titre: "L'IA qu'on maîtrise : trois outils indispensables au quotidien",
+    slug: slugify("L'IA qu'on maîtrise : trois outils indispensables au quotidien"),
     contenu:
-      "L'intelligence artificielle n'est pas qu'une promesse venue d'ailleurs. En RDC, elle sert déjà à traduire des cours en swahili, à rédiger des offres pour des marchés locaux, à classer des récoltes. L'enjeu n'est pas d'être un chercheur, mais de maîtriser des outils : un assistant de rédaction, un transcripteur de réunion, un classifieur d'images. On présente trois usages concrets testés par la communauté Kiveclair, avec leurs limites et leur coût réel. L'objectif : que l'IA soit un levier, pas une dépendance.",
+      "L'intelligence artificielle générative n'est pas qu'une promesse abstraite réservée aux géants de la Silicon Valley. En RDC et en Afrique subsaharienne, elle devient un accélérateur puissant pour l'éducation, le développement de logiciels et l'entrepreneuriat.\n\nNous analysons trois cas d'usage concrets testés par les membres du Hub Kiveclair :\n1. La génération automatique de documentation et d'explications de code.\n2. La transcription et synthèse instantanée de réunions communautaires.\n3. La traduction et l'adaptation locale de contenus éducatifs en Swahili et Lingala.\n\nDécouvrez nos recommandations d'outils open source et d'API accessibles à coût réduit.",
     categorie: "IA",
-    auteurId: null,
-    datePub: agoDays(13),
+    auteurId: 2,
+    auteurNom: "Cellule IA & Tech",
+    datePub: agoDays(4),
     statut: "approved",
+    coverImage: "/images/generated/hero.png",
+    readTime: "5 min",
+  },
+  {
+    id: 3,
+    titre: "Construire un miroir local Open Source à Goma : Le guide terrain",
+    slug: slugify("Construire un miroir local Open Source à Goma : Le guide terrain"),
+    contenu:
+      "La connectivité Internet reste un défi majeur pour les développeurs et étudiants à Goma. Pour pallier cette contrainte, le Pôle Open Hub Kiveclair a mis en place un miroir local de paquets Linux et de dépendances logicielle.\n\nGrâce à cette infrastructure locale, les téléchargements de paquets Ubuntu, Debian et npm s'effectuent à la vitesse du réseau local (LAN), économisant ainsi une bande passante précieuse et accélérant les sessions de formation collective.\n\nRetrouvez le schéma d'architecture et les scripts d'automatisation utilisés pour déployer cette solution dans vos propres espaces communautaires.",
+    categorie: "Open Source",
+    auteurId: 3,
+    auteurNom: "Pôle Open Hub",
+    datePub: agoDays(7),
+    statut: "approved",
+    coverImage: "/images/events/conference_joie_plaza.png",
+    readTime: "6 min",
+  },
+  {
+    id: 4,
+    titre: "Financer sa startup tech en Afrique grâce au réseau Lightning",
+    slug: slugify("Financer sa startup tech en Afrique grâce au réseau Lightning"),
+    contenu:
+      "Comment lever des fonds micro-grainés auprès d'une communauté mondiale sans intermédiaire bancaire ? Le protocole Lightning Network et les outils de crowdfunding souverain comme Geyser permettent aux entrepreneurs africains d'obtenir du soutien direct.\n\nAnalyse détaillée des modèles de micropaiement, des transactions streaming et des témoignages de créateurs ayant financé leurs projets open source grâce au réseau Bitcoin.",
+    categorie: "Entrepreneuriat",
+    auteurId: 4,
+    auteurNom: "Kiveclair Ventures",
+    datePub: agoDays(10),
+    statut: "approved",
+    coverImage: "/images/events/trezor_academy.png",
+    readTime: "5 min",
   },
 ];
 
 const seedVeille: VeilleRow[] = [
   {
     id: 1,
-    date: agoDays(3),
-    source: "Open Hub",
-    titre: "Miroir de paquets Debian déployé à Goma",
+    date: agoDays(1),
+    source: "Open Hub Kiveclair",
+    titre: "Miroir de paquets Debian & npm déployé à Goma",
     resume:
-      "Un dépôt local reflète les paquets essentiels pour installer sans connexion stable. Trois villes déjà couvertes, économie de bande passante notable.",
+      "Un dépôt local reflète les paquets essentiels pour installer et builder sans dépendre d'une connexion Internet instable. Trois pôles déjà couverts avec des vitesses de téléchargement multipliées par 10.",
     liens: ["https://hub.kiveclair.com"],
     statut: "approved",
   },
   {
     id: 2,
-    date: agoDays(6),
-    source: "Bitcoin Club",
-    titre: "Paiement Lightning en direct lors d'un meetup à Lubumbashi",
+    date: agoDays(3),
+    source: "Bitcoin Club RDC",
+    titre: "Paiements Lightning en direct lors du Meetup Bitcoin à Lubumbashi",
     resume:
-      "Micro-paiement quasi gratuit testé en direct. Discussion sur les cas d'usage au Katanga : commerçants, restauration, petits services.",
+      "Micro-paiements instantanés et quasi gratuits testés en conditions réelles avec des commerçants partenaires au Katanga.",
     liens: ["https://events.kiveclair.com"],
+    statut: "approved",
+  },
+  {
+    id: 3,
+    date: agoDays(5),
+    source: "Kiveclair AI Lab",
+    titre: "Sortie de DeepSeek V3 & Llama 3.3 en version locale optimisée",
+    resume:
+      "Benchmark des modèles open-weight légers exécutables sur de petits serveurs locaux sans GPU industriel.",
+    liens: ["https://kiveclair.com"],
     statut: "approved",
   },
 ];
