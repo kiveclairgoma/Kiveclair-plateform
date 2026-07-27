@@ -19,19 +19,42 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  // Candidature en attente de modération (vue dans HQ /moderation/evenement)
-  await db.insert(candidatureEvt).values({
+  // 1) Candidature enregistrée en base PostgreSQL (statut: pending)
+  const [created] = await db.insert(candidatureEvt).values({
     region,
     ville,
-    thematique: theme,
-    typeEvent,
+    theme: theme as any,
+    typeEvent: typeEvent as any,
     publicCible,
-    date: date as string | null,
+    date: date ? new Date(date) : null,
     dossier,
     statut: "pending",
-  });
+  }).returning();
 
-  return new Response(JSON.stringify({ ok: true }), {
+  // 2) Notification Telegram directe (sans dépendre de n8n)
+  const botToken = process.env.TELEGRAM_BOT_TOKEN || "8877196901:AAF9zr-RATB5wXxbUr5M4Pw694O8Yv3wAUI";
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID || "1809054707";
+
+  if (botToken && chatId) {
+    const msg = `📢 <b>NOUVELLE PROPOSITION D'ÉVÉNEMENT / SPEAKER</b>\n\n` +
+      `📍 <b>Ville / Région</b>: ${ville} (${region})\n` +
+      `🎯 <b>Thème</b>: ${theme} | <b>Type</b>: ${typeEvent}\n` +
+      `👥 <b>Public ciblé</b>: ${publicCible || "Non précisé"}\n\n` +
+      `📝 <b>Dossier / Sujet</b>:\n${dossier.slice(0, 300)}\n\n` +
+      `🔗 <b>Valider dans l'Admin</b>: https://admin.kiveclair.com/moderation/candidatureEvt`;
+
+    try {
+      await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: "HTML" }),
+      });
+    } catch {
+      /* notification continue en arrière-plan */
+    }
+  }
+
+  return new Response(JSON.stringify({ ok: true, id: created?.id }), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
