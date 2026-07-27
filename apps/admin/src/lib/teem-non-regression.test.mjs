@@ -105,7 +105,7 @@ test("les vues Teem conservent leurs interactions principales", async () => {
     readFile("apps/admin/src/pages/taches.astro", "utf8"),
     readFile("apps/admin/src/pages/agenda.astro", "utf8"),
     readFile("apps/admin/src/pages/equipe.astro", "utf8"),
-    readFile("apps/admin/src/pages/index.astro", "utf8"),
+    readFile("apps/admin/src/pages/gestion.astro", "utf8"),
   ]);
   assert.match(tasks, /data-dropzone/);
   assert.match(tasks, /\/api\/teem\/task\.transition/);

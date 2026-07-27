@@ -1,0 +1,66 @@
+---
+import Admin from "../../layouts/Admin.astro";
+
+export const prerender = false;
+---
+
+<Admin title="Réseaux sociaux — Kiveclair Admin" mode="oversight" activeOversight="social">
+  <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Réseaux sociaux</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Publications, programmation et analytics sociales via Postiz.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="https://postiz.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">
+        Ouvrir Postiz ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Cartes Plateformes -->
+  <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {[
+      { name: "LinkedIn", icon: "💼", color: "bg-blue-50 border-blue-200", text: "text-blue-700", stat: "Connecté" },
+      { name: "X (Twitter)", icon: "🐦", color: "bg-gray-50 border-gray-200", text: "text-gray-700", stat: "À configurer" },
+      { name: "Instagram", icon: "📷", color: "bg-pink-50 border-pink-200", text: "text-pink-700", stat: "À configurer" },
+      { name: "Facebook", icon: "📘", color: "bg-indigo-50 border-indigo-200", text: "text-indigo-700", stat: "À configurer" },
+    ].map((p) => (
+      <div class={`rounded-2xl border p-5 shadow-sm ${p.color}`}>
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">{p.icon}</span>
+          <span class={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${p.stat === "Connecté" ? "bg-emerald-100 text-emerald-700" : "bg-gray-200 text-gray-600"}`}>
+            {p.stat}
+          </span>
+        </div>
+        <h3 class={`font-title text-sm font-bold mt-3 ${p.text}`}>{p.name}</h3>
+      </div>
+    ))}
+  </div>
+
+  <!-- Intégration Postiz -->
+  <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">📱 Postiz — Centre de publication</h2>
+    <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <a href="https://postiz.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl border border-gray-200 bg-gray-50 p-5 hover:border-amber-300 transition text-center">
+        <span class="text-3xl">📅</span>
+        <h3 class="font-title text-sm font-bold text-gray-900 mt-2">Posts programmés</h3>
+        <p class="text-xs text-gray-500 mt-1">Voir et gérer les publications planifiées</p>
+      </a>
+      <a href="https://postiz.kiveclair.com/analytics" target="_blank" rel="noreferrer noopener" class="rounded-xl border border-gray-200 bg-gray-50 p-5 hover:border-amber-300 transition text-center">
+        <span class="text-3xl">📊</span>
+        <h3 class="font-title text-sm font-bold text-gray-900 mt-2">Analytics</h3>
+        <p class="text-xs text-gray-500 mt-1">Performances par plateforme et par post</p>
+      </a>
+      <a href="/moderation/socialDraft" class="rounded-xl border border-gray-200 bg-gray-50 p-5 hover:border-amber-300 transition text-center">
+        <span class="text-3xl">✍️</span>
+        <h3 class="font-title text-sm font-bold text-gray-900 mt-2">Brouillons sociaux</h3>
+        <p class="text-xs text-gray-500 mt-1">Valider les drafts avant publication</p>
+      </a>
+      <a href="/moderation/articleDraft" class="rounded-xl border border-gray-200 bg-gray-50 p-5 hover:border-amber-300 transition text-center">
+        <span class="text-3xl">📝</span>
+        <h3 class="font-title text-sm font-bold text-gray-900 mt-2">Brouillons d'articles</h3>
+        <p class="text-xs text-gray-500 mt-1">Approuver les articles avant mise en ligne</p>
+      </a>
+    </div>
+  </section>
+</Admin>

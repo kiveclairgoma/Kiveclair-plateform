@@ -7,10 +7,11 @@ import { canAccessAdmin, canManageMembers } from "./lib/security";
 // IMPORTANT : imports Drizzle LAZY (dans onRequest) pour éviter « and is not defined ».
 // La passerelle n8n n’utilise pas de session humaine : elle applique sa propre
 // authentification HMAC, horodatage et idempotence dans le handler.
-const PUBLIC_PATHS = ["/login", "/api/login", "/api/internal/n8n", "/api/telegram"];
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/internal/n8n", "/api/telegram", "/api/google"];
 
 export const onRequest = defineMiddleware(async ({ cookies, locals, url, redirect }, next) => {
   locals.membre = null;
+  (locals as any).adminMode = cookies.get("kv_admin_mode")?.value ?? "management";
 
   const sessionId = cookies.get("kv_session")?.value;
   if (sessionId) {

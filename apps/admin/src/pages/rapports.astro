@@ -1,20 +1,23 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+import { getTokenInfo } from "../lib/google-auth";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
 
-const [documents, signed, events, tasks, transactions, scopes] = await Promise.all([
+const [documents, signed, events, tasks, transactions, scopes, googleInfo] = await Promise.all([
   listTeemRows("teemDocument", 250),
   listTeemRows("teemSignedDocument", 250),
   listTeemRows("teemEvent", 250),
   listTeemRows("teemTask", 250),
   listTeemRows("teemTransaction", 250),
-  activeTeemScopes(actor.id)
+  activeTeemScopes(actor.id),
+  getTokenInfo(actor.id).catch(() => null),
 ]);
 
 const canWrite = canWriteTeem(actor.role, scopes, "documents");
+const googleConnected = googleInfo !== null;
 
 const reports = documents.filter((row) => {
   const cat = field(row, "category", "categorie").toLowerCase();
@@ -28,33 +31,63 @@ const reportEntries = reports.map((report) => ({
   path: field(report, "filePath"),
   createdAt: field(report, "createdAt"),
   isUrl: /^https?:\/\//.test(field(report, "filePath")),
-  isGoogle: field(report, "filePath").includes("google.com") || field(report, "filePath").includes("drive.google.com")
+  isGoogle: field(report, "filePath").includes("google.com") || field(report, "filePath").includes("drive.google.com"),
 }));
 
 const completed = tasks.filter((row) => field(row, "statut", "status") === "done").length;
 const debits = transactions
   .filter((row) => field(row, "type") === "debit")
   .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+
+const successMsg = Astro.url.searchParams.get("google_connected") === "1"
+  ? "✅ Compte Google connecté avec succès !"
+  : Astro.url.searchParams.get("google_disconnected") === "1"
+  ? "🔌 Compte Google déconnecté."
+  : Astro.url.searchParams.get("google_error")
+  ? `⚠️ Erreur : ${Astro.url.searchParams.get("google_error")}`
+  : "";
 ---
 
-<Admin title="Rapports & Google Workspace — Kiveclair Admin" active="rapport">
+<Admin title="Rapports & Espace Google — Kiveclair Admin" mode="oversight" activeOversight="google">
   <div class="space-y-6">
-    
     <!-- En-tête -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1 class="font-title text-3xl font-extrabold text-gray-900">Rapports & Archives Google</h1>
-        <p class="text-sm text-gray-500 font-medium mt-1">Synthèse opérationnelle, intégration Google Workspace / Drive & signatures.</p>
+        <h1 class="font-title text-3xl font-extrabold text-gray-900">Rapports & Espace Google</h1>
+        <p class="text-sm text-gray-500 font-medium mt-1">Synthèse opérationnelle, intégration Google Workspace, Drive, Gmail & signatures.</p>
       </div>
-      <div class="flex items-center gap-3">
-        <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition">
-          📂 Ouvrir Google Drive
-        </a>
-        <a href="/agents" class="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-gray-800 transition">
-          🤖 Centre Agents IA →
-        </a>
+      <div class="flex flex-wrap items-center gap-3">
+        {googleConnected ? (
+          <>
+            <span id="google-badge" class="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700">
+              <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              {googleInfo?.email ?? "Google connecté"}
+            </span>
+            <form method="post" action="/api/google/disconnect" onsubmit="return confirm('Déconnecter votre compte Google ?');" class="inline">
+              <button type="submit" class="rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition">
+                Déconnecter
+              </button>
+            </form>
+          </>
+        ) : (
+          <a href="/api/google/auth?returnPath=/rapport" class="inline-flex items-center gap-2 rounded-xl bg-white border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-800 shadow-sm hover:shadow-md hover:border-gray-400 transition-all">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Connecter Google Workspace
+          </a>
+        )}
+        {googleConnected && (
+          <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">
+            📂 Drive
+          </a>
+        )}
       </div>
     </div>
+
+    {successMsg && (
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800">
+        {successMsg}
+      </div>
+    )}
 
     <!-- Métriques Clés -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -67,118 +100,427 @@ const debits = transactions
         <h2 class="font-title text-2xl font-black text-emerald-600 mt-1">{completed} / {tasks.length}</h2>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <span class="text-xs font-bold text-gray-400 uppercase">Dépenses Enregistrées</span>
+        <span class="text-xs font-bold text-gray-400 uppercase">Dépenses</span>
         <h2 class="font-title text-2xl font-black text-gray-900 mt-1">{debits.toLocaleString("fr-FR")} $</h2>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <span class="text-xs font-bold text-gray-400 uppercase">Archive Google & Docs</span>
-        <h2 class="font-title text-2xl font-black text-amber-600 mt-1">{reportEntries.length}</h2>
+        <span class="text-xs font-bold text-gray-400 uppercase">Google Workspace</span>
+        <h2 class="font-title text-2xl font-black text-amber-600 mt-1">{googleConnected ? "Connecté" : "Non connecté"}</h2>
       </div>
     </div>
 
-    <!-- Formulaire rapide d'ajout de Rapport Google Workspace -->
-    {canWrite && (
-      <section class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="font-title text-base font-bold text-gray-900">🔗 Ajouter un Rapport Google Doc / Sheet / Drive</h2>
-            <p class="text-xs text-gray-600">Liez un rapport Google Workspace ou un document d'analyse Kiveclair.</p>
-          </div>
-          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">Google Workspace</span>
+    <!-- ============= ESPACE DE TRAVAIL GOOGLE ============= -->
+    <section class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" id="google-workspace">
+      <div class="bg-gray-50 border-b border-gray-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-title text-lg font-bold text-gray-900 flex items-center gap-2">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Espace de travail Google
+          </h2>
+          <p id="ws-status" class="text-xs text-gray-500 mt-0.5">{googleConnected ? `Connecté en tant que ${googleInfo?.email ?? "—"}` : "Connectez votre compte Google pour accéder à vos emails, Drive, Docs et Sheets."}</p>
         </div>
-        <form method="post" action="/api/teem/document.create" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input type="hidden" name="category" value="Rapport" />
-          <input type="hidden" name="visibleTo" value="all" />
-          <input name="title" maxlength="200" required placeholder="Titre du rapport (ex: Rapport Mensuel Activités - Juillet)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
-          <input type="url" name="url" required placeholder="Lien Google Doc/Sheet (ex: https://docs.google.com/document/d/...)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
-          <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">
-            + Enregistrer le Rapport Google
+        <div class="flex items-center gap-2">
+          {canWrite && (
+            <a href="/documents" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 transition">+ Ajouter un rapport</a>
+          )}
+          <button id="ws-refresh" type="button" class="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition disabled:opacity-50" disabled={!googleConnected}>
+            🔄 Actualiser
           </button>
-        </form>
-      </section>
-    )}
-
-    <!-- Grille des Rapports & Archives -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      
-      <!-- Rapports Google & Fichiers Partagés -->
-      <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-          <h2 class="font-title text-lg font-bold text-gray-900">📑 Rapports Partagés</h2>
-          <span class="text-xs font-bold text-gray-400">{reportEntries.length} rapport(s)</span>
         </div>
+      </div>
 
-        {reportEntries.length === 0 ? (
-          <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
-            Aucun rapport actuellement référencé. Utilisez le formulaire ci-dessus pour ajouter un Google Doc ou un fichier PDF.
+      {googleConnected ? (
+        <div id="ws-content">
+          <!-- Barre d'onglets -->
+          <div class="flex border-b border-gray-200 px-6 gap-1 text-xs font-bold bg-white overflow-x-auto" id="ws-tabs">
+            <button class="ws-tab active" data-tab="email">📧 Gmail</button>
+            <button class="ws-tab" data-tab="drive">📂 Drive</button>
+            <button class="ws-tab" data-tab="docs">📝 Docs</button>
+            <button class="ws-tab" data-tab="sheets">📊 Sheets</button>
+            <button class="ws-tab" data-tab="rapports">📑 Rapports Kiveclair</button>
+            <button class="ws-tab" data-tab="signatures">✍️ Signatures</button>
           </div>
-        ) : (
-          <div class="space-y-3">
-            {reportEntries.map(({ id, title, path, isUrl, isGoogle, createdAt }) => (
-              <div class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-4 hover:border-amber-200 transition">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2">
-                    <span class="text-base">{isGoogle ? "📄" : "📑"}</span>
-                    <h3 class="font-title text-sm font-bold text-gray-900">{title}</h3>
-                  </div>
-                  <p class="text-xs text-gray-400">{createdAt}</p>
-                </div>
 
-                <div class="flex items-center gap-2">
-                  {isUrl && (
-                    <a href={path} target="_blank" rel="noreferrer noopener" class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition">
-                      {isGoogle ? "Ouvrir Google Doc" : "Consulter"} ↗
-                    </a>
-                  )}
-                  {canWrite && (
-                    <form method="post" action="/api/teem/document.delete" onsubmit="return confirm('Supprimer ce rapport ?');" class="inline">
-                      <input type="hidden" name="id" value={id} />
-                      <button type="submit" class="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer">🗑️</button>
-                    </form>
-                  )}
-                </div>
+          <!-- Panneau Gmail -->
+          <div id="panel-email" class="ws-panel p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-title text-sm font-bold text-gray-900">Boîte de réception récente</h3>
+              <input id="gmail-search" type="text" placeholder="Rechercher dans Gmail..." class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs w-56 focus:border-jaune focus:outline-none" />
+            </div>
+            <div id="gmail-list" class="space-y-2">
+              <div class="animate-pulse space-y-3">
+                <div class="h-12 bg-gray-100 rounded-xl"></div>
+                <div class="h-12 bg-gray-100 rounded-xl"></div>
+                <div class="h-12 bg-gray-100 rounded-xl"></div>
               </div>
-            ))}
+            </div>
           </div>
-        )}
-      </section>
 
-      <!-- Archive Signatures & Conformité -->
-      <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-          <h2 class="font-title text-lg font-bold text-gray-900">✍️ Archive des Signatures</h2>
-          <span class="text-xs font-bold text-gray-400">{signed.length} document(s)</span>
-        </div>
-
-        {signed.length === 0 ? (
-          <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
-            Aucun document signé archivé.
+          <!-- Panneau Drive -->
+          <div id="panel-drive" class="ws-panel p-6 hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-title text-sm font-bold text-gray-900">Fichiers récents</h3>
+              <div class="flex items-center gap-2">
+                <input id="drive-search" type="text" placeholder="Rechercher dans Drive..." class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs w-56 focus:border-jaune focus:outline-none" />
+                <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition">Ouvrir Drive ↗</a>
+              </div>
+            </div>
+            <div id="drive-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="animate-pulse col-span-full space-y-3">
+                <div class="h-20 bg-gray-100 rounded-xl"></div>
+                <div class="h-20 bg-gray-100 rounded-xl"></div>
+              </div>
+            </div>
           </div>
-        ) : (
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-gray-50 text-gray-400 uppercase font-bold">
-                <tr>
-                  <th class="p-3">Document</th>
-                  <th class="p-3">Auteur</th>
-                  <th class="p-3">Date</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-100 text-gray-700 font-medium">
-                {signed.map((row) => (
-                  <tr>
-                    <td class="p-3 font-bold text-gray-900">{field(row, "title")}</td>
-                    <td class="p-3">{field(row, "createdBy")}</td>
-                    <td class="p-3 text-gray-400">{field(row, "createdAt")}</td>
-                  </tr>
+
+          <!-- Panneau Docs -->
+          <div id="panel-docs" class="ws-panel p-6 hidden">
+            <h3 class="font-title text-sm font-bold text-gray-900 mb-4">Google Docs récents</h3>
+            <div id="docs-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="animate-pulse col-span-full space-y-3">
+                <div class="h-20 bg-gray-100 rounded-xl"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panneau Sheets -->
+          <div id="panel-sheets" class="ws-panel p-6 hidden">
+            <h3 class="font-title text-sm font-bold text-gray-900 mb-4">Google Sheets récents</h3>
+            <div id="sheets-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="animate-pulse col-span-full space-y-3">
+                <div class="h-20 bg-gray-100 rounded-xl"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panneau Rapports Kiveclair -->
+          <div id="panel-rapports" class="ws-panel p-6 hidden">
+            <!-- Formulaire rapide -->
+            {canWrite && (
+              <section class="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 mb-6">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 class="font-title text-sm font-bold text-gray-900">🔗 Ajouter un Rapport Google Doc / Sheet</h3>
+                    <p class="text-xs text-gray-600">Liez un rapport Google Workspace ou un document d'analyse Kiveclair.</p>
+                  </div>
+                  <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">Google Workspace</span>
+                </div>
+                <form method="post" action="/api/teem/document.create" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input type="hidden" name="category" value="Rapport" />
+                  <input type="hidden" name="visibleTo" value="all" />
+                  <input name="title" maxlength="200" required placeholder="Titre du rapport (ex: Rapport Mensuel - Juillet)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+                  <input type="url" name="url" required placeholder="Lien Google Doc/Sheet (ex: https://docs.google.com/...)" class="rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none" />
+                  <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">+ Enregistrer</button>
+                </form>
+              </section>
+            )}
+
+            {reportEntries.length === 0 ? (
+              <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
+                Aucun rapport référencé. Ajoutez un Google Doc ou un fichier ci-dessus.
+              </div>
+            ) : (
+              <div class="space-y-3">
+                {reportEntries.map(({ id, title, path, isUrl, isGoogle, createdAt }) => (
+                  <div class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-4 hover:border-amber-200 transition">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2">
+                        <span class="text-base">{isGoogle ? "📄" : "📑"}</span>
+                        <h3 class="font-title text-sm font-bold text-gray-900">{title}</h3>
+                      </div>
+                      <p class="text-xs text-gray-400">{createdAt}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      {isUrl && (
+                        <a href={path} target="_blank" rel="noreferrer noopener" class="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition">
+                          {isGoogle ? "Ouvrir" : "Consulter"} ↗
+                        </a>
+                      )}
+                      {canWrite && (
+                        <form method="post" action="/api/teem/document.delete" onsubmit="return confirm('Supprimer ce rapport ?');" class="inline">
+                          <input type="hidden" name="id" value={id} />
+                          <button type="submit" class="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer">🗑️</button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            )}
           </div>
-        )}
-      </section>
 
-    </div>
-
+          <!-- Panneau Signatures -->
+          <div id="panel-signatures" class="ws-panel p-6 hidden">
+            <h3 class="font-title text-sm font-bold text-gray-900 mb-4">Archive des Signatures ({signed.length})</h3>
+            {signed.length === 0 ? (
+              <div class="rounded-xl border border-dashed border-gray-200 p-8 text-center text-xs font-medium text-gray-400">
+                Aucun document signé archivé.
+              </div>
+            ) : (
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-gray-50 text-gray-400 uppercase font-bold">
+                    <tr><th class="p-3">Document</th><th class="p-3">Auteur</th><th class="p-3">Date</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100 text-gray-700 font-medium">
+                    {signed.map((row) => (
+                      <tr>
+                        <td class="p-3 font-bold text-gray-900">{field(row, "title")}</td>
+                        <td class="p-3">{field(row, "createdBy")}</td>
+                        <td class="p-3 text-gray-400">{field(row, "createdAt")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div class="p-12 text-center">
+          <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gray-100">
+            <svg class="w-10 h-10 text-gray-400" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+          </div>
+          <h3 class="font-title text-lg font-bold text-gray-900 mb-2">Connectez votre compte Google</h3>
+          <p class="text-sm text-gray-500 max-w-md mx-auto mb-6">
+            Accédez à vos emails Gmail, documents Drive, Google Docs et Sheets directement depuis Kiveclair Admin.
+            Vos tokens sont chiffrés avec la clé de coffre-fort Teem.
+          </p>
+          <a href="/api/google/auth?returnPath=/rapport" class="inline-flex items-center gap-2 rounded-xl bg-jaune px-6 py-3 text-sm font-bold text-gray-900 shadow-md hover:bg-amber-400 transition-all">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Connecter Google Workspace
+          </a>
+        </div>
+      )}
+    </section>
   </div>
 </Admin>
+
+<script>
+  // === Google Workspace client interactif ===
+  const wsRefresh = document.getElementById("ws-refresh") as HTMLButtonElement | null;
+  const wsStatus = document.getElementById("ws-status");
+  const gmailList = document.getElementById("gmail-list");
+  const driveList = document.getElementById("drive-list");
+  const docsList = document.getElementById("docs-list");
+  const sheetsList = document.getElementById("sheets-list");
+  const gmailSearch = document.getElementById("gmail-search") as HTMLInputElement | null;
+  const driveSearch = document.getElementById("drive-search") as HTMLInputElement | null;
+
+  let currentTab = "email";
+
+  // Onglets
+  document.querySelectorAll(".ws-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = (tab as HTMLElement).dataset.tab;
+      if (!target) return;
+      currentTab = target;
+      document.querySelectorAll(".ws-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".ws-panel").forEach((p) => p.classList.add("hidden"));
+      const panel = document.getElementById(`panel-${target}`);
+      if (panel) panel.classList.remove("hidden");
+      if (target === "email") loadGmail();
+      else if (target === "drive") loadDrive();
+      else if (target === "docs") loadDocs();
+      else if (target === "sheets") loadSheets();
+    });
+  });
+
+  // Actualiser
+  wsRefresh?.addEventListener("click", () => {
+    if (currentTab === "email") loadGmail();
+    else if (currentTab === "drive") loadDrive();
+    else if (currentTab === "docs") loadDocs();
+    else if (currentTab === "sheets") loadSheets();
+  });
+
+  // Recherche Gmail
+  let gmailTimer: ReturnType<typeof setTimeout>;
+  gmailSearch?.addEventListener("input", () => {
+    clearTimeout(gmailTimer);
+    gmailTimer = setTimeout(loadGmail, 500);
+  });
+
+  // Recherche Drive
+  let driveTimer: ReturnType<typeof setTimeout>;
+  driveSearch?.addEventListener("input", () => {
+    clearTimeout(driveTimer);
+    driveTimer = setTimeout(loadDrive, 500);
+  });
+
+  function formatDate(ts: string): string {
+    if (!ts) return "";
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return ts.slice(0, 10);
+    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function parseHeader(headers: Array<{ name: string; value: string }> | undefined, name: string): string {
+    return headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "—";
+  }
+
+  function getFileIcon(mimeType: string): string {
+    if (mimeType.includes("folder")) return "📁";
+    if (mimeType.includes("document") || mimeType.includes("docx")) return "📝";
+    if (mimeType.includes("spreadsheet") || mimeType.includes("sheet")) return "📊";
+    if (mimeType.includes("presentation")) return "📽️";
+    if (mimeType.includes("pdf")) return "📕";
+    if (mimeType.includes("image")) return "🖼️";
+    if (mimeType.includes("video")) return "🎬";
+    return "📄";
+  }
+
+  async function loadGmail() {
+    if (!gmailList) return;
+    const q = gmailSearch?.value?.trim() || undefined;
+    const params = new URLSearchParams({ service: "gmail", maxResults: "15" });
+    if (q) params.set("q", q);
+
+    gmailList.innerHTML = '<div class="animate-pulse space-y-3"><div class="h-12 bg-gray-100 rounded-xl"></div><div class="h-12 bg-gray-100 rounded-xl"></div><div class="h-12 bg-gray-100 rounded-xl"></div></div>';
+
+    try {
+      const res = await fetch(`/api/google/workspace?${params}`);
+      const data = await res.json();
+      if (!data.ok || !data.gmail?.messages) {
+        gmailList.innerHTML = '<p class="text-sm text-gray-400 italic py-6 text-center">Aucun email récent ou erreur de connexion.</p>';
+        return;
+      }
+
+      const msgs = data.gmail.messages;
+      if (!msgs.length) {
+        gmailList.innerHTML = '<p class="text-sm text-gray-400 italic py-6 text-center">Boîte de réception vide.</p>';
+        return;
+      }
+
+      gmailList.innerHTML = msgs.map((m: any) => {
+        const from = parseHeader(m.payload?.headers, "From");
+        const subject = parseHeader(m.payload?.headers, "Subject");
+        const date = parseHeader(m.payload?.headers, "Date");
+        return `<div class="flex items-start gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-gray-200 transition">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">${from.charAt(0).toUpperCase()}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-gray-900 truncate">${escapeHtml(from)}</p>
+              <span class="text-[11px] text-gray-400 whitespace-nowrap">${escapeHtml(date)}</span>
+            </div>
+            <p class="text-xs font-semibold text-gray-700 mt-0.5 truncate">${escapeHtml(subject)}</p>
+            <p class="text-[11px] text-gray-500 mt-0.5 line-clamp-1">${escapeHtml(m.snippet ?? "")}</p>
+          </div>
+        </div>`;
+      }).join("");
+    } catch {
+      gmailList.innerHTML = '<p class="text-sm text-red-400 italic py-6 text-center">Erreur de connexion à Gmail.</p>';
+    }
+  }
+
+  async function loadDrive() {
+    if (!driveList) return;
+    const q = driveSearch?.value?.trim() || undefined;
+    const params = new URLSearchParams({ service: "drive", maxResults: "24" });
+    if (q) params.set("q", `name contains '${q}'`);
+
+    driveList.innerHTML = '<div class="animate-pulse col-span-full space-y-3"><div class="h-20 bg-gray-100 rounded-xl"></div><div class="h-20 bg-gray-100 rounded-xl"></div></div>';
+
+    try {
+      const res = await fetch(`/api/google/workspace?${params}`);
+      const data = await res.json();
+      if (!data.ok || !data.drive?.files) {
+        driveList.innerHTML = '<p class="col-span-full text-sm text-gray-400 italic py-6 text-center">Aucun fichier récent.</p>';
+        return;
+      }
+
+      const files = data.drive.files;
+      if (!files.length) {
+        driveList.innerHTML = '<p class="col-span-full text-sm text-gray-400 italic py-6 text-center">Drive vide.</p>';
+        return;
+      }
+
+      // Filtrer Docs vs Sheets pour les onglets dédiés
+      storeDocsSheetsData(files);
+
+      driveList.innerHTML = files.map((f: any) => `
+        <a href="${f.webViewLink ?? "#"}" target="_blank" rel="noreferrer noopener" class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:border-amber-200 hover:bg-white transition group">
+          <span class="text-2xl">${getFileIcon(f.mimeType ?? "")}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-gray-900 truncate group-hover:text-amber-700 transition">${escapeHtml(f.name ?? "Sans titre")}</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">${formatDate(f.modifiedTime)} · ${f.owners?.[0]?.displayName ?? ""}</p>
+          </div>
+        </a>
+      `).join("");
+    } catch {
+      driveList.innerHTML = '<p class="col-span-full text-sm text-red-400 italic py-6 text-center">Erreur de connexion à Drive.</p>';
+    }
+  }
+
+  let cachedDocsSheets: any[] = [];
+
+  function storeDocsSheetsData(files: any[]) {
+    cachedDocsSheets = files;
+  }
+
+  function loadDocs() {
+    if (!docsList) return;
+    const docs = cachedDocsSheets.filter((f: any) => f.mimeType?.includes("document") || f.mimeType?.includes("docx"));
+    if (!docs.length) {
+      docsList.innerHTML = '<p class="col-span-full text-sm text-gray-400 italic py-6 text-center">Aucun Google Doc récent.</p>';
+      return;
+    }
+    docsList.innerHTML = docs.map((f: any) => `
+      <a href="${f.webViewLink ?? "#"}" target="_blank" rel="noreferrer noopener" class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:border-blue-200 hover:bg-white transition group">
+        <span class="text-xl">📝</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-gray-900 truncate group-hover:text-blue-700 transition">${escapeHtml(f.name ?? "Sans titre")}</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">${formatDate(f.modifiedTime)}</p>
+        </div>
+      </a>
+    `).join("");
+  }
+
+  function loadSheets() {
+    if (!sheetsList) return;
+    const sheets = cachedDocsSheets.filter((f: any) => f.mimeType?.includes("spreadsheet") || f.mimeType?.includes("sheet"));
+    if (!sheets.length) {
+      sheetsList.innerHTML = '<p class="col-span-full text-sm text-gray-400 italic py-6 text-center">Aucun Google Sheet récent.</p>';
+      return;
+    }
+    sheetsList.innerHTML = sheets.map((f: any) => `
+      <a href="${f.webViewLink ?? "#"}" target="_blank" rel="noreferrer noopener" class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:border-emerald-200 hover:bg-white transition group">
+        <span class="text-xl">📊</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-gray-900 truncate group-hover:text-emerald-700 transition">${escapeHtml(f.name ?? "Sans titre")}</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">${formatDate(f.modifiedTime)}</p>
+        </div>
+      </a>
+    `).join("");
+  }
+
+  function escapeHtml(str: string): string {
+    if (!str) return "";
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // Chargement initial
+  loadGmail();
+</script>
+
+<style>
+  .ws-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px solid transparent;
+    color: #6b7280;
+    background: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.78rem;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .ws-tab:hover { color: #111827; border-bottom-color: #e5e7eb; }
+  .ws-tab.active { color: #d97706; border-bottom-color: #d97706; background: rgba(245,158,11,0.04); }
+  .ws-panel {}
+  .ws-panel.hidden { display: none !important; }
+</style>

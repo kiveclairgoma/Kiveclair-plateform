@@ -21,7 +21,7 @@ const statusLabel: Record<string, string> = {
   failed: "Échec",
 };
 
-// Répartition des 12 agents en 3 Pôles d'activité Kiveclair (AgenticOS Studio)
+// Répartition des 12 agents en 3 Pôles d'activité Kiveclair (Studio AgenticOS)
 const poles = [
   {
     id: "media",
@@ -49,48 +49,48 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
 <AdminLayout title="Studio Agents IA — Kiveclair Admin" active="agents">
   
   <!-- Studio Header Bar -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200/80 pb-5 mb-6">
     <div>
-      <div class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
-        <span>MAISON</span> <span>›</span> <span class="text-amber-600">STUDIO IA KIVECLAIR</span>
+      <div class="flex items-center gap-2 text-xs font-bold text-amber-600 uppercase tracking-wider">
+        <span>KIVECLAIR HQ</span> <span>›</span> <span>STUDIO AGENTS IA</span>
       </div>
-      <h1 class="font-title text-2xl font-black text-gray-900 mt-1">Centre des Agents IA</h1>
+      <h1 class="font-title text-2xl font-black text-gray-900 mt-1">Centre d'Orchestration des Agents</h1>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <button 
         id="open-worker-modal" 
         type="button" 
-        class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold text-jaune shadow-sm hover:bg-black transition cursor-pointer"
       >
-        + Nouveau Worker
+        <span>+</span> Nouveau Worker
       </button>
-      <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+      <span class="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 border border-emerald-200">
         <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        {activeCount} / {agents.length} agents actifs
+        {activeCount} / {agents.length} agents opérationnels
       </span>
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700">
+      <span class="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold text-gray-700">
         🔒 {access.label}
       </span>
     </div>
   </div>
 
-  <!-- Studio Layout 2 Colonnes (Style AgenticOS) -->
+  <!-- Studio Layout 2 Colonnes -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     
-    <!-- Colonne Gauche: Pôles & Liste d'Agents Compacte (4 colonnes) -->
-    <div class="lg:col-span-4 space-y-6">
+    <!-- Colonne Gauche: Pôles & Liste d'Agents (4 colonnes) -->
+    <div class="lg:col-span-4 space-y-5">
       {poles.map((pole) => {
         const poleAgents = agents.filter((a) => pole.agentSlugs.includes(a.slug));
         if (poleAgents.length === 0) return null;
 
         return (
           <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs space-y-3">
-            <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-2.5">
               <div>
                 <h2 class="font-title text-xs font-extrabold uppercase tracking-wider text-gray-900">{pole.label}</h2>
-                <p class="text-[11px] text-gray-400 mt-0.5">{pole.description}</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">{pole.description}</p>
               </div>
-              <button data-open-worker-pole={pole.id} class="text-[10px] font-bold text-emerald-600 hover:underline">+ Ajouter</button>
+              <button data-open-worker-pole={pole.id} class="text-[11px] font-bold text-amber-600 hover:text-amber-700 transition">+ Ajouter</button>
             </div>
 
             <div class="space-y-2">
@@ -98,10 +98,10 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
                 <button 
                   type="button"
                   data-select-agent={agent.slug}
-                  class={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${agent.slug === selectedAgent?.slug ? "border-amber-500 bg-amber-50/50 shadow-xs" : "border-gray-100 bg-gray-50/50 hover:bg-gray-50"}`}
+                  class={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${agent.slug === selectedAgent?.slug ? "border-amber-500 bg-amber-50/60 shadow-xs ring-1 ring-amber-500/20" : "border-gray-100 bg-gray-50/50 hover:bg-gray-100/80"}`}
                 >
                   <div class="flex items-center gap-3">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-900 font-title text-xs font-extrabold text-jaune">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-900 font-title text-xs font-black text-jaune shadow-xs">
                       {agent.shortName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
@@ -118,7 +118,7 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
       })}
     </div>
 
-    <!-- Colonne Droite: Espace de Travail par Agent (Studio Tabbed - 8 colonnes) -->
+    <!-- Colonne Droite: Espace de Travail de l'Agent (8 colonnes) -->
     <div class="lg:col-span-8 space-y-6">
       {selectedAgent && (
         <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" id="agent-workspace">
@@ -132,93 +132,92 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
               <div>
                 <div class="flex items-center gap-2">
                   <h2 class="font-title text-xl font-extrabold text-gray-900">{selectedAgent.name}</h2>
-                  <span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 uppercase">
+                  <span class="rounded-lg bg-amber-100/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 uppercase tracking-wide">
                     {selectedAgent.function.split(" ")[0]}
                   </span>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">{selectedAgent.function} · Modèle : <strong class="text-gray-900">Gemini 1.5 Pro</strong></p>
+                <p class="text-xs text-gray-500 mt-1">{selectedAgent.function} · Modèle : <strong class="text-gray-900 font-semibold">Gemini 1.5 Pro / DeepSeek V4</strong></p>
               </div>
             </div>
 
-            <!-- Actions Rapides -->
+            <!-- Actions Rapides Harmonisées -->
             <div class="flex items-center gap-2">
               <button 
-                class="action-btn text-xs px-4 py-2 rounded-xl font-bold bg-jaune text-[#111827] border border-[#9a6a00] hover:bg-amber-400 transition" 
+                class="action-btn text-xs px-4 py-2.5 rounded-xl font-bold bg-amber-500 text-gray-950 hover:bg-amber-400 transition cursor-pointer shadow-xs" 
                 type="button" 
                 data-command={selectedAgent.status === "paused" ? "resume" : "pause"} 
                 data-agent={selectedAgent.slug}
               >
-                {selectedAgent.status === "paused" ? "Activer" : "Mettre en pause"}
+                {selectedAgent.status === "paused" ? "▶ Activer" : "⏸ Mettre en pause"}
               </button>
               <button 
-                class="action-btn secondary text-xs px-4 py-2 rounded-xl font-bold border border-gray-200 bg-white text-gray-900 hover:bg-gray-50 transition" 
+                class="action-btn secondary text-xs px-4 py-2.5 rounded-xl font-bold border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 transition cursor-pointer shadow-xs" 
                 type="button" 
                 data-command="dry-run" 
                 data-agent={selectedAgent.slug}
               >
-                Dry-run
+                ⚡ Test Dry-run
               </button>
             </div>
           </div>
 
-          <!-- Barre d'onglets horizontaux (AgenticOS Tabs) -->
+          <!-- Barre d'onglets épurée -->
           <div class="flex border-b border-gray-200 px-6 gap-6 text-xs font-bold bg-white overflow-x-auto">
-            <button class="tab-btn active py-3 border-b-2 border-amber-500 text-amber-600 whitespace-nowrap" data-tab="output">📤 Production & Résultats</button>
-            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="chat">💬 Chat Direct</button>
-            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="config">⚙️ Configuration</button>
-            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="memory">🧠 Mémoire & Rules</button>
-            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="auto">⚡ Automatisations</button>
-            <button class="tab-btn py-3 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap" data-tab="danger">⚠️ Zone de contrôle</button>
+            <button class="tab-btn active py-3.5 border-b-2 border-amber-500 text-amber-700 whitespace-nowrap cursor-pointer" data-tab="output">📤 Production & Résultats</button>
+            <button class="tab-btn py-3.5 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap cursor-pointer" data-tab="chat">💬 Chat Direct</button>
+            <button class="tab-btn py-3.5 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap cursor-pointer" data-tab="config">⚙️ Configuration</button>
+            <button class="tab-btn py-3.5 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap cursor-pointer" data-tab="memory">🧠 Mémoire & Rules</button>
+            <button class="tab-btn py-3.5 border-b-2 border-transparent text-gray-500 hover:text-gray-900 whitespace-nowrap cursor-pointer" data-tab="auto">⚡ Automatisations</button>
           </div>
 
           <!-- Contenu des Onglets -->
           <div class="p-6">
             
-            <!-- Tab 0: Production & Résultats (Style Screenshot 5) -->
+            <!-- Tab 0: Production & Résultats -->
             <div id="tab-output" class="tab-content space-y-4">
-              <!-- Barre de filtres et d'actions (Screenshot 5) -->
+              <!-- Barre de filtres et d'actions -->
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3 text-xs">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-full bg-red-100 px-3 py-1 font-bold text-red-800">Bitcoin</span>
-                  <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-600">IA</span>
-                  <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-600">Open Source</span>
+                  <span class="rounded-full bg-amber-100 px-3 py-1 font-bold text-amber-900">Bitcoin</span>
+                  <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700">IA & Agents</span>
+                  <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700">Open Source</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" class="rounded-xl border border-gray-200 bg-white px-3 py-1.5 font-bold text-gray-700 hover:bg-gray-50">
+                  <button type="button" class="rounded-xl border border-gray-200 bg-white px-3.5 py-1.5 font-bold text-gray-700 hover:bg-gray-50 transition">
                     💡 Nouvelle idée
                   </button>
-                  <button type="button" data-command="dry-run" data-agent={selectedAgent.slug} class="rounded-xl bg-red-600 px-3.5 py-1.5 font-bold text-white hover:bg-red-700 transition">
-                    🔄 Déclencher la production
+                  <button type="button" data-command="dry-run" data-agent={selectedAgent.slug} class="rounded-xl bg-gray-900 px-4 py-1.5 font-bold text-white hover:bg-black transition">
+                    🔄 Générer un contenu
                   </button>
                 </div>
               </div>
 
               <!-- Badges de statut de production -->
               <div class="flex items-center gap-2 text-xs">
-                <span class="rounded-full bg-gray-900 px-3 py-1 font-bold text-white">Nouveau 12</span>
+                <span class="rounded-full bg-gray-900 px-3 py-1 font-bold text-jaune">Nouveaux 12</span>
                 <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700">Tous 48</span>
                 <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700">À produire 5</span>
                 <span class="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700">Terminés 31</span>
               </div>
 
-              <!-- Grille des Résultats / Contenus générés par cet agent (Screenshot 5) -->
+              <!-- Grille des Résultats -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div class="group overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-xs hover:border-amber-500 transition space-y-3">
-                  <div class="relative h-32 w-full overflow-hidden rounded-xl bg-gray-900 flex items-center justify-center text-white">
-                    <span class="font-title text-xl font-extrabold text-jaune">HERMES AGENT ✦</span>
-                    <span class="absolute top-2 right-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">×66.8</span>
+                  <div class="relative h-32 w-full overflow-hidden rounded-xl bg-gray-900 flex items-center justify-center text-white p-3 text-center">
+                    <span class="font-title text-lg font-extrabold text-jaune">HERMES AGENT ✦</span>
+                    <span class="absolute top-2 right-2 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-gray-950">×66.8</span>
                   </div>
                   <div>
                     <span class="text-[10px] font-extrabold uppercase text-amber-600">RÉDACTION BLOG · BITCOIN</span>
-                    <h4 class="font-title text-sm font-bold text-gray-900 mt-0.5 group-hover:text-amber-600 transition">Comment créer un agent autonome de veille Bitcoin avec Gemini 1.5 Pro</h4>
+                    <h4 class="font-title text-sm font-bold text-gray-900 mt-0.5 group-hover:text-amber-600 transition">Comment créer un agent autonome de veille Bitcoin avec Gemini & Hermes</h4>
                     <p class="text-[11px] text-gray-500 mt-1">Généré par {selectedAgent.name} · Il y a 1h</p>
                   </div>
                 </div>
 
                 <div class="group overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 shadow-xs hover:border-amber-500 transition space-y-3">
-                  <div class="relative h-32 w-full overflow-hidden rounded-xl bg-gray-800 flex items-center justify-center text-white">
-                    <span class="font-title text-xl font-extrabold text-emerald-400">GEMINI FEATURES ⚡</span>
-                    <span class="absolute top-2 right-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">×21.0</span>
+                  <div class="relative h-32 w-full overflow-hidden rounded-xl bg-gray-800 flex items-center justify-center text-white p-3 text-center">
+                    <span class="font-title text-lg font-extrabold text-emerald-400">GEMINI FEATURES ⚡</span>
+                    <span class="absolute top-2 right-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black text-gray-950">×21.0</span>
                   </div>
                   <div>
                     <span class="text-[10px] font-extrabold uppercase text-emerald-600">SOCIAL PRODUCER · LINKEDIN</span>
@@ -229,24 +228,26 @@ const selectedAgent = agents.length > 0 ? agents[0] : null;
               </div>
             </div>
 
-            <!-- Tab 1: Chat -->
+            <!-- Tab 1: Chat Direct -->
             <div id="tab-chat" class="tab-content hidden space-y-4">
               <div class="flex items-center justify-between text-xs text-gray-500 border-b border-gray-100 pb-2">
                 <span>Dialogue direct avec <strong>{selectedAgent.name}</strong></span>
-                <span class="text-amber-600 font-bold">Orchestrateur Active</span>
+                <span class="text-emerald-700 font-bold flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span> Connecté à Hermes VPS
+                </span>
               </div>
 
               <!-- Zone des Messages -->
-              <div id="chat-messages" class="h-64 overflow-y-auto space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
+              <div id="chat-messages" class="h-64 overflow-y-auto space-y-3 p-3.5 rounded-xl bg-gray-50/80 border border-gray-200/80 text-xs">
                 {conversation.messages.length === 0 ? (
                   <div class="flex items-center justify-center h-full text-gray-400 italic">
-                    Salut ! Démarre la conversation avec {selectedAgent.name}, je suis prêt.
+                    Salut ! Posez votre question ou demandez une tâche à {selectedAgent.name}.
                   </div>
                 ) : (
                   conversation.messages.map((m) => (
-                    <div class={`p-3 rounded-xl max-w-[85%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-900 font-medium" : "bg-white border border-gray-200 text-gray-800"}`}>
-                      <p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">{m.role === "user" ? "Vous" : selectedAgent.name}</p>
-                      <p class="leading-relaxed">{m.content}</p>
+                    <div class={`p-3 rounded-xl max-w-[85%] ${m.role === "user" ? "ml-auto bg-gray-900 text-jaune font-medium shadow-xs" : "bg-white border border-gray-200 text-gray-900 shadow-xs"}`}>
+                      <p class="font-bold text-[10px] uppercase text-gray-400 mb-0.5">{m.role === "user" ? "Vous" : selectedAgent.name}</p>
+                      <p class="leading-relaxed whitespace-pre-wrap">{m.content}</p>
                     </div>
                   ))
                 )}

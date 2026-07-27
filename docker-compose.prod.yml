@@ -228,6 +228,8 @@ services:
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
       VAULT_ENCRYPTION_KEY_FILE: /run/vault/vault.key
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
+      GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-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}
     volumes:
       - admin_secrets:/run/vault:ro
     expose: ["4321"]
@@ -273,6 +275,38 @@ services:
       - traefik.http.routers.kiveclair-media-web.entrypoints=web
       - traefik.http.routers.kiveclair-media-web.middlewares=redirect-to-https@file
     healthcheck: *nginx-healthcheck
+
+  # ───────────────────────── Umami Analytics (stats.kiveclair.com) ─────────────────────────
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    restart: always
+    environment:
+      DATABASE_URL: ${UMAMI_DATABASE_URL:-postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD}@postgres:5432/umami}
+      APP_SECRET: ${UMAMI_APP_SECRET:-umami-secret-change-me-in-production-2026}
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+    expose: ["3000"]
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get({host:'127.0.0.1',port:3000,path:'/'},r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-umami.rule=Host(`stats.kiveclair.com`)
+      - traefik.http.routers.kiveclair-umami.entrypoints=websecure
+      - traefik.http.routers.kiveclair-umami.tls.certresolver=letsencrypt
+      - traefik.http.routers.kiveclair-umami.middlewares=redirect-to-https@file
+      - traefik.http.services.kiveclair-umami.loadbalancer.server.port=3000
+      - traefik.http.routers.kiveclair-umami-web.rule=Host(`stats.kiveclair.com`)
+      - traefik.http.routers.kiveclair-umami-web.entrypoints=web
+      - traefik.http.routers.kiveclair-umami-web.middlewares=redirect-to-https@file
 
   # ───────────────────────── Postiz (social publishing) ─────────────────────────
   postiz:

@@ -1,0 +1,206 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { countPending, dbEnabled, countMembres, countMembresPending, KIND_LABELS } from "../lib/moderation";
+import { canManageMembers } from "../lib/security";
+import { count, eq, db, schema, desc } from "@kiveclair/db";
+
+export const prerender = false;
+
+const actor = Astro.locals.membre!;
+const mode = (Astro.locals as any).adminMode ?? "management";
+const enabled = await dbEnabled();
+const showMembers = canManageMembers(actor.role);
+
+// Compteurs
+const kinds = ["article", "veille", "outil", "partenaire", "candidatureEvt", "projetCommunaute", "speakerApplication", "socialDraft", "articleDraft"] as const;
+const pendingCounts = await countPending(kinds as any);
+const totalPending = Object.values(pendingCounts).reduce((s, n) => s + n, 0);
+const nbMembres = showMembers ? await countMembres() : 0;
+const nbMembresPending = showMembers ? await countMembresPending() : 0;
+
+// Articles récents
+let nbArticles = 0, nbArticlesPending = 0, derniersArticles: any[] = [];
+let derniersMembres: any[] = [];
+try {
+  if (enabled) {
+    const [artCount, artPending, articles, membres] = await Promise.all([
+      db.select({ value: count(schema.article.id) }).from(schema.article).then(r => Number(r[0]?.value ?? 0)),
+      db.select({ value: count(schema.article.id) }).from(schema.article).where(eq(schema.article.statut, "pending" as any)).then(r => Number(r[0]?.value ?? 0)),
+      db.select({ id: schema.article.id, titre: schema.article.titre, statut: schema.article.statut, createdAt: schema.article.createdAt })
+        .from(schema.article).orderBy(desc(schema.article.id)).limit(5),
+      db.select({ id: schema.membre.id, nom: schema.membre.nom, email: schema.membre.email, statut: schema.membre.statut, dateAdhesion: schema.membre.dateAdhesion })
+        .from(schema.membre).orderBy(desc(schema.membre.id)).limit(8),
+    ]);
+    nbArticles = artCount;
+    nbArticlesPending = artPending;
+    derniersArticles = articles;
+    derniersMembres = membres;
+  }
+} catch { /* DB offline */ }
+
+const fmtDate = (d: any) => {
+  try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); } catch { return "—"; }
+};
+---
+
+<Admin title="Modération & Analytics — Kiveclair Admin" mode="oversight" activeOversight="overview">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Vue d'ensemble</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Hub central de pilotage : trafic, contenu, membres et modération.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+        {enabled ? "🟢 Base en ligne" : "🔴 Base hors ligne"}
+      </span>
+    </div>
+  </div>
+
+  <!-- KPIs Principaux -->
+  <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <span class="text-xs font-bold text-gray-400 uppercase">Membres</span>
+      <h2 class="font-title text-2xl font-black text-gray-900 mt-1">{nbMembres || "—"}</h2>
+      {nbMembresPending > 0 && <p class="text-xs text-amber-600 font-bold mt-1">{nbMembresPending} en attente</p>}
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <span class="text-xs font-bold text-gray-400 uppercase">Articles</span>
+      <h2 class="font-title text-2xl font-black text-gray-900 mt-1">{nbArticles || "—"}</h2>
+      {nbArticlesPending > 0 && <p class="text-xs text-amber-600 font-bold mt-1">{nbArticlesPending} en attente</p>}
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <span class="text-xs font-bold text-gray-400 uppercase">Modération</span>
+      <h2 class="font-title text-2xl font-black text-amber-600 mt-1">{totalPending}</h2>
+      <p class="text-xs text-gray-400 mt-1">en attente</p>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <span class="text-xs font-bold text-gray-400 uppercase">Sites</span>
+      <h2 class="font-title text-2xl font-black text-emerald-600 mt-1">7</h2>
+      <p class="text-xs text-gray-400 mt-1">sous-domaines actifs</p>
+    </div>
+  </div>
+
+  <!-- Grille 2 colonnes -->
+  <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+    
+    <!-- Colonne gauche: Modération + Articles -->
+    <div class="space-y-6">
+      
+      <!-- Files de modération -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="font-title text-sm font-bold text-gray-900">Files de modération</h2>
+          <a href="/moderation/files" class="text-xs font-bold text-amber-600 hover:underline">Tout voir →</a>
+        </div>
+        <div class="mt-3 space-y-2">
+          {kinds.slice(0, 6).map((kind) => (
+            <a href={`/moderation/${kind}`} class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50/50 p-3 hover:border-amber-200 transition">
+              <span class="text-xs font-bold text-gray-700">{KIND_LABELS[kind] || kind}</span>
+              <span class={`rounded-full px-2.5 py-0.5 text-xs font-bold ${pendingCounts[kind] > 0 ? "bg-amber-100 text-amber-800" : "bg-gray-200 text-gray-500"}`}>
+                {pendingCounts[kind]}
+              </span>
+            </a>
+          ))}
+          {totalPending > 0 && (
+            <a href="/moderation/outil" class="flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-bold text-amber-700 hover:bg-amber-100 transition">
+              {totalPending} contribution(s) en attente — Modérer maintenant →
+            </a>
+          )}
+        </div>
+      </section>
+
+      <!-- Derniers articles -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="font-title text-sm font-bold text-gray-900">Derniers articles (Media)</h2>
+          <a href="/moderation/articles" class="text-xs font-bold text-amber-600 hover:underline">Tout voir →</a>
+        </div>
+        <div class="mt-3 space-y-2">
+          {derniersArticles.length === 0 ? (
+            <p class="text-xs text-gray-400 italic py-4 text-center">Aucun article.</p>
+          ) : (
+            derniersArticles.map((a: any) => (
+              <div class="flex items-center justify-between p-2.5 rounded-xl border border-gray-100 bg-gray-50/50">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-gray-900 truncate">{a.titre || `Article #${a.id}`}</p>
+                  <p class="text-[11px] text-gray-400">{fmtDate(a.createdAt)}</p>
+                </div>
+                <span class={`rounded-full px-2 py-0.5 text-[10px] font-bold ${a.statut === "approved" ? "bg-emerald-100 text-emerald-700" : a.statut === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`}>
+                  {a.statut}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
+
+    <!-- Colonne droite: Membres + Accès rapides -->
+    <div class="space-y-6">
+      
+      <!-- Derniers inscrits -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="font-title text-sm font-bold text-gray-900">Derniers inscrits</h2>
+          <a href="/moderation/members" class="text-xs font-bold text-amber-600 hover:underline">Tout voir →</a>
+        </div>
+        <div class="mt-3 space-y-2">
+          {derniersMembres.length === 0 ? (
+            <p class="text-xs text-gray-400 italic py-4 text-center">Aucune inscription récente.</p>
+          ) : (
+            derniersMembres.map((m: any) => (
+              <div class="flex items-center justify-between p-2.5 rounded-xl border border-gray-100 bg-gray-50/50">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">
+                    {m.nom?.split(" ").map((w: string) => w[0]).slice(0,2).join("") ?? "?"}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-gray-900 truncate">{m.nom || m.email}</p>
+                    <p class="text-[11px] text-gray-400">{fmtDate(m.dateAdhesion)}</p>
+                  </div>
+                </div>
+                <span class={`rounded-full px-2 py-0.5 text-[10px] font-bold ${m.statut === "approved" ? "bg-emerald-100 text-emerald-700" : m.statut === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`}>
+                  {m.statut}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <!-- Accès rapides -->
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Accès rapides</h2>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <a href="https://postiz.kiveclair.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
+            📱 Postiz
+          </a>
+          <a href="https://stats.kiveclair.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
+            📈 Umami Analytics
+          </a>
+          <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
+            📂 Google Drive
+          </a>
+          <a href="/agents" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
+            🤖 Agents IA
+          </a>
+        </div>
+      </section>
+
+      <!-- Alerte modération -->
+      {totalPending > 0 && (
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⚠️</span>
+            <div>
+              <h3 class="font-title text-sm font-bold text-amber-800">{totalPending} contribution(s) en attente de modération</h3>
+              <p class="text-xs text-amber-600 mt-0.5">Outils, articles, événements, partenaires et brouillons sociaux nécessitent votre validation.</p>
+              <a href="/moderation/outil" class="inline-block mt-2 rounded-lg bg-amber-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition">Modérer maintenant →</a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+  </div>
+</Admin>

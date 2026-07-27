@@ -1,0 +1,34 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { allowedKinds, countPending, KIND_LABELS, type PendingKind } from "../../lib/moderation";
+
+export const prerender = false;
+
+const actor = Astro.locals.membre!;
+const kinds = await allowedKinds(actor.id, actor.role);
+const counts = await countPending(kinds);
+---
+
+<Admin title="Files de modération — Kiveclair Admin" mode="oversight" activeOversight="moderation">
+  <div class="border-b border-gray-100 pb-4">
+    <h1 class="font-title text-2xl font-extrabold text-gray-900">Files de modération</h1>
+    <p class="text-xs text-gray-500 font-medium mt-0.5">Toutes les contributions en attente de validation, classées par type.</p>
+  </div>
+
+  <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    {kinds.map((kind) => (
+      <a href={`/moderation/${kind}`} class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:border-amber-300 hover:shadow-md transition">
+        <div>
+          <p class="text-xs font-bold text-gray-900">{KIND_LABELS[kind] || kind}</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Accéder à la file →</p>
+        </div>
+        <span class={`rounded-full px-3 py-1 font-title text-sm font-bold ${counts[kind] > 0 ? "bg-amber-100 text-amber-800" : "bg-gray-200 text-gray-600"}`}>
+          {counts[kind]}
+        </span>
+      </a>
+    ))}
+    {kinds.length === 0 && (
+      <p class="col-span-full text-xs text-gray-400 italic py-8 text-center">Aucune file de modération accessible avec votre rôle.</p>
+    )}
+  </div>
+</Admin>

@@ -1,0 +1,87 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { count, eq, db, schema, desc, and } from "@kiveclair/db";
+
+export const prerender = false;
+
+const actor = Astro.locals.membre!;
+
+let articles: any[] = [];
+let nbTotal = 0, nbPending = 0, nbApproved = 0, nbRejected = 0;
+try {
+  const [rows, totals] = await Promise.all([
+    db.select().from(schema.article).orderBy(desc(schema.article.id)).limit(50),
+    db.select({ statut: schema.article.statut, value: count(schema.article.id) })
+      .from(schema.article)
+      .groupBy(schema.article.statut),
+  ]);
+  articles = rows;
+  nbTotal = rows.length;
+  for (const t of totals) {
+    if (t.statut === "pending") nbPending = Number(t.value);
+    else if (t.statut === "approved") nbApproved = Number(t.value);
+    else if (t.statut === "rejected") nbRejected = Number(t.value);
+  }
+} catch { /* DB offline */ }
+
+const fmtDate = (d: any) => {
+  try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); } catch { return "—"; }
+};
+---
+
+<Admin title="Articles & Blog — Kiveclair Admin" mode="oversight" activeOversight="articles">
+  <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Articles & Blog</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Gestion éditoriale du blog Media — {nbTotal} articles.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="https://media.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition">
+        Voir le blog ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Compteurs -->
+  <div class="mt-5 grid grid-cols-3 gap-4">
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
+      <p class="font-title text-2xl font-black text-amber-700">{nbPending}</p>
+      <p class="text-xs font-bold text-amber-600 uppercase mt-1">En attente</p>
+    </div>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+      <p class="font-title text-2xl font-black text-emerald-700">{nbApproved}</p>
+      <p class="text-xs font-bold text-emerald-600 uppercase mt-1">Publiés</p>
+    </div>
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+      <p class="font-title text-2xl font-black text-red-600">{nbRejected}</p>
+      <p class="text-xs font-bold text-red-500 uppercase mt-1">Rejetés</p>
+    </div>
+  </div>
+
+  <!-- Liste -->
+  <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Tous les articles</h2>
+    {articles.length === 0 ? (
+      <p class="text-xs text-gray-400 italic py-8 text-center">Aucun article dans la base.</p>
+    ) : (
+      <div class="space-y-2 mt-3">
+        {articles.map((a: any) => (
+          <div class="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:border-amber-200 transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p class="text-xs font-bold text-gray-900 truncate">{a.titre || `Article #${a.id}`}</p>
+                <span class={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${a.statut === "approved" ? "bg-emerald-100 text-emerald-700" : a.statut === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`}>
+                  {a.statut}
+                </span>
+              </div>
+              <p class="text-[11px] text-gray-400 mt-0.5">{fmtDate(a.createdAt)}{a.auteur ? ` · par ${a.auteur}` : ""}</p>
+            </div>
+            <a href={`/moderation/article`} class="rounded-lg bg-gray-900 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-gray-800 transition shrink-0 ml-2">
+              {a.statut === "pending" ? "Modérer" : "Voir"} →
+            </a>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+</Admin>

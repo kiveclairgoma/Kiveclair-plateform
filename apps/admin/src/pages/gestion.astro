@@ -1,0 +1,161 @@
+---
+import Admin from "../layouts/Admin.astro";
+import { allowedKinds, countPending, countMembres, countMembresPending, dbEnabled, KIND_LABELS } from "../lib/moderation";
+import { canManageMembers } from "../lib/security";
+import { listTeemRows, field } from "../lib/teem";
+import { count, eq, db, schema, desc } from "@kiveclair/db";
+
+export const prerender = false;
+
+const actor = Astro.locals.membre!;
+const mode = (Astro.locals as any).adminMode ?? "management";
+const enabled = await dbEnabled();
+const kinds = await allowedKinds(actor.id, actor.role);
+const counts = await countPending(kinds);
+const totalPending = Object.values(counts).reduce((s, n) => s + n, 0);
+const showMembers = canManageMembers(actor.role);
+const nbMembres = showMembers ? await countMembres() : 0;
+const nbMembresPending = showMembers ? await countMembresPending() : 0;
+
+// Stats rapides pour le dashboard
+let nbArticles = 0, nbArticlesPending = 0, nbInscritsRecents = 0;
+try {
+  if (enabled) {
+    const [artCount, artPending, membresRecents] = await Promise.all([
+      db.select({ value: count(schema.article.id) }).from(schema.article).then(r => Number(r[0]?.value ?? 0)),
+      db.select({ value: count(schema.article.id) }).from(schema.article).where(eq(schema.article.statut, "pending" as any)).then(r => Number(r[0]?.value ?? 0)),
+      db.select({ id: schema.membre.id, nom: schema.membre.nom, email: schema.membre.email, dateAdhesion: schema.membre.dateAdhesion, statut: schema.membre.statut })
+        .from(schema.membre).orderBy(desc(schema.membre.id)).limit(5),
+    ]);
+    nbArticles = artCount;
+    nbArticlesPending = artPending;
+  }
+} catch { /* DB offline */ }
+
+const [teemEvents, teemTasks] = await Promise.all([
+  listTeemRows("teemEvent", 250),
+  listTeemRows("teemTask", 250),
+]);
+---
+
+<Admin title="Gouvernance — Kiveclair Admin" mode="management" active="dashboard">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Tableau de bord</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Gouvernance interne, CRM et opérations Kiveclair.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="/taches" class="rounded-lg bg-jaune px-3.5 py-1.5 text-xs font-bold text-gray-900 hover:bg-amber-400 transition">+ Nouvelle tâche</a>
+      <a href="/agenda" class="rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-gray-800 transition">+ Événement</a>
+    </div>
+  </div>
+
+  {!enabled && (
+    <div class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-800">
+      Base de données non joignable. Configure <code>DATABASE_URL</code> pour modérer.
+    </div>
+  )}
+
+  <!-- KPIs Compacts -->
+  <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="teem-card teem-card-orange">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-gray-400">PROCHAIN MEETUP / MODÉRATION</span>
+        <span class="rounded-full bg-amber-100 p-1 text-amber-700 text-xs">ℹ️</span>
+      </div>
+      <div class="mt-2 flex items-baseline justify-between">
+        <span class="font-title text-2xl font-extrabold text-amber-600">{totalPending}</span>
+        <span class="text-xs font-semibold text-gray-500">en attente</span>
+      </div>
+      <p class="mt-1 text-[11px] text-gray-400">Contributions à valider</p>
+    </div>
+    {showMembers && (
+      <a href="/membres" class="teem-card teem-card-green block hover:opacity-95 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">TRÉSORERIE & MEMBRES</span>
+          <span class="rounded-full bg-emerald-100 p-1 text-emerald-700 text-xs">👥</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <span class="font-title text-2xl font-extrabold text-emerald-600">{nbMembres}</span>
+          <span class="text-xs text-amber-600 font-bold">{nbMembresPending} en attente</span>
+        </div>
+        <div class="mt-2 w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+          <div class="bg-emerald-500 h-1.5 rounded-full" style="width: 64%"></div>
+        </div>
+      </a>
+    )}
+    <div class="teem-card teem-card-blue">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-gray-400">TÂCHES & INFRASTRUCTURE</span>
+        <span class="rounded-full bg-blue-100 p-1 text-blue-700 text-xs">⚡</span>
+      </div>
+      <div class="mt-2 flex items-baseline justify-between">
+        <span class="font-title text-2xl font-extrabold text-blue-600">{enabled ? "En ligne" : "Hors ligne"}</span>
+        <span class="text-xs text-gray-500">PostgreSQL</span>
+      </div>
+      <p class="mt-1 text-[11px] text-gray-400">Système opérationnel</p>
+    </div>
+  </div>
+
+  <!-- Zone 1: Gouvernance Interne -->
+  <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm space-y-4">
+    <div class="flex items-center gap-3">
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-jaune text-xs font-extrabold text-gray-900">1</span>
+      <div>
+        <h2 class="font-title text-base font-bold text-gray-900">Gouvernance Interne</h2>
+        <p class="text-xs text-gray-500">Budget entreprise, agenda et exécution de l'équipe.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <a href="/agenda" class="rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+        <p class="text-xs font-bold text-gray-500">Agenda</p>
+        <p class="font-title text-xl font-extrabold text-gray-900 mt-1">{teemEvents.length}</p>
+        <p class="text-[11px] text-gray-400 mt-0.5">événements</p>
+      </a>
+      <a href="/taches" class="rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+        <p class="text-xs font-bold text-gray-500">Tâches</p>
+        <p class="font-title text-xl font-extrabold text-gray-900 mt-1">{teemTasks.length}</p>
+        <p class="text-[11px] text-gray-400 mt-0.5">actions équipe</p>
+      </a>
+      <a href="/boite-a-idees" class="rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+        <p class="text-xs font-bold text-gray-500">Boîte à idées</p>
+        <p class="font-title text-xl font-extrabold text-gray-900 mt-1">—</p>
+        <p class="text-[11px] text-gray-400 mt-0.5">propositions</p>
+      </a>
+      <a href="/documents" class="rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+        <p class="text-xs font-bold text-gray-500">Documents</p>
+        <p class="font-title text-xl font-extrabold text-gray-900 mt-1">—</p>
+        <p class="text-[11px] text-gray-400 mt-0.5">références</p>
+      </a>
+      <a href="/finances" class="col-span-2 sm:col-span-1 rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+        <p class="text-xs font-bold text-gray-500">Budget</p>
+        <p class="font-title text-xl font-extrabold text-amber-600 mt-1">Finances</p>
+        <p class="text-[11px] text-gray-400 mt-0.5">trésorerie</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Zone 2: Gestion Plateforme & Modération -->
+  <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm space-y-4">
+    <div class="flex items-center gap-3">
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-900 text-xs font-extrabold text-white">2</span>
+      <div>
+        <h2 class="font-title text-base font-bold text-gray-900">Gestion plateforme & Modération</h2>
+        <p class="text-xs text-gray-500">Files de modération des contenus et supervision des agents IA.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {kinds.map((kind) => (
+        <a href={`/moderation/${kind}`} class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-3.5 hover:border-jaune transition">
+          <div>
+            <p class="text-xs font-bold text-gray-700">{KIND_LABELS[kind]}</p>
+            <span class="text-[11px] text-gray-400">Accéder à la file →</span>
+          </div>
+          <span class={`rounded-full px-2.5 py-1 font-title text-xs font-bold ${counts[kind] > 0 ? "bg-amber-100 text-amber-800" : "bg-gray-200 text-gray-600"}`}>
+            {counts[kind]}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Admin>
