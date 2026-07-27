@@ -120,14 +120,20 @@ const activeKey = mode === "oversight" ? activeOversight : active;
     </div>
 
     <div class="top-actions">
+      <div class="identity-badge" title={`${membre?.nom} — ${membre?.role === 'hq' ? 'Directeur' : membre?.role}`}>
+        <span class="avatar-badge">{initials}</span>
+        <div class="identity-text">
+          <span class="identity-name">{membre?.nom.split(" ")[0]}</span>
+          <span class="identity-role">{membre?.role === 'hq' ? 'Directeur' : membre?.role === 'admin' ? 'Admin' : membre?.role === 'lead' ? 'Lead' : membre?.role}</span>
+        </div>
+      </div>
       <a href="/equipe" class="team-icon-btn" title="Équipe Teem" aria-label="Équipe Teem">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
           <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
         </svg>
       </a>
-      <a href="/profil" class="identity" title="Mon profil">
-        <span class="avatar-badge">{initials}</span>
-        <span class="desktop-name">{membre?.nom}</span>
+      <a href="/profil" class="profil-link" title="Mon profil">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       </a>
       <button id="theme-toggle" type="button" class="theme-btn" aria-label="Basculer le thème">◐</button>
     </div>
@@ -341,7 +347,7 @@ const activeKey = mode === "oversight" ? activeOversight : active;
   .mode-toggle-btn:first-child{border-right:1px solid rgb(var(--border)/.4)}
   @media(max-width:800px){.mode-toggle-group{display:none}}
 
-  .top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.avatar-badge{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:#f97316;color:#ffffff;font:800 .75rem Outfit,sans-serif;box-shadow:0 2px 8px rgb(249 115 22/.3)}.avatar-badge.lg{width:2.8rem;height:2.8rem;font-size:1rem}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem}.bottom-nav{display:none}.mobile-drawer{display:none}
+  .top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.identity-badge{display:flex;align-items:center;gap:.6rem;padding:.3rem .6rem;border-radius:.7rem;background:rgb(var(--surface));border:1px solid rgb(var(--border)/.5)}.identity-text{display:flex;flex-direction:column;line-height:1.15}.identity-name{font-size:.72rem;font-weight:800;color:rgb(var(--text))}.identity-role{font-size:.58rem;font-weight:600;color:rgb(var(--accent-text));text-transform:uppercase;letter-spacing:.05em}.profil-link{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;border:1px solid rgb(var(--border));color:rgb(var(--muted));text-decoration:none}@media(max-width:800px){.identity-text{display:none}}.avatar-badge{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:#f97316;color:#ffffff;font:800 .75rem Outfit,sans-serif;box-shadow:0 2px 8px rgb(249 115 22/.3)}.avatar-badge.lg{width:2.8rem;height:2.8rem;font-size:1rem}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem}.bottom-nav{display:none}.mobile-drawer{display:none}
   .team-icon-btn{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:rgb(var(--surface));border:1px solid rgb(var(--border));color:rgb(var(--text));text-decoration:none}
 
   /* Mobile mode toggle */
