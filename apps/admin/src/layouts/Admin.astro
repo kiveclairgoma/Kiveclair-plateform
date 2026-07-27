@@ -2,7 +2,7 @@
 import "@kiveclair/design-system/styles/premium.css";
 
 export type AdminMode = "oversight" | "management";
-export type OversightSection = "overview" | "traffic" | "articles" | "social" | "members" | "moderation" | "google" | "agents";
+export type OversightSection = "overview" | "traffic" | "articles" | "social" | "academy" | "members" | "moderation" | "google" | "agents";
 export type ManagementSection = "dashboard" | "agenda" | "taches" | "idees" | "documents" | "equipe" | "finances" | "profil" | "rapport" | "membres" | "agents";
 
 interface Props {
@@ -31,6 +31,7 @@ const oversightNav: Array<{ key: OversightSection; href: string; label: string; 
   { key: "traffic", href: "/moderation/traffic", label: "Trafic Web", icon: "📈" },
   { key: "articles", href: "/moderation/articles", label: "Articles & Blog", icon: "📝" },
   { key: "social", href: "/moderation/social", label: "Réseaux sociaux", icon: "📱" },
+  { key: "academy", href: "/moderation/academy", label: "Academy", icon: "🎓" },
   { key: "members", href: "/moderation/members", label: "Membres & Inscriptions", icon: "👥" },
   { key: "moderation", href: "/moderation/files", label: "Files de modération", icon: "✓" },
   { key: "google", href: "/rapport", label: "Google Workspace", icon: "🔗" },

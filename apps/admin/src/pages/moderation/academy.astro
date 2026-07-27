@@ -1,0 +1,238 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { db, schema, count, eq, desc, and } from "@kiveclair/db";
+
+export const prerender = false;
+
+const membre = Astro.locals.membre!;
+
+// Parcours
+let parcoursList: any[] = [];
+let nbParcours = 0, nbPending = 0, nbApproved = 0;
+try {
+  const [rows, totals] = await Promise.all([
+    db.select().from(schema.parcours).orderBy(desc(schema.parcours.id)).limit(50),
+    db.select({ statut: schema.parcours.statut, value: count(schema.parcours.id) })
+      .from(schema.parcours).groupBy(schema.parcours.statut),
+  ]);
+  parcoursList = rows;
+  for (const t of totals) {
+    nbParcours += Number(t.value);
+    if (t.statut === "pending") nbPending = Number(t.value);
+    else if (t.statut === "approved") nbApproved = Number(t.value);
+  }
+} catch {}
+
+// Apprenants (membres avec progression)
+let apprenants: any[] = [];
+let nbApprenants = 0;
+try {
+  const rows = await db
+    .selectDistinctOn([schema.progression.membreId], {
+      membreId: schema.progression.membreId,
+      nom: schema.membre.nom,
+      email: schema.membre.email,
+    })
+    .from(schema.progression)
+    .leftJoin(schema.membre, eq(schema.progression.membreId, schema.membre.id))
+    .limit(50);
+  apprenants = rows.filter((r) => r.nom);
+  nbApprenants = apprenants.length;
+} catch {}
+
+// Récupérer les progressions par apprenant (compteur)
+const progressionCounts = new Map<number, { total: number; complete: number }>();
+try {
+  if (apprenants.length > 0) {
+    const ids = apprenants.map((a) => a.membreId);
+    const { inArray } = await import("drizzle-orm");
+    const rows = await db
+      .select({ membreId: schema.progression.membreId, complete: schema.progression.complete })
+      .from(schema.progression)
+      .where(inArray(schema.progression.membreId, ids));
+    for (const r of rows) {
+      const entry = progressionCounts.get(r.membreId) ?? { total: 0, complete: 0 };
+      entry.total++;
+      if (r.complete) entry.complete++;
+      progressionCounts.set(r.membreId, entry);
+    }
+  }
+} catch {}
+
+const fmtDate = (d: any) => {
+  try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); } catch { return "—"; }
+};
+---
+
+<Admin title="Academy — Kiveclair Admin" mode="oversight" activeOversight="academy">
+  <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Academy</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Gestion des parcours, modules et suivi des apprenants.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="open-parcours-form" type="button" class="rounded-xl bg-jaune px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">
+        + Nouveau parcours
+      </button>
+      <a href="https://academy.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition">
+        Voir l'Academy ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 text-center shadow-sm">
+      <p class="font-title text-2xl font-black text-gray-900">{nbParcours}</p>
+      <p class="text-xs font-bold text-gray-400 uppercase mt-1">Parcours</p>
+    </div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-center shadow-sm">
+      <p class="font-title text-2xl font-black text-amber-700">{nbPending}</p>
+      <p class="text-xs font-bold text-amber-600 uppercase mt-1">En attente</p>
+    </div>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center shadow-sm">
+      <p class="font-title text-2xl font-black text-emerald-700">{nbApproved}</p>
+      <p class="text-xs font-bold text-emerald-600 uppercase mt-1">Publiés</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 text-center shadow-sm">
+      <p class="font-title text-2xl font-black text-blue-700">{nbApprenants}</p>
+      <p class="text-xs font-bold text-gray-400 uppercase mt-1">Apprenants</p>
+    </div>
+  </div>
+
+  <!-- Formulaire création parcours (masquable) -->
+  <div id="parcours-form-panel" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-title text-base font-bold text-gray-900">📚 Nouveau parcours</h2>
+        <p class="text-xs text-gray-500">Créez un programme de formation. Il sera en attente de validation.</p>
+      </div>
+      <button id="close-parcours-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+    </div>
+    <form method="post" action="/api/parcours/create" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Titre</label>
+          <input name="titre" maxlength="200" required placeholder="Ex: Bitcoin 101 — Les fondamentaux" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Pilier</label>
+          <select name="pilier" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none">
+            <option value="bitcoin">Bitcoin</option>
+            <option value="ia">Intelligence Artificielle</option>
+            <option value="open_source">Logiciel Libre</option>
+            <option value="entrepreneuriat">Entrepreneuriat</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Niveau</label>
+          <select name="niveau" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none">
+            <option value="débutant">Débutant</option>
+            <option value="intermédiaire">Intermédiaire</option>
+            <option value="avancé">Avancé</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Langue</label>
+          <select name="langue" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Description</label>
+        <textarea name="description" rows="4" maxlength="2000" placeholder="Décrivez le parcours, ses objectifs et le public cible..." class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none"></textarea>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-gray-800 transition">Créer le parcours</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Grille 2 colonnes -->
+  <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+    
+    <!-- Parcours -->
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">📚 Parcours ({nbParcours})</h2>
+      {parcoursList.length === 0 ? (
+        <p class="text-xs text-gray-400 italic py-8 text-center">Aucun parcours créé.</p>
+      ) : (
+        <div class="mt-3 space-y-2">
+          {parcoursList.map((p: any) => (
+            <div class="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:border-amber-200 transition">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <p class="text-xs font-bold text-gray-900 truncate">{p.titre || `Parcours #${p.id}`}</p>
+                  <span class={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${p.statut === "approved" ? "bg-emerald-100 text-emerald-700" : p.statut === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"}`}>
+                    {p.statut}
+                  </span>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-0.5">{p.pilier} · {p.niveau} · {fmtDate(p.createdAt || p.datePub)}</p>
+              </div>
+              <div class="flex items-center gap-1">
+                {p.statut === "pending" && (
+                  <form method="post" action="/api/moderer" class="inline">
+                    <input type="hidden" name="kind" value="parcours" />
+                    <input type="hidden" name="id" value={p.id} />
+                    <input type="hidden" name="statut" value="approved" />
+                    <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700 transition">Approuver</button>
+                  </form>
+                )}
+                <a href={`https://academy.kiveclair.com/parcours/${p.slug || p.id}`} target="_blank" rel="noreferrer noopener" class="rounded-lg bg-gray-900 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-gray-800 transition">Voir ↗</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- Apprenants -->
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">👥 Apprenants ({nbApprenants})</h2>
+      {apprenants.length === 0 ? (
+        <p class="text-xs text-gray-400 italic py-8 text-center">Aucun apprenant avec progression enregistrée.</p>
+      ) : (
+        <div class="mt-3 space-y-2">
+          {apprenants.map((a: any) => {
+            const prog = progressionCounts.get(a.membreId);
+            const pct = prog && prog.total > 0 ? Math.round((prog.complete / prog.total) * 100) : 0;
+            return (
+              <div class="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                    {a.nom?.split(" ").map((w: string) => w[0]).slice(0,2).join("") ?? "?"}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-gray-900 truncate">{a.nom}</p>
+                    <p class="text-[10px] text-gray-400 truncate">{a.email}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  {prog && (
+                    <div class="w-16 bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                      <div class="bg-blue-600 h-1.5 rounded-full" style={`width:${pct}%`}></div>
+                    </div>
+                  )}
+                  <span class="text-[10px] font-bold text-gray-500">{prog ? `${prog.complete}/${prog.total}` : "—"}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
+  </div>
+</Admin>
+
+<script is:inline>
+  (function() {
+    var openBtn = document.getElementById("open-parcours-form");
+    var closeBtn = document.getElementById("close-parcours-form");
+    var panel = document.getElementById("parcours-form-panel");
+    if (openBtn && panel) openBtn.addEventListener("click", function() { panel.classList.toggle("hidden"); });
+    if (closeBtn && panel) closeBtn.addEventListener("click", function() { panel.classList.add("hidden"); });
+  })();
+</script>

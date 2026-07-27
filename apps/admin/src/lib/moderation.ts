@@ -28,6 +28,7 @@ export type PendingKind =
   | "projetCommunaute"
   | "article"
   | "veille"
+  | "parcours"
   | "temoignage"
   | "speakerApplication"
   | "meetupOrganizerApplication"
@@ -45,6 +46,7 @@ export const KIND_LABELS: Record<PendingKind, string> = {
   projetCommunaute: "Projets communautaires",
   article: "Articles (Media)",
   veille: "Veille IA",
+  parcours: "Parcours Academy",
   temoignage: "Témoignages",
   speakerApplication: "Candidatures Speakers",
   meetupOrganizerApplication: "Organisateurs Locaux",
@@ -63,6 +65,7 @@ const TABLE_MAP: Record<PendingKind, any> = {
   projetCommunaute: schema.projetCommunaute,
   article: schema.article,
   veille: schema.veille,
+  parcours: schema.parcours,
   temoignage: schema.temoignage,
   speakerApplication: schema.speakerApplication,
   meetupOrganizerApplication: schema.meetupOrganizerApplication,
@@ -81,6 +84,7 @@ const KIND_SCOPES: Record<PendingKind, string> = {
   projetCommunaute: "community",
   article: "media",
   veille: "media",
+  parcours: "media",
   temoignage: "community",
   speakerApplication: "events",
   meetupOrganizerApplication: "events",
