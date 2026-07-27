@@ -11,10 +11,56 @@ export const prerender = false;
       <p class="text-xs text-gray-500 font-medium mt-0.5">Publications, programmation et analytics sociales via Postiz.</p>
     </div>
     <div class="flex items-center gap-2">
+      <button id="open-social-form" type="button" class="rounded-xl bg-jaune px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">
+        ✍️ Nouveau post
+      </button>
       <a href="https://postiz.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition">
         Ouvrir Postiz ↗
       </a>
     </div>
+  </div>
+
+  {Astro.url.searchParams.get("created") === "1" && (
+    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">
+      ✅ Brouillon créé avec succès. Il est en attente de validation.
+    </div>
+  )}
+
+  <!-- Formulaire création post social (masquable) -->
+  <div id="social-form-panel" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-title text-base font-bold text-gray-900">✍️ Nouveau post réseau social</h2>
+        <p class="text-xs text-gray-500">Rédigez un brouillon pour Facebook, LinkedIn, X ou Instagram. Il sera en attente de validation.</p>
+      </div>
+      <button id="close-social-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+    </div>
+    <form method="post" action="/api/social-draft/create" class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Plateforme</label>
+        <div class="flex flex-wrap gap-2">
+          {[
+            { id: "linkedin", label: "💼 LinkedIn", color: "border-blue-300 bg-blue-50 text-blue-700" },
+            { id: "x", label: "🐦 X (Twitter)", color: "border-gray-300 bg-gray-50 text-gray-700" },
+            { id: "facebook", label: "📘 Facebook", color: "border-indigo-300 bg-indigo-50 text-indigo-700" },
+            { id: "instagram", label: "📷 Instagram", color: "border-pink-300 bg-pink-50 text-pink-700" },
+          ].map((p) => (
+            <label class={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer hover:opacity-80 transition ${p.color}`}>
+              <input type="radio" name="plateforme" value={p.id} required class="accent-amber-500" />
+              {p.label}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Texte du post</label>
+        <textarea name="texte" rows="6" maxlength="5000" required placeholder="Rédigez votre post ici... (hashtags, mentions, emojis supportés)" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none"></textarea>
+        <p class="text-[11px] text-gray-400 mt-1">Max 5000 caractères. Le post sera en statut "pending" jusqu'à validation.</p>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-gray-800 transition">Créer le brouillon</button>
+      </div>
+    </form>
   </div>
 
   <!-- Cartes Plateformes -->
@@ -64,3 +110,13 @@ export const prerender = false;
     </div>
   </section>
 </Admin>
+
+<script is:inline>
+  (function() {
+    var openBtn = document.getElementById("open-social-form");
+    var closeBtn = document.getElementById("close-social-form");
+    var panel = document.getElementById("social-form-panel");
+    if (openBtn && panel) openBtn.addEventListener("click", function() { panel.classList.toggle("hidden"); });
+    if (closeBtn && panel) closeBtn.addEventListener("click", function() { panel.classList.add("hidden"); });
+  })();
+</script>

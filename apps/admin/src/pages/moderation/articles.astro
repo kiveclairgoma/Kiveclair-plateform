@@ -36,10 +36,58 @@ const fmtDate = (d: any) => {
       <p class="text-xs text-gray-500 font-medium mt-0.5">Gestion éditoriale du blog Media — {nbTotal} articles.</p>
     </div>
     <div class="flex items-center gap-2">
+      <button id="open-article-form" type="button" class="rounded-xl bg-jaune px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">
+        ✍️ Nouvel article
+      </button>
       <a href="https://media.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition">
         Voir le blog ↗
       </a>
     </div>
+  </div>
+
+  <!-- Message succès -->
+  {Astro.url.searchParams.get("created") === "1" && (
+    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">
+      ✅ Article créé avec succès. Il est en attente de validation dans la file "Articles (Media)".
+    </div>
+  )}
+
+  <!-- Formulaire création article (masquable) -->
+  <div id="article-form-panel" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-title text-base font-bold text-gray-900">✍️ Nouvel article</h2>
+        <p class="text-xs text-gray-500">Rédigez un article pour le blog Media. Il sera en attente de validation.</p>
+      </div>
+      <button id="close-article-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+    </div>
+    <form method="post" action="/api/article/create" class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Titre</label>
+        <input name="titre" maxlength="240" required placeholder="Titre de l'article..." class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Catégorie</label>
+          <select name="categorie" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none">
+            <option value="">Général</option>
+            <option value="bitcoin">Bitcoin</option>
+            <option value="ia">Intelligence Artificielle</option>
+            <option value="open_source">Logiciel Libre</option>
+            <option value="entrepreneuriat">Entrepreneuriat</option>
+            <option value="evenement">Événement</option>
+            <option value="communaute">Communauté</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Contenu</label>
+        <textarea name="contenu" rows="12" required placeholder="Rédigez votre article ici... (Markdown supporté)" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none font-mono"></textarea>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-gray-800 transition">Publier l'article (pending)</button>
+      </div>
+    </form>
   </div>
 
   <!-- Compteurs -->
@@ -85,3 +133,13 @@ const fmtDate = (d: any) => {
     )}
   </section>
 </Admin>
+
+<script is:inline>
+  (function() {
+    var openBtn = document.getElementById("open-article-form");
+    var closeBtn = document.getElementById("close-article-form");
+    var panel = document.getElementById("article-form-panel");
+    if (openBtn && panel) openBtn.addEventListener("click", function() { panel.classList.toggle("hidden"); });
+    if (closeBtn && panel) closeBtn.addEventListener("click", function() { panel.classList.add("hidden"); });
+  })();
+</script>
