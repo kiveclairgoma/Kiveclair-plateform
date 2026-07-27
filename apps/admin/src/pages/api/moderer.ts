@@ -37,11 +37,31 @@ export const POST: APIRoute = async ({ request, redirect, locals }) => {
 
   const updated = await setStatus(kind, id, statut, locals.membre.id, locals.membre.role ?? "", motif);
   if (!updated) return new Response("Décision non appliquée", { status: 409 });
+
+  // Notification e-mail automatique au candidat
+  try {
+    const { sendEmailNotification, getStatusDecisionEmail } = await import("../../lib/email-notifications");
+    const item = updated.row as any;
+    const targetEmail = item?.email || item?.membreEmail;
+    const targetNom = item?.nom || item?.auteurNom || item?.auteur || "Candidat";
+    const titre = item?.titre || item?.nom || `#${id}`;
+
+    if (targetEmail) {
+      const emailContent = getStatusDecisionEmail(targetNom, KIND_LABELS[kind] || kind, titre, statut === "approved", motif);
+      await sendEmailNotification({
+        to: targetEmail,
+        subject: emailContent.subject,
+        html: emailContent.html,
+      });
+    }
+  } catch {
+    /* l'échec d'envoi d'email ne bloque pas la modération */
+  }
+
   if (updated.publication) {
     try {
       await dispatchQueuedPublication(updated.publication);
     } catch (error) {
-      // L’approbation et son outbox sont déjà persistées : le redirect ne doit jamais être annulé.
       console.error("[publication-webhook] dispatch non finalisé", {
         runId: updated.publication.runId,
         eventType: updated.publication.event.eventType,
