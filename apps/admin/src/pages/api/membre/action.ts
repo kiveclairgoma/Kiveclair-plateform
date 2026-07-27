@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { db, eq, schema } from "@kiveclair/db";
-import { canManageMembers, isSameOriginRequest } from "../../lib/security";
+import { canManageMembers, isSameOriginRequest } from "../../../lib/security";
 
 export const prerender = false;
 
