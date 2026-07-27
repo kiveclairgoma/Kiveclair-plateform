@@ -1,14 +1,41 @@
 ---
 import AdminLayout from "../../layouts/Admin.astro";
 import { getMemberProfile } from "../../lib/crm";
+import { db, eq, schema } from "@kiveclair/db";
+import { rolePresentation } from "../../lib/agents";
 
 export const prerender = false;
 
 const id = Number(Astro.params.id);
-if (!Number.isInteger(id) || id <= 0) return Astro.redirect("/membres", 302);
-const profile = await getMemberProfile(id);
-if (!profile) return Astro.redirect("/membres", 302);
-const actor = Astro.locals.membre!;
+if (!Number.isInteger(id) || id <= 0) return Astro.redirect("/moderation/members", 302);
+
+let profile: any = null;
+try {
+  profile = await getMemberProfile(id);
+} catch (e) {
+  console.error("[GetMemberProfileError]", e);
+}
+
+if (!profile) {
+  try {
+    const [m] = await db.select().from(schema.membre).where(eq(schema.membre.id, id)).limit(1);
+    if (m) {
+      profile = {
+        member: m,
+        assignments: [],
+        scopes: [],
+        presentation: rolePresentation(m.role, []),
+        activity: [],
+      };
+    }
+  } catch (err) {
+    console.error("[GetMemberFallbackError]", err);
+  }
+}
+
+if (!profile) return Astro.redirect("/moderation/members", 302);
+
+const actor = Astro.locals.membre || { id: 0, role: "guest" };
 const { member, presentation, scopes, activity } = profile;
 const canEdit = actor.id !== member.id;
 const roleOptions = actor.role === "hq"
@@ -26,7 +53,7 @@ const scopeOptions = [
   ["vault", "Coffre-Fort & Secrets"]
 ];
 const fmt = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
-const initials = member.nom.split(" ").map((word) => word[0]).slice(0, 2).join("");
+const initials = member.nom.split(" ").map((word: string) => word[0]).slice(0, 2).join("").toUpperCase();
 ---
 
 <AdminLayout title={`${member.nom} — CRM Kiveclair`} active="membres">
