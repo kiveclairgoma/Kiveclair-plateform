@@ -69,10 +69,10 @@ const latestArticles = articles.length > 1 ? articles.slice(1) : [];
             <p class="text-base text-slate-600 mb-6 leading-relaxed">
               {featuredArticle.contenu}
             </p>
-            <footer class="flex items-center text-sm font-medium text-slate-600">
+            <div class="flex items-center text-sm font-medium text-slate-600">
               <span class="text-slate-900 font-bold mr-4">Rédaction Kiveclair</span>
               <time datetime={featuredArticle.datePub.toISOString()}>{formatDateCourt(featuredArticle.datePub)}</time>
-            </footer>
+            </div>
           </div>
         </article>
       </section>
