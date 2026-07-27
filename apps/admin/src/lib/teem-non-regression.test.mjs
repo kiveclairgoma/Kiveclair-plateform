@@ -61,18 +61,15 @@ test("la migration Teem ne recrée ni Supabase Auth ni magic-link", async () => 
   }
 });
 
-test("l’Admin démarre en thème clair avec des couleurs de texte WCAG AAA", async () => {
+test("l'Admin démarre en thème clair avec des couleurs de texte WCAG AAA", async () => {
   const layout = await readFile("apps/admin/src/layouts/Admin.astro", "utf8");
   const login = await readFile("apps/admin/src/pages/login.astro", "utf8");
   const styles = await readFile("packages/design-system/styles/premium.css", "utf8");
-  const agents = await readFile("apps/admin/src/pages/agents/index.astro", "utf8");
 
   assert.doesNotMatch(layout, /<html lang="fr" class="dark">/);
   assert.doesNotMatch(login, /<html lang="fr" class="dark">/);
   assert.match(styles, /:root\s*{[\s\S]*--bg:\s*248 250 252;/);
   assert.match(styles, /--text:\s*17 24 39;/);
-  assert.match(agents, /\.action-btn\{[^}]*background:rgb\(var\(--yellow\)\);color:#111827/);
-  assert.match(agents, /\.action-btn\.secondary\{[^}]*background:rgb\(var\(--surface\)\);color:rgb\(var\(--text\)\)/);
 
   for (const color of ["111827", "374151", "654300", "005f50"]) {
     assert.ok(contrastRatio(color) >= 7, `${color} doit atteindre le niveau WCAG AAA sur blanc`);
