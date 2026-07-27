@@ -18,212 +18,232 @@ const statusLabel: Record<string, string> = {
 // Regroupement aligné sur AGENT_REGISTRY
 const poles = [
   {
-    id: "media", label: "Pôle Média & Contenu", icon: "📝", color: "border-l-amber-500",
+    id: "media", label: "Média & Contenu", icon: "📝",
     slugs: ["veille", "social-producer", "blog", "performance", "correcteur", "traduction"],
   },
   {
-    id: "events", label: "Pôle Événements", icon: "👥", color: "border-l-emerald-500",
+    id: "events", label: "Événements", icon: "👥",
     slugs: ["events-intelligence", "speakers", "organisateurs"],
   },
   {
-    id: "hub", label: "Pôle Open Hub", icon: "🔧", color: "border-l-blue-500",
+    id: "hub", label: "Open Hub", icon: "🔧",
     slugs: ["hub-analyzer", "hub-response"],
   },
   {
-    id: "moderation", label: "Modération IA", icon: "🛡️", color: "border-l-orange-500",
+    id: "moderation", label: "Modération IA", icon: "🛡️",
     slugs: ["pre-moderation"],
   },
 ];
 
-const poleAgents = poles.map((pole) => ({
-  ...pole,
-  agents: agents.filter((a) => pole.slugs.includes(a.slug)),
-})).filter((p) => p.agents.length > 0);
-
 const selectedSlug = Astro.url.searchParams.get("agent") ?? agents[0]?.slug ?? "";
 const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?? null;
+
+const getAgentPole = (slug: string) => {
+  const p = poles.find((p) => p.slugs.includes(slug));
+  return p ? p.id : "media";
+};
 ---
 
 <AdminLayout title="Studio Agents IA — Kiveclair Admin" mode="oversight" activeOversight="agents">
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-4 mb-4">
-    <div>
-      <h1 class="font-title text-2xl font-extrabold text-gray-900">Studio Agents IA</h1>
-      <p class="text-xs text-gray-500 mt-0.5">{agents.length} agents · {activeCount} actifs · Modèle actif : <strong class="text-gray-900">DeepSeek V4</strong></p>
+  <!-- Bar de Filtrage & Header Style Codex -->
+  <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm space-y-4 mb-4">
+    <!-- Ligne 1 : Titre + Stats & Accès -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+      <div class="flex items-center gap-3">
+        <h1 class="font-title text-xl font-extrabold text-gray-900">Studio Agents IA</h1>
+        <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-bold text-gray-700">
+          Modèle actif : <strong class="text-gray-900">DeepSeek V4</strong>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          {activeCount}/{agents.length} actifs
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700">
+          🔒 {access.label}
+        </span>
+      </div>
     </div>
-    <div class="flex items-center gap-2">
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        {activeCount}/{agents.length} actifs
-      </span>
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700">
-        🔒 {access.label}
-      </span>
-    </div>
-  </div>
 
-  <!-- Layout 2 colonnes -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-    <!-- Colonne gauche : Liste des agents par pôle (4 col) -->
-    <div class="lg:col-span-4 space-y-4">
-      <!-- Recherche -->
-      <div class="relative">
-        <input id="agent-search" type="text" placeholder="Rechercher un agent..." class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-8 pr-3 text-xs focus:border-amber-500 focus:outline-none" />
-        <span class="absolute left-2.5 top-2.5 text-xs text-gray-400">🔍</span>
+    <!-- Ligne 2 : Filtres Pôles & Sélecteur d'Agent en Ligne (Même Ligne) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <!-- Filtres par Pôle -->
+      <div class="flex flex-wrap items-center gap-1.5" id="pole-filter-tabs">
+        <button type="button" data-pole="all" class="pole-tab active rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer bg-gray-900 text-white shadow-2xs">
+          🌐 Tous ({agents.length})
+        </button>
+        {poles.map((p) => (
+          <button type="button" data-pole={p.id} class="pole-tab rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 transition cursor-pointer">
+            {p.icon} {p.label}
+          </button>
+        ))}
       </div>
 
-      {poleAgents.map((pole) => (
-        <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          <div class={`border-l-4 ${pole.color} px-4 py-3 bg-gray-50/50`}>
-            <h2 class="font-title text-xs font-extrabold text-gray-900">{pole.icon} {pole.label}</h2>
-            <p class="text-[10px] text-gray-400">{pole.agents.length} agent{pole.agents.length > 1 ? "s" : ""}</p>
-          </div>
-          <div class="divide-y divide-gray-50">
-            {pole.agents.map((agent) => (
-              <a
-                href={`/agents?agent=${agent.slug}`}
-                class={`flex items-center justify-between p-3 hover:bg-amber-50/50 transition cursor-pointer ${agent.slug === selectedSlug ? "bg-amber-50/70 border-l-2 border-amber-500" : ""}`}
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-900 font-title text-[10px] font-extrabold text-jaune">
-                    {agent.shortName.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-gray-900 truncate">{agent.name}</p>
-                    <p class="text-[10px] text-gray-400 truncate">{agent.function}</p>
-                  </div>
-                </div>
-                <span class={`h-2.5 w-2.5 rounded-full shrink-0 ${agent.status === "active" || agent.status === "running" ? "bg-emerald-500" : agent.status === "error" ? "bg-red-500" : "bg-gray-300"}`} title={statusLabel[agent.status] ?? agent.status}></span>
-              </a>
-            ))}
-          </div>
-        </div>
-      ))}
-
-      {agents.length === 0 && (
-        <div class="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-400">
-          Aucun agent accessible avec votre rôle.
-        </div>
-      )}
+      <!-- Sélecteur Dropdown d'Agent -->
+      <div class="flex items-center gap-2.5">
+        <label for="agent-selector-select" class="text-xs font-bold text-gray-500 uppercase tracking-wider">Agent actif :</label>
+        <select id="agent-selector-select" class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-900 focus:border-amber-500 focus:outline-none shadow-2xs cursor-pointer">
+          {agents.map((a) => (
+            <option value={a.slug} selected={a.slug === selectedSlug} data-pole={getAgentPole(a.slug)}>
+              {a.shortName.slice(0,2).toUpperCase()} — {a.name} ({statusLabel[a.status] ?? a.status})
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
 
-    <!-- Colonne droite : Espace de travail (8 col) -->
-    <div class="lg:col-span-8 space-y-5">
-      {selectedAgent ? (
-        <>
-          <!-- Carte Agent Sélectionné -->
-          <div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="flex items-center gap-4">
-                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-900 font-title text-lg font-extrabold text-jaune shadow-sm">
-                  {selectedAgent.shortName.slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h2 class="font-title text-lg font-extrabold text-gray-900">{selectedAgent.name}</h2>
-                    <span class={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      selectedAgent.status === "active" || selectedAgent.status === "running" ? "bg-emerald-100 text-emerald-700" :
-                      selectedAgent.status === "error" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"
-                    }`}>
-                      {statusLabel[selectedAgent.status] ?? selectedAgent.status}
-                    </span>
-                  </div>
-                  <p class="text-xs text-gray-500 mt-1">{selectedAgent.function}</p>
-                  <p class="text-[10px] text-gray-400 mt-0.5">Scope : {selectedAgent.scope} · CronJob : {selectedAgent.cronjobId?.slice(0, 8) ?? "—"}</p>
-                </div>
-              </div>
-
-              <!-- Actions -->
-              <div class="flex items-center gap-2">
-                {selectedAgent.status === "paused" || selectedAgent.status === "error" ? (
-                  <button data-agent-action="resume" data-agent={selectedAgent.slug} class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer">
-                    ▶ Activer
-                  </button>
-                ) : (
-                  <button data-agent-action="pause" data-agent={selectedAgent.slug} class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">
-                    ⏸ Mettre en pause
-                  </button>
-                )}
-                <button data-agent-action="dry-run" data-agent={selectedAgent.slug} class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
-                  🔄 Dry-run
-                </button>
-                <span id="agent-action-feedback" class="text-xs text-gray-400 hidden">Commande envoyée ✓</span>
-              </div>
-            </div>
-
-            <!-- Dernière exécution -->
-            {selectedAgent.lastRunAt && (
-              <div class="mt-4 pt-3 border-t border-gray-100 text-[11px] text-gray-500">
-                Dernière exécution : {new Date(selectedAgent.lastRunAt).toLocaleString("fr-FR")}
-                {selectedAgent.lastRunStatus && (
-                  <span class={`ml-2 font-bold ${selectedAgent.lastRunStatus === "completed" ? "text-emerald-600" : selectedAgent.lastRunStatus === "failed" ? "text-red-500" : "text-gray-500"}`}>
-                    ({selectedAgent.lastRunStatus})
-                  </span>
-                )}
-                {selectedAgent.lastRunError && <span class="ml-2 text-red-500">— {selectedAgent.lastRunError}</span>}
-              </div>
-            )}
+    <!-- Ligne 3 : Informations & Commandes de l'Agent Sélectionné (Sur la même ligne) -->
+    {selectedAgent && (
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-gray-100 bg-amber-50/40 p-3.5 rounded-xl">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-900 font-title text-sm font-extrabold text-jaune shadow-2xs">
+            {selectedAgent.shortName.slice(0, 2).toUpperCase()}
           </div>
-
-          <!-- Chat avec l'agent -->
-          <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div class="px-5 py-3 border-b border-gray-100 bg-gray-50/50">
-              <h3 class="font-title text-sm font-bold text-gray-900">💬 Discussion avec {selectedAgent.name}</h3>
-              <p class="text-[10px] text-gray-400">Les instructions sont journalisées et transmises via l'orchestrateur.</p>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-title text-base font-extrabold text-gray-900">{selectedAgent.name}</h2>
+              <span class={`rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                selectedAgent.status === "active" || selectedAgent.status === "running" ? "bg-emerald-100 text-emerald-800" :
+                selectedAgent.status === "error" ? "bg-red-100 text-red-700" : "bg-gray-200 text-gray-700"
+              }`}>
+                {statusLabel[selectedAgent.status] ?? selectedAgent.status}
+              </span>
             </div>
-
-            <!-- Messages -->
-            <div id="chat-messages" class="h-72 overflow-y-auto p-5 space-y-3 text-xs">
-              {conversation.messages.length === 0 ? (
-                <div class="flex items-center justify-center h-full text-gray-400 italic text-center">
-                  <div>
-                    <p class="font-title text-sm font-bold text-gray-500 mb-1">Aucune conversation</p>
-                    <p>Envoyez une instruction à {selectedAgent.name} pour démarrer.</p>
-                  </div>
-                </div>
-              ) : (
-                conversation.messages.slice(-20).map((m) => (
-                  <div class={`p-3 rounded-xl max-w-[85%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-900 font-medium" : "bg-gray-100 border border-gray-200 text-gray-800"}`}>
-                    <p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">{m.role === "user" ? "Vous" : "Hermes"}</p>
-                    <p class="leading-relaxed whitespace-pre-wrap">{m.content}</p>
-                    {m.statut === "queued" && <span class="text-[10px] italic text-amber-600 mt-1 block">En cours de traitement…</span>}
-                  </div>
-                ))
-              )}
-            </div>
-
-            <!-- Formulaire chat -->
-            <form id="agent-chat-form" class="border-t border-gray-100 p-4 space-y-3">
-              <textarea id="agent-chat-input" name="content" maxlength="4000" rows="3" placeholder={`Instruction pour ${selectedAgent.name}…`} class="w-full rounded-xl border border-gray-200 p-3 text-xs focus:border-amber-500 focus:outline-none resize-none"></textarea>
-              <div class="flex items-center justify-between">
-                <span id="agent-chat-feedback" class="text-[10px] text-gray-400">Les échanges sont journalisés.</span>
-                <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2 text-xs font-bold text-white hover:bg-gray-800 transition disabled:opacity-50" id="agent-chat-submit">
-                  Envoyer ↗
-                </button>
-              </div>
-            </form>
+            <p class="text-xs text-gray-600 mt-0.5">{selectedAgent.function} <span class="text-gray-400 font-mono text-[10px] ml-2">Scope: {selectedAgent.scope}</span></p>
           </div>
-        </>
+        </div>
+
+        <!-- Actions rapides de commande -->
+        <div class="flex items-center gap-2">
+          {selectedAgent.status === "paused" || selectedAgent.status === "error" ? (
+            <button data-agent-action="resume" data-agent={selectedAgent.slug} class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer shadow-2xs">
+              ▶ Activer
+            </button>
+          ) : (
+            <button data-agent-action="pause" data-agent={selectedAgent.slug} class="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer shadow-2xs">
+              ⏸ Mettre en pause
+            </button>
+          )}
+          <button data-agent-action="dry-run" data-agent={selectedAgent.slug} class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 transition cursor-pointer shadow-2xs">
+            🔄 Dry-run
+          </button>
+          <span id="agent-action-feedback" class="text-xs text-gray-500 hidden">Commande envoyée ✓</span>
+        </div>
+      </div>
+    )}
+  </div>
+
+  <!-- Espace de Chat Pleine Largeur (Style Codex / Canvas Complet) -->
+  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden flex flex-col min-h-[550px] w-full">
+    <!-- Header Chat -->
+    <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="text-lg">💬</span>
+        <div>
+          <h3 class="font-title text-sm font-bold text-gray-900">Discussion & Instructions avec {selectedAgent?.name || "Agent IA"}</h3>
+          <p class="text-[11px] text-gray-400">Canal direct orchestré via Hermes et DeepSeek V4.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-[11px] font-bold text-gray-600">Canal ouvert</span>
+      </div>
+    </div>
+
+    <!-- Messages Container (Pleine Largeur) -->
+    <div id="chat-messages" class="flex-1 min-h-[380px] max-h-[520px] overflow-y-auto p-6 space-y-4 text-xs bg-gray-50/30">
+      {conversation.messages.length === 0 ? (
+        <div class="flex flex-col items-center justify-center h-full text-gray-400 text-center py-20">
+          <div class="h-12 w-12 rounded-2xl bg-amber-100 text-amber-700 font-bold flex items-center justify-center text-xl mb-3 shadow-2xs">
+            🤖
+          </div>
+          <p class="font-title text-base font-bold text-gray-800">Espace de travail — {selectedAgent?.name || "Agent IA"}</p>
+          <p class="text-xs text-gray-500 max-w-md mt-1">Posez une question, demandez la génération d'un brouillon d'article, de post social ou lancez une tâche automatique.</p>
+        </div>
       ) : (
-        <div class="rounded-2xl border border-dashed border-gray-200 p-12 text-center">
-          <p class="text-4xl mb-4">🤖</p>
-          <h2 class="font-title text-lg font-bold text-gray-900">Aucun agent sélectionné</h2>
-          <p class="text-xs text-gray-500 mt-1">Sélectionnez un agent dans la liste à gauche pour voir ses détails et interagir avec lui.</p>
-        </div>
+        conversation.messages.slice(-30).map((m) => (
+          <div class={`p-4 rounded-2xl max-w-[80%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-950 font-medium shadow-xs" : "bg-white border border-gray-200 text-gray-900 shadow-xs"}`}>
+            <p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1">
+              <span>{m.role === "user" ? "👤 Vous" : "🤖 " + (selectedAgent?.name || "Hermes")}</span>
+            </p>
+            <p class="leading-relaxed whitespace-pre-wrap text-xs">{m.content}</p>
+            {m.statut === "queued" && <span class="text-[10px] italic text-amber-600 mt-1 block">Traitement en cours...</span>}
+          </div>
+        ))
       )}
     </div>
+
+    <!-- Zone de Saisie Prompt Style Codex (Pleine Largeur) -->
+    <form id="agent-chat-form" class="border-t border-gray-200 bg-white p-4 space-y-3">
+      <div class="relative rounded-2xl border border-gray-300 bg-white shadow-sm focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition p-3">
+        <textarea 
+          id="agent-chat-input" 
+          name="content" 
+          maxlength="4000" 
+          rows="3" 
+          placeholder={`Écrivez votre demande pour ${selectedAgent?.name || "l'agent"}...`} 
+          class="w-full bg-transparent text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none resize-none"
+        ></textarea>
+        
+        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+          <div class="flex items-center gap-3 text-gray-400 text-xs">
+            <button type="button" class="hover:text-gray-700 transition cursor-pointer" title="Ajouter une pièce jointe">📎 Jointe</button>
+            <button type="button" class="hover:text-gray-700 transition cursor-pointer" title="Message vocal">🎙️ Vocal</button>
+            <span id="agent-chat-feedback" class="text-[10px] text-gray-400 ml-2">Appuyez sur Entrée ou cliquez sur Envoyer</span>
+          </div>
+
+          <button 
+            type="submit" 
+            id="agent-chat-submit"
+            class="rounded-xl bg-gray-900 px-6 py-2 text-xs font-bold text-white hover:bg-black transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shadow-2xs"
+          >
+            <span>Envoyer</span>
+            <span>▷</span>
+          </button>
+        </div>
+      </div>
+    </form>
   </div>
 
   <script>
-    // === Recherche dynamique ===
-    const searchInput = document.getElementById("agent-search") as HTMLInputElement | null;
-    searchInput?.addEventListener("input", () => {
-      const query = searchInput.value.toLowerCase();
-      document.querySelectorAll<HTMLElement>("a[href*='?agent=']").forEach((link) => {
-        const card = link.closest(".flex.items-center.justify-between") ?? link;
-        const text = link.textContent?.toLowerCase() ?? "";
-        card.style.display = text.includes(query) ? "" : "none";
+    // === Filtres par Pôle ===
+    const poleTabs = document.querySelectorAll<HTMLButtonElement>(".pole-tab");
+    const agentSelect = document.getElementById("agent-selector-select") as HTMLSelectElement | null;
+
+    poleTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        poleTabs.forEach((t) => {
+          t.classList.remove("bg-gray-900", "text-white");
+          t.classList.add("border", "border-gray-200", "bg-gray-50", "text-gray-700");
+        });
+        tab.classList.remove("border", "border-gray-200", "bg-gray-50", "text-gray-700");
+        tab.classList.add("bg-gray-900", "text-white");
+
+        const targetPole = tab.dataset.pole;
+        if (!agentSelect) return;
+
+        let firstVisibleSlug = "";
+        Array.from(agentSelect.options).forEach((opt) => {
+          const optPole = opt.dataset.pole;
+          if (targetPole === "all" || optPole === targetPole) {
+            opt.hidden = false;
+            opt.disabled = false;
+            if (!firstVisibleSlug) firstVisibleSlug = opt.value;
+          } else {
+            opt.hidden = true;
+            opt.disabled = true;
+          }
+        });
       });
+    });
+
+    // === Changement d'agent via le Select ===
+    agentSelect?.addEventListener("change", () => {
+      const slug = agentSelect.value;
+      if (slug) {
+        window.location.href = "/agents?agent=" + slug;
+      }
     });
 
     // === Actions agent (pause/resume/dry-run) ===
@@ -275,19 +295,17 @@ const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?
       sending = true;
       if (chatSubmit) chatSubmit.disabled = true;
 
-      // Afficher le message utilisateur immédiatement
       if (chatMessages) {
         chatMessages.querySelector(".flex.items-center.justify-center")?.remove();
         const bubble = document.createElement("div");
-        bubble.className = "p-3 rounded-xl max-w-[85%] ml-auto bg-jaune text-gray-900 font-medium";
-        bubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">Vous</p><p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(content)}</p>`;
+        bubble.className = "p-4 rounded-2xl max-w-[80%] ml-auto bg-jaune text-gray-950 font-medium shadow-xs";
+        bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">👤 Vous</p><p class="leading-relaxed whitespace-pre-wrap text-xs">${escapeHtml(content)}</p>`;
         chatMessages.appendChild(bubble);
 
-        // Bulle "En attente..."
         const pendingBubble = document.createElement("div");
-        pendingBubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-500 italic";
+        pendingBubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-500 italic shadow-xs";
         pendingBubble.id = "pending-response";
-        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-400 mb-0.5">Hermes</p><p class="text-xs">Analyse en cours…</p>`;
+        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">🤖 Hermes</p><p class="text-xs">Analyse en cours…</p>`;
         chatMessages.appendChild(pendingBubble);
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
@@ -320,7 +338,6 @@ const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?
         return;
       }
 
-      // Poller la réponse toutes les 2 secondes (max 30 secondes)
       let attempts = 0;
       const maxAttempts = 15;
       const pollInterval = setInterval(async () => {
@@ -338,20 +355,18 @@ const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?
 
             if (newAssistant.length > 0) {
               for (const msg of newAssistant) {
-                // Éviter les doublons
                 if (chatMessages?.querySelector(`[data-msg-id="${msg.id}"]`)) continue;
                 const bubble = document.createElement("div");
-                bubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-800";
+                bubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-900 shadow-xs";
                 bubble.dataset.msgId = String(msg.id);
-                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase text-gray-500 mb-0.5">Hermes</p><p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.content)}</p>`;
+                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">🤖 Hermes</p><p class="leading-relaxed whitespace-pre-wrap text-xs">${escapeHtml(msg.content)}</p>`;
                 chatMessages?.appendChild(bubble);
               }
               chatMessages!.scrollTop = chatMessages!.scrollHeight;
               if (chatFeedback) chatFeedback.textContent = "Réponse reçue.";
             } else {
-              // Timeout : relancer le rafraîchissement
               const timeoutBubble = document.createElement("div");
-              timeoutBubble.className = "p-3 rounded-xl max-w-[85%] bg-gray-100 border border-gray-200 text-gray-500 italic";
+              timeoutBubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-500 italic shadow-xs";
               timeoutBubble.innerHTML = '<p class="text-xs">Réponse en cours de traitement… <a href="javascript:location.reload()" class="text-amber-600 underline">Rafraîchir</a></p>';
               chatMessages?.appendChild(timeoutBubble);
               if (chatFeedback) chatFeedback.textContent = "Délai dépassé. Rafraîchissez la page.";
