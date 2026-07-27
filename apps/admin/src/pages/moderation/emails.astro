@@ -1,0 +1,207 @@
+---
+import Admin from "../../layouts/Admin.astro";
+import { getTokenInfo } from "../../lib/google-auth";
+import { db, schema, desc, eq } from "@kiveclair/db";
+
+export const prerender = false;
+
+const membre = Astro.locals.membre!;
+
+// Statut connexion Google
+let googleInfo: { email: string } | null = null;
+try { googleInfo = await getTokenInfo(membre.id); } catch {}
+
+// Historique des envois récents
+let sentEmails: any[] = [];
+try {
+  sentEmails = await db
+    .select({
+      id: schema.automationRun.id,
+      input: schema.automationRun.input,
+      statut: schema.automationRun.statut,
+      finishedAt: schema.automationRun.finishedAt,
+      erreur: schema.automationRun.erreur,
+    })
+    .from(schema.automationRun)
+    .where(eq(schema.automationRun.jobName, "email:send" as any))
+    .orderBy(desc(schema.automationRun.id))
+    .limit(30);
+} catch { /* DB offline */ }
+
+const fmtDate = (d: any) => {
+  try { return new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return "—"; }
+};
+---
+
+<Admin title="Emails & Notifications — Kiveclair Admin" mode="oversight" activeOversight="emails">
+  <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+    <div>
+      <h1 class="font-title text-2xl font-extrabold text-gray-900">Emails & Notifications</h1>
+      <p class="text-xs text-gray-500 font-medium mt-0.5">Envoyez des emails via Gmail et consultez l'historique des envois.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      {googleInfo ? (
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          {googleInfo.email}
+        </span>
+      ) : (
+        <a href="/api/google/auth?returnPath=/moderation/emails" class="inline-flex items-center gap-2 rounded-xl bg-white border border-gray-300 px-4 py-2 text-xs font-bold text-gray-800 hover:border-gray-400 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Connecter Gmail
+        </a>
+      )}
+    </div>
+  </div>
+
+  <!-- Grille 2 colonnes -->
+  <div class="mt-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+    <!-- Colonne gauche : Formulaire d'envoi (3 cols) -->
+    <div class="lg:col-span-3 space-y-5">
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">✉️ Nouvel email</h2>
+        {!googleInfo ? (
+          <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+            <p class="font-bold text-amber-800">Connectez votre compte Gmail pour envoyer des emails</p>
+            <p class="text-xs text-amber-600 mt-1">L'envoi se fera via votre adresse Gmail connectée.</p>
+            <a href="/api/google/auth?returnPath=/moderation/emails" class="inline-block mt-3 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition">Connecter Gmail</a>
+          </div>
+        ) : (
+          <form id="email-form" class="mt-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">De</label>
+                <input value={membre.email} readonly class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">À (destinataire)</label>
+                <input id="email-to" type="email" required placeholder="destinataire@example.com" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+              </div>
+            </div>
+            <!-- Sélecteur rapide de destinataires -->
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[10px] font-bold text-gray-400 uppercase self-center mr-1">Groupes :</span>
+              {[
+                { label: "Fénelon", email: "admin@kiveclair.com" },
+                { label: "Stewart", email: "stewart@kiveclair.com" },
+                { label: "Samson", email: "samson@kiveclair.com" },
+                { label: "Mosengo", email: "mosengo@kiveclair.com" },
+                { label: "Gloire", email: "gloire@kiveclair.com" },
+                { label: "Evans", email: "evans@kiveclair.com" },
+              ].map((m) => (
+                <button type="button" data-fill-to={m.email} class="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-bold text-gray-600 hover:bg-amber-100 hover:text-amber-800 transition cursor-pointer">{m.label}</button>
+              ))}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Sujet</label>
+              <input id="email-subject" maxlength="200" required placeholder="Sujet de l'email..." class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Message</label>
+              <textarea id="email-body" rows="8" required placeholder="Rédigez votre message..." class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none"></textarea>
+            </div>
+            <div class="flex items-center justify-between">
+              <span id="email-feedback" class="text-[10px] text-gray-400"></span>
+              <button type="submit" id="email-send-btn" class="rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-gray-800 transition disabled:opacity-50">Envoyer ✉️</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+
+    <!-- Colonne droite : Historique + Boîte Gmail (2 cols) -->
+    <div class="lg:col-span-2 space-y-5">
+      <!-- Boîte Gmail -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">📬 Boîte Gmail</h2>
+        {googleInfo ? (
+          <div class="mt-3 space-y-2">
+            <a href="/rapport" class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-3 hover:border-amber-200 transition">
+              <span class="text-xs font-bold text-gray-700">📧 Voir les emails reçus</span>
+              <span class="text-gray-400">→</span>
+            </a>
+            <a href="https://mail.google.com" target="_blank" rel="noreferrer noopener" class="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-3 hover:border-amber-200 transition">
+              <span class="text-xs font-bold text-gray-700">🌐 Ouvrir Gmail</span>
+              <span class="text-gray-400">↗</span>
+            </a>
+          </div>
+        ) : (
+          <p class="text-xs text-gray-400 italic mt-3">Connectez Gmail pour voir votre boîte.</p>
+        )}
+      </div>
+
+      <!-- Historique des envois -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">📋 Historique ({sentEmails.length})</h2>
+        <div class="mt-3 space-y-2 max-h-96 overflow-y-auto">
+          {sentEmails.length === 0 ? (
+            <p class="text-xs text-gray-400 italic py-4 text-center">Aucun email envoyé.</p>
+          ) : (
+            sentEmails.map((e: any) => {
+              const input = e.input ?? {};
+              return (
+                <div class="p-3 rounded-xl border border-gray-100 bg-gray-50/50 text-xs">
+                  <div class="flex items-center justify-between">
+                    <p class="font-bold text-gray-900 truncate">{input.subject || "Sans sujet"}</p>
+                    <span class={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ml-2 ${e.statut === "completed" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>
+                      {e.statut === "completed" ? "Envoyé" : "Échec"}
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-gray-400 mt-0.5">À : {input.to || "—"} · {fmtDate(e.finishedAt)}</p>
+                  {e.erreur && <p class="text-[10px] text-red-500 mt-0.5">{e.erreur}</p>}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</Admin>
+
+<script>
+  // Remplissage rapide du destinataire
+  document.querySelectorAll<HTMLButtonElement>("[data-fill-to]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById("email-to") as HTMLInputElement | null;
+      if (input) input.value = btn.dataset.fillTo!;
+    });
+  });
+
+  // Envoi d'email
+  const form = document.getElementById("email-form") as HTMLFormElement | null;
+  const feedback = document.getElementById("email-feedback");
+  const sendBtn = document.getElementById("email-send-btn") as HTMLButtonElement | null;
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const to = (document.getElementById("email-to") as HTMLInputElement)?.value.trim();
+    const subject = (document.getElementById("email-subject") as HTMLInputElement)?.value.trim();
+    const body = (document.getElementById("email-body") as HTMLTextAreaElement)?.value.trim();
+
+    if (!to || !subject || !body) return;
+
+    if (sendBtn) sendBtn.disabled = true;
+    if (feedback) feedback.textContent = "Envoi en cours…";
+
+    try {
+      const res = await fetch("/api/google/gmail/send", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ to, subject, body }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (feedback) feedback.textContent = "✅ Email envoyé avec succès !";
+        setTimeout(() => window.location.reload(), 1500);
+      } else {
+        if (feedback) feedback.textContent = `❌ ${data.error || "Erreur"}`;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    } catch {
+      if (feedback) feedback.textContent = "❌ Erreur réseau.";
+      if (sendBtn) sendBtn.disabled = false;
+    }
+  });
+</script>

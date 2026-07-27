@@ -33,6 +33,7 @@ export const GET: APIRoute = async ({ locals, url, cookies, redirect }) => {
     "https://www.googleapis.com/auth/drive.readonly",
     "https://www.googleapis.com/auth/documents.readonly",
     "https://www.googleapis.com/auth/spreadsheets.readonly",
+    "https://www.googleapis.com/auth/gmail.send",
   ].join(" ");
 
   const state = newOAuthState(membre.id, returnPath);
