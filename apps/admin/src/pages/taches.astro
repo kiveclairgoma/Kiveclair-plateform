@@ -8,7 +8,7 @@ const actor = Astro.locals.membre!;
 const [tasks, comments, scopes, membres] = await Promise.all([
   listTeemRows("teemTask", 250),
   listTeemRows("teemComment", 250).catch(() => []),
-  activeTeemScopes(actor.role),
+  activeTeemScopes(actor.id),
   listTeemRows("teemLegacyIdentity", 250).catch(() => [])
 ]);
 
