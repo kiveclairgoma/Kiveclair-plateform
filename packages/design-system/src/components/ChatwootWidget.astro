@@ -1,0 +1,49 @@
+---
+interface Props {
+  websiteToken?: string;
+  baseUrl?: string;
+  membre?: {
+    id: number;
+    nom: string;
+    email: string;
+    role?: string;
+  };
+}
+
+const {
+  websiteToken = process.env.PUBLIC_CHATWOOT_WEBSITE_TOKEN || "BqSg23rK3X4sT5g6jH8k",
+  baseUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclair.com",
+  membre,
+} = Astro.props;
+---
+
+<script is:inline define:vars={{ websiteToken, baseUrl, membre }}>
+  (function(d,t) {
+    var BASE_URL = baseUrl;
+    var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    g.src = BASE_URL + "/packs/js/sdk.js";
+    g.defer = true;
+    g.async = true;
+    s.parentNode.insertBefore(g, s);
+    g.onload = function() {
+      if (window.chatwootSDK) {
+        window.chatwootSDK.run({
+          websiteToken: websiteToken,
+          baseUrl: BASE_URL,
+        });
+
+        // Configurer la langue et les couleurs Kiveclair
+        window.$chatwoot.setLocale('fr');
+        
+        // Si le membre est connecté sur Kiveclair (SSO)
+        if (membre && membre.email) {
+          window.$chatwoot.setUser(String(membre.id), {
+            name: membre.nom,
+            email: membre.email,
+            role: membre.role || "membre",
+          });
+        }
+      }
+    };
+  })(document, "script");
+</script>

@@ -333,12 +333,15 @@ services:
       IS_GENERAL: "true"
       DISABLE_REGISTRATION: "false"
       # Social Network OAuth API Credentials
-      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-}
-      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-}
-      TWITTER_CLIENT_ID: ${TWITTER_CLIENT_ID:-}
-      TWITTER_CLIENT_SECRET: ${TWITTER_CLIENT_SECRET:-}
-      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
-      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-Q0U3V2NCekRzeWl2MG9mQTAyTkg6MTpjaQ}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-uhDt4aaPFaa27JXaRDZb_qb_mXp0grsyTeEue6OkI5ltFyOdYe}
+      TWITTER_CLIENT_ID: ${TWITTER_CLIENT_ID:-ghHMAknPrbTTXnAvPcEYlF8C0}
+      TWITTER_CLIENT_SECRET: ${TWITTER_CLIENT_SECRET:-pySLpaZTnpoTOhu3fSTNaC73CO7aH9IwXIHEbC5s0ZdQJJqDRb}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-1732065424659563}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-8e1c2d01df9b198f58980d652b760d54}
+      # Auth providers
+      GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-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}
       YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
       YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
     volumes:
@@ -452,6 +455,42 @@ services:
     volumes:
       - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
 
+  # ───────────────────────── Chatwoot (Customer Support Engine) ─────────────────────────
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    restart: always
+    environment:
+      FRONTEND_URL: https://support.kiveclair.com
+      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-c44e97a3f89e2c601f7823f990a421b8c119280d940562e84c98ab5f0d98414e}
+      NODE_ENV: production
+      RAILS_ENV: production
+      PORT: 3000
+      DATABASE_URL: ${CHATWOOT_DATABASE_URL:-postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD}@postgres:5432/chatwoot}
+      REDIS_URL: redis://postiz-redis:6379/1
+      DEFAULT_LOCALE: fr
+      FORCE_SSL: "true"
+      ENABLE_ACCOUNT_SIGNUP: "false"
+    expose: ["3000"]
+    volumes:
+      - chatwoot_data:/app/storage
+    networks:
+      - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_started
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kiveclair-chatwoot.rule=Host(`support.kiveclair.com`)
+      - traefik.http.routers.kiveclair-chatwoot.entrypoints=websecure
+      - traefik.http.routers.kiveclair-chatwoot.tls.certresolver=letsencrypt
+      - traefik.http.services.kiveclair-chatwoot.loadbalancer.server.port=3000
+      - traefik.http.routers.kiveclair-chatwoot.middlewares=redirect-to-https@file
+      - traefik.http.routers.kiveclair-chatwoot-web.rule=Host(`support.kiveclair.com`)
+      - traefik.http.routers.kiveclair-chatwoot-web.entrypoints=web
+      - traefik.http.routers.kiveclair-chatwoot-web.middlewares=redirect-to-https@file
+
 volumes:
   pgdata:
   admin_secrets:
@@ -462,7 +501,9 @@ volumes:
   postiz_redis_data:
   temporal_es_data:
   temporal_pgdata:
+  chatwoot_data:
 
 networks:
   dokploy-network:
     external: true
+

@@ -28,6 +28,7 @@ const isManager = Boolean(membre && ["hq", "admin"].includes(membre.role));
 // ——— Sidebar Modération & Analytics ———
 const oversightNav: Array<{ key: OversightSection; href: string; label: string; icon: string; privileged?: boolean }> = [
   { key: "overview", href: "/moderation", label: "Vue d'ensemble", icon: "◫" },
+  { key: "support", href: "/support", label: "Support & Live Chat", icon: "💬" },
   { key: "traffic", href: "/moderation/traffic", label: "Trafic Web", icon: "📈" },
   { key: "articles", href: "/moderation/articles", label: "Articles & Blog", icon: "📝" },
   { key: "social", href: "/moderation/social", label: "Réseaux sociaux", icon: "📱" },
@@ -42,6 +43,7 @@ const oversightNav: Array<{ key: OversightSection; href: string; label: string; 
 // ——— Sidebar Gestion / Teem ———
 const managementNav: Array<{ key: ManagementSection; href: string; label: string; icon: string; privileged?: boolean }> = [
   { key: "dashboard", href: "/gestion", label: "Tableau de bord", icon: "◫" },
+  { key: "support", href: "/support", label: "Support & Live Chat", icon: "💬" },
   { key: "agenda", href: "/agenda", label: "Agenda", icon: "◷" },
   { key: "taches", href: "/taches", label: "Tâches", icon: "✓" },
   { key: "idees", href: "/boite-a-idees", label: "Idées", icon: "◇" },
