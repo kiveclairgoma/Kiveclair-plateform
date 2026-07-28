@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
+import ChatwootWidget from "../../../../packages/design-system/src/components/ChatwootWidget.astro";
 
 interface Props {
   lang?: Lang;
@@ -447,3 +448,8 @@ const currentYear = new Date().getFullYear();
     border-radius: 4px;
   }
 </style>
+
+    <ChatwootWidget />
+  </body>
+</html>
+

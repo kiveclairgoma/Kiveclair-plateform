@@ -1,6 +1,7 @@
 ---
 import { t, type Lang } from "../i18n/utils";
 import "@kiveclair/design-system/styles/premium.css";
+import ChatwootWidget from "../../../../packages/design-system/src/components/ChatwootWidget.astro";
 
 interface Props {
   lang?: Lang;
@@ -368,3 +369,8 @@ const footerText = t(lang, "footer") as string;
   body { -webkit-font-smoothing: antialiased; }
   ::selection { background: rgba(242,191,48,0.32); }
 </style>
+
+    <ChatwootWidget />
+  </body>
+</html>
+
