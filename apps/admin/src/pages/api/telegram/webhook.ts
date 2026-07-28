@@ -153,7 +153,7 @@ export const POST: APIRoute = async ({ request }) => {
     const executionSummary = gateway.traces.length
       ? `\n\n<b>Exécution</b> : ${gateway.traces.map((trace) => `${trace.ok ? "" : ""} ${escapeHtml(trace.tool)}`).join(" · ")}`
       : "";
-    void sendTelegramReply(chatId, `${escapeHtml(gateway.content)}${executionSummary}`, ACTION_KEYBOARD);
+    void sendTelegramReply(chatId, `${escapeHtml(gateway.content)}${executionSummary}`);
   } catch (error) {
     await db.update(schema.automationRun).set({
       statut: "failed",
@@ -161,7 +161,7 @@ export const POST: APIRoute = async ({ request }) => {
       output: { fallback: true, startedAt },
       finishedAt: new Date(),
     }).where(eq(schema.automationRun.id, inserted[0].id));
-    void sendTelegramReply(chatId, "Le moteur IA est temporairement indisponible. L’instruction est journalisée et peut être relancée.", ACTION_KEYBOARD);
+    void sendTelegramReply(chatId, "Le moteur IA est temporairement indisponible.");
   }
 
   return new Response("OK", { status: 200 });
