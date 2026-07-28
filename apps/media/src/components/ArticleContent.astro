@@ -164,9 +164,7 @@ const h2Blocks = blocks.filter(b => b.type === "h2");
 
   <!-- Chapô (lead) -->
   {chapoBlock && (
-    <p class="text-lg sm:text-xl text-slate-600 leading-relaxed font-medium mb-8 border-l-4 border-jaune pl-5 italic">
-      {chapoBlock.text}
-    </p>
+    <p class="text-lg sm:text-xl text-slate-600 leading-relaxed font-medium mb-8 border-l-4 border-jaune pl-5 italic" set:html={chapoBlock.text} />
   )}
 
   <!-- Image de couverture -->
@@ -190,7 +188,7 @@ const h2Blocks = blocks.filter(b => b.type === "h2");
         {enBrefBlock.items.map(item => (
           <li class="flex items-start gap-3 text-base text-slate-700 leading-relaxed py-1">
             <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-jaune"></span>
-            <span>{item}</span>
+            <span set:html={item} />
           </li>
         ))}
       </ul>
@@ -210,7 +208,7 @@ const h2Blocks = blocks.filter(b => b.type === "h2");
         <blockquote class="border-l-4 border-jaune bg-slate-50 py-4 px-6 italic text-slate-600 my-6 rounded-r-lg">{block.text}</blockquote>
       );
       if (block.type === "enbref") return null; // déjà affiché
-      return <p class="leading-relaxed">{block.text}</p>;
+      if (block.type === "p") return <p class="leading-relaxed" set:html={block.text} />;
     })}
   </div>
 
