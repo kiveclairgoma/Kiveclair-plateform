@@ -7,16 +7,19 @@ _Date : 28 juillet 2026_
 Hermes est désormais le point d’entrée IA partagé par l’Admin, Telegram et Chatwoot via `apps/admin/src/lib/hermes-gateway.ts`.
 
 - routage dynamique vers les spécialistes Content, Code/Dev, Modération et Analytics ;
-- function calling OpenAI-compatible pris en charge par le provider multi-modèles ;
-- outils PostgreSQL allowlistés selon l’audience et le rôle ;
-- statistiques réelles, synthèse des files de modération et création de brouillons d’articles `pending` ;
-- aucune exécution shell, publication ou décision de modération automatique ;
+- boucle agentique multi-étapes OpenAI-compatible, bornée à six tours et quatre actions par tour ;
+- quatre capacités universelles composables : `read`, `create`, `persist`, `distribute` ;
+- `read` recherche le Web, lit une URL HTTPS protégée contre les SSRF, inspecte du code confiné au dépôt ou interroge des ressources PostgreSQL allowlistées ;
+- `create` produit des artefacts référencés par `artifactId`, réutilisables par les étapes suivantes sans nouvelle fonction métier ;
+- `persist` enregistre tâches, événements, idées, documents et brouillons d’articles avec validation serveur, scopes Teem, transaction et `audit_log` ;
+- `distribute` exige `telegram/send` ou `postiz/draft|schedule` : Telegram retourne un `message_id` vérifié, Postiz crée uniquement des brouillons `pending` soumis à approbation ;
+- aucun SQL libre, shell arbitraire, accès aux secrets, publication Postiz silencieuse ou décision de modération automatique ;
 - traces d’outils et métriques conservées dans `agent_chat_message.metadata` et `automation_run.output` ;
-- Chatwoot utilise le même moteur en audience publique, sans aucun outil interne ;
+- Chatwoot utilise directement le même Gateway : audience `chatwoot` et mêmes outils que Telegram pour un membre SSO approuvé, audience publique sans outil interne pour un visiteur ;
 - Telegram utilise le même moteur, avec droits d’écriture réservés au chat principal configuré ;
 - l’ancien dispatch du chat Admin vers n8n a été retiré du chemin d’exécution natif.
 
-Le Studio Agents affiche quatre cartes de copilotes, les appels d’outils réellement exécutés et les métriques des deux tours éventuels de function calling.
+Le Studio Agents affiche quatre cartes de copilotes, les appels réellement exécutés et les métriques agrégées de toute la boucle. Une synthèse déterministe empêche notamment le LLM de présenter un brouillon Postiz comme une publication effective. Un statut `published_verified` ne pourra être retourné qu’après intégration et réconciliation du reçu Postiz (`externalPostId`, URL et date de publication).
 
 ## 1. Audit effectué
 
@@ -77,7 +80,11 @@ Raccourcis ajoutés :
 ## 4. Chatwoot et escalade humaine
 
 - Webhook ajouté aux chemins publics du middleware, avec authentification applicative obligatoire en production.
-- Délai IA court et fallback FAQ déterministe pour préserver un retour proche de deux secondes.
+- Chaque message entrant est transmis directement à `runHermesGateway()`, comme Telegram, sans moteur IA parallèle.
+- Un contact SSO dont `identifier`, email et membre PostgreSQL approuvé concordent reçoit l’audience `chatwoot`, son rôle réel et la même allowlist d’outils que Telegram.
+- Un visiteur non authentifié reste en audience `public` : même moteur et même routage, mais aucun accès aux données internes.
+- Chaque instruction est journalisée dans `automation_run` avec une clé d’idempotence compte/conversation/message ; les retries Chatwoot ne produisent pas de double réponse.
+- Le timeout Gateway est aligné sur Telegram (7 secondes, garde-fou webhook à 8 secondes).
 - Détection étendue : humain, urgence, remboursement, plainte, réclamation, litige, conseiller, partenariat/partenaire.
 - À l’escalade : aucune réponse IA n’est produite, la conversation est rouverte, l’attribut `ai_paused` est posé et Telegram reçoit un bouton direct « Prendre en main ».
 - Les données insérées dans le message Telegram HTML sont échappées.
@@ -130,7 +137,7 @@ Compilation Admin exécutée après chaque lot logique :
 pnpm --filter @kiveclair/admin build
 ```
 
-Résultat des compilations intermédiaires : succès Astro SSR, bundle serveur et bundle client générés sans erreur.
+Résultat final : 76/76 tests réussis, succès Astro SSR, bundle serveur et bundle client générés sans erreur. Le chargement ciblé des langages Highlight.js a ramené le chunk principal du Studio à environ 114 kB au lieu de l’import complet proche de 1 Mo.
 
 La validation finale doit inclure :
 

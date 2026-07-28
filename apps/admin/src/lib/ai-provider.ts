@@ -1,5 +1,5 @@
 export interface AiCompletionMetrics {
-  provider: "deepseek" | "openai" | "openrouter";
+  provider: "deepseek" | "openai" | "openrouter" | "database";
   model: string;
   latencyMs: number;
   promptTokens: number | null;
@@ -40,7 +40,7 @@ export interface AiToolDefinition {
 }
 
 interface ProviderConfig {
-  provider: AiCompletionMetrics["provider"];
+  provider: "deepseek" | "openai" | "openrouter";
   apiKey: string;
   url: string;
   model: string;

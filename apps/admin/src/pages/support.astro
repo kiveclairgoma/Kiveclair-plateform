@@ -1,12 +1,15 @@
 ---
 import Admin from "../layouts/Admin.astro";
+import { getChatwootAiEnabled } from "../lib/chatwoot-control";
 
 export const prerender = false;
 
 const chatwootUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclair.com";
-const aiConfigured = Boolean(process.env.HERMES_VPS_URL || process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY);
+const aiConfigured = Boolean(process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY);
 const telegramConfigured = Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ADMIN_CHAT_ID);
 const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
+const hermesEnabled = await getChatwootAiEnabled().catch(() => false);
+const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.membre?.role === "hq";
 ---
 
 <Admin title="Support & Live Chat (Chatwoot) — Kiveclair Admin" active="support" mode="management">
@@ -21,6 +24,17 @@ const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
+      <button
+        id="chatwoot-hermes-toggle"
+        type="button"
+        data-enabled={String(hermesEnabled)}
+        aria-pressed={String(hermesEnabled)}
+        disabled={!canControlHermes}
+        class={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${hermesEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+      >
+        <span id="chatwoot-hermes-status-dot">{hermesEnabled ? "●" : "Ⅱ"}</span>
+        <span id="chatwoot-hermes-status-label">{hermesEnabled ? "Hermes actif" : "Hermes en pause"}</span>
+      </button>
       <a 
         href={chatwootUrl} 
         target="_blank" 
@@ -45,7 +59,7 @@ const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Agent IA Support</span>
       <h3 class="font-title text-lg font-extrabold text-emerald-600 mt-1 flex items-center gap-2">
-        <span>{aiConfigured ? "🟢 Hermes configuré" : "🟠 Configuration requise"}</span>
+        <span>{aiConfigured ? (hermesEnabled ? "🟢 Hermes actif" : "⏸ Hermes en pause") : "🟠 Configuration requise"}</span>
       </h3>
       <p class="text-xs text-slate-500 mt-1">Réponse automatique 24/7 sur tous les sites</p>
     </div>
@@ -64,12 +78,52 @@ const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
   </div>
 
   <!-- Embedded Chatwoot Workstation Frame -->
-  <div class="mt-6 rounded-2xl border border-slate-200 bg-white shadow-md overflow-hidden" style="height: 720px;">
+  <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
+    <div class="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-4 py-2.5 text-xs text-slate-300">
+      <span class="font-bold">Chatwoot · support.kiveclair.com</span>
+      <span id="chatwoot-frame-status">Tableau de bord intégré</span>
+    </div>
+    <div class="chatwoot-frame-shell">
     <iframe 
       src={`${chatwootUrl}/app/accounts/1/dashboard`} 
       class="w-full h-full border-0"
       title="Chatwoot Support Dashboard"
       allow="camera; microphone; clipboard-read; clipboard-write;"
     ></iframe>
+    </div>
   </div>
+
+  <style>
+    .chatwoot-frame-shell{height:clamp(36rem,72vh,58rem);background:#0B0F17}.chatwoot-frame-shell iframe{display:block;width:100%;height:100%}@media(max-width:640px){.chatwoot-frame-shell{height:70vh}}
+    :global(.dark) .bg-white{background-color:rgb(var(--surface))!important}:global(.dark) .text-slate-900,:global(.dark) .text-slate-700{color:rgb(var(--text))!important}:global(.dark) .text-slate-500,:global(.dark) .text-slate-400{color:rgb(var(--muted))!important}:global(.dark) .border-slate-200,:global(.dark) .border-slate-300{border-color:rgb(var(--border)/.16)!important}
+  </style>
+
+  <script>
+    const toggle = document.getElementById("chatwoot-hermes-toggle") as HTMLButtonElement | null;
+    const label = document.getElementById("chatwoot-hermes-status-label");
+    const dot = document.getElementById("chatwoot-hermes-status-dot");
+    toggle?.addEventListener("click", async () => {
+      const nextEnabled = toggle.dataset.enabled !== "true";
+      toggle.disabled = true;
+      if (label) label.textContent = "Mise à jour...";
+      try {
+        const response = await fetch("/api/agents/chatwoot-state", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ enabled: nextEnabled }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "Mise à jour refusée");
+        toggle.dataset.enabled = String(data.enabled);
+        toggle.setAttribute("aria-pressed", String(data.enabled));
+        if (label) label.textContent = data.enabled ? "Hermes actif" : "Hermes en pause";
+        if (dot) dot.textContent = data.enabled ? "●" : "Ⅱ";
+        toggle.className = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${data.enabled ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-900"}`;
+      } catch (error) {
+        if (label) label.textContent = error instanceof Error ? error.message : "Erreur réseau";
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+  </script>
 </Admin>

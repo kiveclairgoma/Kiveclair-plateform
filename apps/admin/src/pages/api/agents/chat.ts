@@ -17,6 +17,7 @@ function json(body: unknown, status = 200): Response {
 
 async function processAiResponse(params: {
   conversationId: number;
+  messageId: number;
   runId: number;
   membreId: number;
   memberRole: string;
@@ -24,10 +25,16 @@ async function processAiResponse(params: {
   agentSlug?: string;
 }) {
   try {
+    const context = await listConversationMessages(params.membreId, params.conversationId);
+    const history = context.messages.flatMap((message) => {
+      if (message.id === params.messageId || (message.role !== "user" && message.role !== "assistant")) return [];
+      return [{ role: message.role as "user" | "assistant", content: message.content }];
+    }).slice(-20);
     const result = await runHermesGateway({
       audience: "internal",
       actor: { id: params.membreId, role: params.memberRole },
       instruction: params.content,
+      history,
       requestedAgentSlug: params.agentSlug,
       timeoutMs: 7_000,
     });
@@ -114,6 +121,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
     void processAiResponse({
       conversationId: queued.conversationId,
+      messageId: queued.messageId,
       runId: queued.runId,
       membreId: locals.membre.id,
       memberRole: locals.membre.role,

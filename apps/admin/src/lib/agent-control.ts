@@ -161,6 +161,24 @@ export async function listConversationMessages(membreId: number, conversationId?
   }
 }
 
+export async function listAgentConversations(membreId: number, limit = 30) {
+  try {
+    return await db
+      .select({
+        id: schema.agentConversation.id,
+        title: schema.agentConversation.title,
+        createdAt: schema.agentConversation.createdAt,
+        updatedAt: schema.agentConversation.updatedAt,
+      })
+      .from(schema.agentConversation)
+      .where(eq(schema.agentConversation.membreId, membreId))
+      .orderBy(desc(schema.agentConversation.updatedAt), desc(schema.agentConversation.id))
+      .limit(Math.min(Math.max(limit, 1), 50));
+  } catch {
+    return [];
+  }
+}
+
 export async function createChatRequest(params: {
   membreId: number;
   memberRole: string;

@@ -1,13 +1,20 @@
 ---
 import AdminLayout from "../../layouts/Admin.astro";
-import { listAgentCards, listConversationMessages } from "../../lib/agent-control";
+import "highlight.js/styles/github-dark.css";
+import { listAgentCards, listAgentConversations, listConversationMessages } from "../../lib/agent-control";
+import { renderAgentMarkdown } from "../../lib/agent-markdown";
 import { rolePresentation, AGENT_REGISTRY } from "../../lib/agents";
 
 export const prerender = false;
 
 const membre = Astro.locals.membre!;
 const { scopes, agents } = await listAgentCards(membre.id, membre.role);
-const conversation = await listConversationMessages(membre.id);
+const requestedConversationId = Number(Astro.url.searchParams.get("conversation") ?? 0);
+const startsNewConversation = Astro.url.searchParams.get("new") === "1";
+const conversations = await listAgentConversations(membre.id);
+const conversation = startsNewConversation
+  ? { conversationId: null, messages: [] }
+  : await listConversationMessages(membre.id, requestedConversationId > 0 ? requestedConversationId : undefined);
 const access = rolePresentation(membre.role, scopes);
 const activeCount = agents.filter((a) => a.status === "active" || a.status === "running").length;
 
@@ -78,6 +85,7 @@ const formatTraces = (metadata: unknown) => {
         </span>
       </div>
       <div class="flex items-center gap-2">
+        <a href={`/agents?new=1&agent=${selectedSlug}#chat-messages`} class="rounded-xl border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-100">+ Nouvelle discussion</a>
         <span id="agents-active-count" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
           <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
           {activeCount}/{agents.length} actifs
@@ -196,8 +204,28 @@ const formatTraces = (metadata: unknown) => {
     </div>
   </section>
 
-  <!-- Espace de Chat Pleine Largeur (Style Codex / Canvas Complet) -->
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden flex flex-col min-h-[550px] w-full">
+  <!-- Espace multi-discussions style Codex -->
+  <div class="agent-chat-workspace">
+    <aside class="conversation-sidebar" aria-label="Historique des discussions">
+      <a href={`/agents?new=1&agent=${selectedSlug}`} class="new-conversation-button">+ Nouvelle discussion</a>
+      <div class="conversation-sidebar-title">Historique des discussions</div>
+      <nav>
+        {conversations.length === 0 ? (
+          <p class="conversation-empty">Aucune discussion enregistrée.</p>
+        ) : conversations.map((session) => (
+          <a
+            data-conversation-link
+            href={`/agents?conversation=${session.id}&agent=${selectedSlug}`}
+            class={session.id === conversation.conversationId ? "active" : ""}
+            aria-current={session.id === conversation.conversationId ? "page" : undefined}
+          >
+            <strong>{session.title}</strong>
+            <span>{new Date(session.updatedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}</span>
+          </a>
+        ))}
+      </nav>
+    </aside>
+    <div class="chat-shell rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden flex flex-col min-h-[600px] w-full">
     <!-- Header Chat -->
     <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
@@ -229,7 +257,11 @@ const formatTraces = (metadata: unknown) => {
             <p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1">
               <span>{m.role === "user" ? "👤 Vous" : "🤖 " + (selectedAgent?.name || "Hermes")}</span>
             </p>
-            <p class="leading-relaxed whitespace-pre-wrap text-xs">{m.content}</p>
+            {m.role === "assistant" ? (
+              <div class="agent-markdown" set:html={renderAgentMarkdown(m.content)} />
+            ) : (
+              <p class="leading-relaxed whitespace-pre-wrap text-xs">{m.content}</p>
+            )}
             {formatMetrics(m.metadata) && <span class="mt-2 block font-mono text-[9px] text-gray-400">{formatMetrics(m.metadata)}</span>}
             {formatTraces(m.metadata) && <span class="gateway-trace">{formatTraces(m.metadata)}</span>}
             {m.statut === "queued" && <span class="text-[10px] italic text-amber-600 mt-1 block">Traitement en cours...</span>}
@@ -268,16 +300,23 @@ const formatTraces = (metadata: unknown) => {
         </div>
       </div>
     </form>
+    </div>
   </div>
 
   <style>
+    .agent-chat-workspace{display:grid;grid-template-columns:16rem minmax(0,1fr);gap:1rem;align-items:stretch}.conversation-sidebar{min-height:600px;border:1px solid rgb(255 255 255/.08);border-radius:1rem;background:#0B0F17;padding:.8rem;color:#D7DCE3;box-shadow:0 18px 42px -30px #020617}.new-conversation-button{display:flex;align-items:center;justify-content:center;border:1px solid #F2BF30;border-radius:.7rem;padding:.7rem;color:#F2BF30;font-size:.72rem;font-weight:850;transition:background .16s,color .16s}.new-conversation-button:hover{background:#F2BF30;color:#0B0F17}.conversation-sidebar-title{margin:1rem .35rem .45rem;color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.conversation-sidebar nav{display:grid;gap:.28rem;max-height:31rem;overflow:auto}.conversation-sidebar nav a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;border-radius:.65rem;padding:.62rem .7rem;color:#cbd5e1;transition:background .16s,color .16s}.conversation-sidebar nav a strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.69rem}.conversation-sidebar nav a span{color:#64748b;font-size:.56rem}.conversation-sidebar nav a:hover,.conversation-sidebar nav a.active{background:rgb(242 191 48/.11);color:#fff}.conversation-sidebar nav a.active{box-shadow:inset 2px 0 #F2BF30}.conversation-empty{padding:.7rem;color:#64748b;font-size:.68rem}.chat-shell{background:rgb(var(--surface))}.agent-markdown{font-size:.78rem;line-height:1.7}.agent-markdown :global(h1),.agent-markdown :global(h2),.agent-markdown :global(h3){margin:.9rem 0 .35rem;color:rgb(var(--text));font-family:Outfit,sans-serif;font-weight:800}.agent-markdown :global(h1){font-size:1.15rem}.agent-markdown :global(h2){font-size:1rem}.agent-markdown :global(h3){font-size:.9rem}.agent-markdown :global(p){margin:.35rem 0}.agent-markdown :global(ul),.agent-markdown :global(ol){margin:.4rem 0;padding-left:1.25rem}.agent-markdown :global(a){color:#a16207;text-decoration:underline}.agent-markdown :global(code:not(.hljs)){border-radius:.3rem;background:rgb(15 23 42/.08);padding:.1rem .3rem;font:600 .72rem ui-monospace,monospace}.agent-markdown :global(.agent-code-block){margin:.75rem 0;overflow:hidden;border:1px solid rgb(255 255 255/.1);border-radius:.75rem;background:#0B0F17}.agent-markdown :global(.agent-code-toolbar){display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgb(255 255 255/.08);padding:.48rem .65rem;color:#94a3b8;font:.62rem ui-monospace,monospace}.agent-markdown :global([data-copy-code]){border:1px solid rgb(242 191 48/.4);border-radius:.38rem;padding:.25rem .45rem;color:#F2BF30;font:700 .58rem Inter,sans-serif}.agent-markdown :global(pre){margin:0;overflow:auto;padding:.85rem}.agent-markdown :global(.hljs){background:transparent;padding:0;font-size:.72rem;line-height:1.65}.thinking-indicator{display:flex;align-items:center;gap:.55rem}.thinking-dots{display:flex;gap:.2rem}.thinking-dots i{width:.35rem;height:.35rem;border-radius:50%;background:#F2BF30;animation:thinking 1.1s infinite ease-in-out}.thinking-dots i:nth-child(2){animation-delay:.14s}.thinking-dots i:nth-child(3){animation-delay:.28s}@keyframes thinking{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
     .gateway-specialists{grid-column:1/-1;display:grid;grid-template-columns:minmax(14rem,.55fr) minmax(0,1.45fr);gap:1rem;align-items:center;border:1px solid rgb(16 185 129/.35);border-radius:1rem;background:linear-gradient(125deg,#0F172A 0%,#132238 58%,#0d3a35 100%);padding:1rem 1.1rem;color:#f8fafc;box-shadow:0 20px 45px -30px #020617}.gateway-specialists-copy{display:grid;gap:.2rem}.gateway-specialists-copy strong{font:800 1.05rem Outfit,sans-serif}.gateway-specialists-copy small{color:#94a3b8;font-size:.7rem;line-height:1.45}.gateway-specialist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.gateway-specialist-grid button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.08rem .45rem;min-height:4.5rem;border:1px solid rgb(255 255 255/.12);border-radius:.75rem;background:rgb(255 255 255/.055);padding:.65rem;color:#e2e8f0;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}.gateway-specialist-grid button>span{grid-row:1/3;display:grid;width:1.8rem;height:1.8rem;place-items:center;border-radius:.55rem;background:rgb(242 191 48/.14);color:#F2BF30;font:800 .72rem ui-monospace,monospace}.gateway-specialist-grid button b{font-size:.7rem}.gateway-specialist-grid button small{color:#94a3b8;font-size:.58rem;line-height:1.25}.gateway-specialist-grid button:hover,.gateway-specialist-grid button.selected{transform:translateY(-2px);border-color:#F2BF30;background:rgb(242 191 48/.1)}.gateway-specialist-grid button.selected{box-shadow:inset 0 0 0 1px rgb(242 191 48/.22)}.gateway-trace{display:block;margin-top:.5rem;border-radius:.4rem;background:rgb(16 185 129/.1);padding:.35rem .5rem;color:#047857;font:700 .58rem ui-monospace,monospace}.dark .gateway-trace{color:#6ee7b7}
     .command-deck{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(20rem,.85fr);gap:1rem}.command-actions,.live-terminal{border:1px solid rgb(var(--border)/.55);border-radius:1rem;overflow:hidden}.command-actions{position:relative;padding:1.25rem;background:radial-gradient(circle at 90% 0,rgb(242 191 48/.18),transparent 42%),rgb(var(--surface));box-shadow:0 16px 38px -28px rgb(15 23 42/.55)}.eyebrow{color:rgb(var(--accent-text));font-size:.64rem;font-weight:900;letter-spacing:.15em}.command-actions h2{margin:.25rem 0 0;font:800 1.35rem Outfit,sans-serif;color:rgb(var(--text))}.command-actions p{margin:.25rem 0 1rem;color:rgb(var(--muted));font-size:.75rem}.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}.quick-grid button{min-height:4rem;border:1px solid rgb(var(--border)/.6);border-radius:.75rem;background:rgb(var(--bg)/.7);padding:.7rem;color:rgb(var(--text));font:750 .72rem Inter,sans-serif;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}.quick-grid button:hover{transform:translateY(-2px);border-color:#F2BF30;background:rgb(242 191 48/.09)}.live-terminal{background:#0F172A;color:#d7dce3;box-shadow:0 18px 45px -28px #020617}.terminal-head{display:flex;align-items:center;gap:.65rem;border-bottom:1px solid rgb(255 255 255/.09);padding:.65rem .8rem;color:#94a3b8;font-size:.62rem;letter-spacing:.1em}.terminal-head>span{display:flex;gap:.25rem}.terminal-head i{display:block;width:.45rem;height:.45rem;border-radius:50%;background:#ef4444}.terminal-head i:nth-child(2){background:#F2BF30}.terminal-head i:nth-child(3){background:#10B981}.terminal-head small{margin-left:auto}.live-terminal [role="log"]{height:10.5rem;overflow:auto;padding:.65rem .8rem;font:500 .68rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.live-terminal p{margin:0;color:#cbd5e1}.live-terminal time{color:#64748b}.live-terminal b{color:#F2BF30}.live-terminal .log-active,.live-terminal .log-completed{color:#34d399}.live-terminal .log-running{color:#F2BF30}.live-terminal .log-error,.live-terminal .log-failed{color:#fb7185}
     :global(.dark) .rounded-2xl.bg-white,:global(.dark) .bg-white{background-color:rgb(var(--surface))!important}:global(.dark) .bg-gray-50,:global(.dark) .bg-gray-50\/70,:global(.dark) .bg-gray-50\/30{background-color:rgb(var(--bg)/.72)!important}:global(.dark) .text-gray-900,:global(.dark) .text-gray-800,:global(.dark) .text-gray-700{color:rgb(var(--text))!important}:global(.dark) .text-gray-600,:global(.dark) .text-gray-500,:global(.dark) .text-gray-400{color:rgb(var(--muted))!important}:global(.dark) .border-gray-100,:global(.dark) .border-gray-200,:global(.dark) .border-gray-300{border-color:rgb(var(--border)/.14)!important}
-    @media(max-width:980px){.command-deck{grid-template-columns:1fr}.gateway-specialists{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr 1fr}}@media(max-width:720px){.gateway-specialist-grid{grid-template-columns:1fr 1fr}}@media(max-width:640px){.quick-grid{grid-template-columns:1fr}.quick-grid button{min-height:auto}.gateway-specialist-grid{grid-template-columns:1fr}}
+    @media(max-width:1100px){.agent-chat-workspace{grid-template-columns:13rem minmax(0,1fr)}}@media(max-width:980px){.command-deck{grid-template-columns:1fr}.gateway-specialists{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr 1fr}.agent-chat-workspace{grid-template-columns:1fr}.conversation-sidebar{min-height:auto}.conversation-sidebar nav{display:flex;max-height:none;overflow-x:auto}.conversation-sidebar nav a{min-width:12rem}}@media(max-width:720px){.gateway-specialist-grid{grid-template-columns:1fr 1fr}}@media(max-width:640px){.quick-grid{grid-template-columns:1fr}.quick-grid button{min-height:auto}.gateway-specialist-grid{grid-template-columns:1fr}}
+  </style>
+
+  <style is:global>
+    .agent-markdown{font-size:.78rem;line-height:1.7}.agent-markdown h1,.agent-markdown h2,.agent-markdown h3{margin:.9rem 0 .35rem;font-family:Outfit,sans-serif;font-weight:800}.agent-markdown p{margin:.35rem 0}.agent-markdown ul,.agent-markdown ol{margin:.4rem 0;padding-left:1.25rem}.agent-markdown a{color:#a16207;text-decoration:underline}.agent-markdown .agent-code-block{margin:.75rem 0;overflow:hidden;border:1px solid rgb(255 255 255/.1);border-radius:.75rem;background:#0B0F17}.agent-markdown .agent-code-toolbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgb(255 255 255/.08);padding:.48rem .65rem;color:#94a3b8;font:.62rem ui-monospace,monospace}.agent-markdown [data-copy-code]{border:1px solid rgb(242 191 48/.4);border-radius:.38rem;padding:.25rem .45rem;color:#F2BF30;font:700 .58rem Inter,sans-serif}.agent-markdown pre{margin:0;overflow:auto;padding:.85rem}.agent-markdown .hljs{background:transparent;padding:0;font-size:.72rem;line-height:1.65}
   </style>
 
   <script>
+    import { renderAgentMarkdown } from "../../lib/agent-markdown";
     // === Filtres par Pôle ===
     const poleTabs = document.querySelectorAll<HTMLButtonElement>(".pole-tab");
     const agentSelect = document.getElementById("agent-selector-select") as HTMLSelectElement | null;
@@ -430,7 +469,9 @@ const formatTraces = (metadata: unknown) => {
         const pendingBubble = document.createElement("div");
         pendingBubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-500 italic shadow-xs";
         pendingBubble.id = "pending-response";
-        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">🤖 Hermes</p><p class="text-xs">Analyse en cours…</p>`;
+        const consultsDatabase = /\b(t[aâ]ches?|tasks?|priorit[eé]s?|membres?|articles?|documents?|[eé]v[eé]nements?)\b/i.test(content);
+        const thinkingLabel = consultsDatabase ? "Hermes consulte la base de données..." : "Hermes analyse et orchestre la mission...";
+        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">HERMES GATEWAY</p><div class="thinking-indicator"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="text-xs">${thinkingLabel}</p></div>`;
         chatMessages.appendChild(pendingBubble);
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
@@ -446,6 +487,10 @@ const formatTraces = (metadata: unknown) => {
         const data = await res.json();
         if (data.ok) {
           conversationId = data.conversationId ?? 0;
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.delete("new");
+          nextUrl.searchParams.set("conversation", String(conversationId));
+          window.history.replaceState({}, "", nextUrl);
           if (chatFeedback) chatFeedback.textContent = "Hermes Gateway orchestre la mission…";
         } else {
           if (chatFeedback) chatFeedback.textContent = data.error || "Échec de transmission";
@@ -483,7 +528,7 @@ const formatTraces = (metadata: unknown) => {
                 const bubble = document.createElement("div");
                 bubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-900 shadow-xs";
                 bubble.dataset.msgId = String(msg.id);
-                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">🤖 Hermes</p><p class="leading-relaxed whitespace-pre-wrap text-xs">${escapeHtml(msg.content)}</p>`;
+                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">HERMES</p><div class="agent-markdown">${renderAgentMarkdown(msg.content)}</div>`;
                 const metrics = msg.metadata?.metrics;
                 if (metrics) {
                   const metricLine = [metrics.provider, metrics.latencyMs ? `${metrics.latencyMs} ms` : "", metrics.totalTokens ? `${metrics.totalTokens} tokens` : ""].filter(Boolean).join(" · ");
@@ -517,6 +562,16 @@ const formatTraces = (metadata: unknown) => {
           }
         }
       }, 2000);
+    });
+
+    chatMessages?.addEventListener("click", async (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-code]");
+      if (!button) return;
+      const code = button.closest(".agent-code-block")?.querySelector("code")?.textContent ?? "";
+      if (!code) return;
+      await navigator.clipboard.writeText(code);
+      button.textContent = "Copié ✓";
+      window.setTimeout(() => { button.textContent = "Copier le code"; }, 1_500);
     });
 
     function escapeHtml(str: string): string {

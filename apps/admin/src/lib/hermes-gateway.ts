@@ -8,13 +8,17 @@ import {
 } from "./ai-provider";
 import { ALL_KINDS, allowedKinds, countPending, listPending, type PendingKind } from "./moderation";
 import {
+  formatTaskSnapshotResponse,
   gatewayToolsForAudience,
+  requiredGatewayTools,
   routeGatewayIntent,
-  sanitizeGatewayToolCalls,
+  summarizeTasks,
   type GatewayAudience,
   type GatewaySpecialist,
   type GatewayToolName,
 } from "./hermes-gateway-policy";
+import { groundAgenticContent, runAgenticToolLoop } from "./hermes-capabilities";
+import { createHermesCapabilityRuntime } from "./hermes-capability-runtime";
 
 interface GatewayActor {
   id?: number;
@@ -52,47 +56,51 @@ Perimetre: Bitcoin et Lightning, Academy (academy.kiveclair.com), evenements (ev
 Tu n'as aucun acces aux outils internes ni aux donnees privees. N'invente jamais une inscription, un paiement, une date ou une action.`;
 
 const TOOL_DEFINITIONS: Record<GatewayToolName, AiToolDefinition> = {
-  analytics_snapshot: {
+  read: {
     type: "function",
     function: {
-      name: "analytics_snapshot",
-      description: "Retourne les statistiques réelles PostgreSQL: membres, événements, inscriptions, articles et brouillons.",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
-    },
-  },
-  moderation_queue_summary: {
-    type: "function",
-    function: {
-      name: "moderation_queue_summary",
-      description: "Retourne les volumes pending autorisés et, si demandé, un échantillon non sensible d'une file.",
+      name: "read",
+      description: "Capacité universelle de lecture et recherche. Recherche le Web, lit une URL HTTPS publique, un fichier texte du dépôt, ou une ressource PostgreSQL autorisée. Ne fournit jamais de SQL, shell ou secret.",
       parameters: {
-        type: "object",
+        type: "object", required: ["source", "target"], additionalProperties: false,
         properties: {
-          kind: { type: "string", enum: ALL_KINDS },
-          limit: { type: "integer", minimum: 1, maximum: 10 },
+          source: { type: "string", enum: ["web", "url", "code", "database"] },
+          target: { type: "string", description: "Requête Web, URL, chemin relatif du dépôt, ou ressource: tasks/events/members/articles/documents/ideas/analytics/moderation" },
+          query: { type: "string", maxLength: 300 }, limit: { type: "integer", minimum: 1, maximum: 100 },
         },
-        additionalProperties: false,
       },
     },
   },
-  content_draft_create: {
+  create: {
     type: "function",
     function: {
-      name: "content_draft_create",
-      description: "Enregistre dans PostgreSQL un brouillon d'article complet au statut pending; ne publie jamais.",
+      name: "create",
+      description: "Crée dans le run un artefact général (article, cours, code, script, rapport, résumé ou message) à partir du contenu que tu as rédigé.",
       parameters: {
-        type: "object",
-        required: ["title", "markdown", "metaTitle", "metaDescription", "visualBrief"],
-        properties: {
-          title: { type: "string", minLength: 8, maxLength: 300 },
-          slug: { type: "string", maxLength: 300 },
-          markdown: { type: "string", minLength: 300, maxLength: 30000 },
-          metaTitle: { type: "string", maxLength: 100 },
-          metaDescription: { type: "string", maxLength: 300 },
-          visualBrief: { type: "string", minLength: 20, maxLength: 2000 },
-          language: { type: "string", enum: ["fr", "en", "sw"] },
-        },
-        additionalProperties: false,
+        type: "object", required: ["kind", "title", "content"], additionalProperties: false,
+        properties: { kind: { type: "string", maxLength: 80 }, title: { type: "string", maxLength: 300 }, content: { type: "string", maxLength: 50000 }, format: { type: "string", enum: ["markdown", "text", "code", "json"] } },
+      },
+    },
+  },
+  persist: {
+    type: "function",
+    function: {
+      name: "persist",
+      description: "Persiste un artefact ou un contenu dans une collection Kiveclair autorisée, sans SQL libre. Les contenus éditoriaux restent pending.",
+      parameters: {
+        type: "object", required: ["collection"], additionalProperties: false,
+        properties: { collection: { type: "string", enum: ["task", "event", "idea", "document", "article_draft"] }, artifactId: { type: "string" }, title: { type: "string", maxLength: 300 }, content: { type: "string", maxLength: 30000 }, metadata: { type: "object" } },
+      },
+    },
+  },
+  distribute: {
+    type: "function",
+    function: {
+      name: "distribute",
+      description: "Envoie explicitement sur Telegram ou prépare des brouillons Postiz pending audités. Postiz ne constitue jamais une preuve de publication avant approbation et reçu vérifié.",
+      parameters: {
+        type: "object", required: ["channel", "mode"], additionalProperties: false,
+        properties: { channel: { type: "string", enum: ["telegram", "postiz"] }, mode: { type: "string", enum: ["send", "draft", "schedule"], description: "telegram exige send; postiz accepte draft ou schedule" }, artifactId: { type: "string" }, content: { type: "string", maxLength: 10000 }, targets: { type: "array", items: { type: "string", enum: ["facebook", "instagram", "linkedin", "x"] }, maxItems: 4 }, scheduledAt: { type: "string", description: "ISO-8601 obligatoire pour postiz/schedule" } },
       },
     },
   },
@@ -120,6 +128,31 @@ async function analyticsSnapshot() {
     members: { approved: Number(approvedMembers[0]?.value ?? 0), pending: Number(pendingMembers[0]?.value ?? 0) },
     events: { approved: Number(approvedEvents[0]?.value ?? 0), registrations: Number(registrations[0]?.value ?? 0) },
     media: { approvedArticles: Number(approvedArticles[0]?.value ?? 0), pendingArticleDrafts: Number(pendingDrafts[0]?.value ?? 0) },
+  };
+}
+
+async function tasksSnapshot(actor: GatewayActor) {
+  const [rows, identities] = await Promise.all([
+    db.select({
+      id: schema.teemTask.id,
+      titre: schema.teemTask.titre,
+      responsable: schema.teemTask.responsable,
+      deadline: schema.teemTask.deadline,
+      urgent: schema.teemTask.urgent,
+      statut: schema.teemTask.statut,
+      createdBy: schema.teemTask.createdBy,
+    }).from(schema.teemTask),
+    actor.id
+      ? db.select({ legacyId: schema.teemLegacyIdentity.id, name: schema.teemLegacyIdentity.name })
+        .from(schema.teemLegacyIdentity)
+        .where(eq(schema.teemLegacyIdentity.membreId, actor.id))
+        .limit(1)
+      : Promise.resolve([]),
+  ]);
+  return {
+    generatedAt: new Date().toISOString(),
+    source: "teem_task",
+    ...summarizeTasks(rows, identities[0]),
   };
 }
 
@@ -165,7 +198,9 @@ async function createContentDraft(actor: GatewayActor, args: Record<string, unkn
   return { draftId: draft.id, status: "pending", slug, moderationUrl: `/moderation/articleDraft` };
 }
 
+/* Ancienne boucle spécialisée, neutralisée pendant la migration vers les quatre capacités universelles.
 async function executeTool(name: GatewayToolName, actor: GatewayActor, args: Record<string, unknown>) {
+  if (name === "tasks_snapshot") return tasksSnapshot(actor);
   if (name === "analytics_snapshot") return analyticsSnapshot();
   if (name === "moderation_queue_summary") return moderationSummary(actor, args);
   return createContentDraft(actor, args);
@@ -187,21 +222,67 @@ export async function runHermesGateway(params: {
   audience: GatewayAudience;
   actor: GatewayActor;
   instruction: string;
+  history?: AiChatMessage[];
   requestedAgentSlug?: string;
   timeoutMs?: number;
 }): Promise<HermesGatewayResult> {
+  const gatewayStartedAt = performance.now();
   const route = routeGatewayIntent(params.instruction, params.requestedAgentSlug);
   const allowedTools = gatewayToolsForAudience(params.audience, params.actor.role);
+  const requiredTools = requiredGatewayTools(params.instruction, allowedTools);
   const systemPrompt = params.audience === "public"
     ? PUBLIC_PROMPT
     : `${HERMES_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]} Tu es Hermes AI Gateway: utilise uniquement les outils fournis, annonce ce qui a réellement été exécuté et distingue un brouillon pending d'une publication.`;
   const messages: AiChatMessage[] = [
     { role: "system", content: systemPrompt },
+    ...(params.history ?? []).filter((message) => message.role === "user" || message.role === "assistant").slice(-20),
     { role: "user", content: params.instruction },
   ];
+  const traces: HermesGatewayTrace[] = [];
+  let deterministicTaskContent = "";
+  if (requiredTools.length > 0) {
+    const requiredCalls = requiredTools.map((name, index) => ({
+      id: `required_${name}_${index}`,
+      type: "function" as const,
+      function: { name, arguments: "{}" },
+    }));
+    messages.push({ role: "assistant", content: null, tool_calls: requiredCalls });
+    for (const call of requiredCalls) {
+      try {
+        const result = await executeTool(call.function.name, params.actor, {});
+        traces.push({ tool: call.function.name, ok: true, summary: "Lecture PostgreSQL temps réel exécutée", result });
+        if (call.function.name === "tasks_snapshot") {
+          deterministicTaskContent = formatTaskSnapshotResponse(result as ReturnType<typeof summarizeTasks>);
+        }
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ ok: true, result }) });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "TOOL_FAILED";
+        traces.push({ tool: call.function.name, ok: false, summary: reason });
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ ok: false, error: reason }) });
+      }
+    }
+  }
+  if (deterministicTaskContent) {
+    return {
+      content: deterministicTaskContent,
+      specialist: "analytics",
+      agentSlug: route.agentSlug,
+      routeReason: "outil-taches-obligatoire",
+      traces,
+      metrics: {
+        provider: "database",
+        model: "teem_task-live",
+        latencyMs: Math.round(performance.now() - gatewayStartedAt),
+        promptTokens: null,
+        completionTokens: null,
+        totalTokens: null,
+        rounds: 1,
+      },
+    };
+  }
   const first = await requestAiCompletion({
     messages,
-    tools: allowedTools.map((name) => TOOL_DEFINITIONS[name]),
+    tools: allowedTools.filter((name) => !requiredTools.includes(name)).map((name) => TOOL_DEFINITIONS[name]),
     timeoutMs: params.timeoutMs ?? 7_000,
     maxTokens: 800,
   });
@@ -212,12 +293,11 @@ export async function runHermesGateway(params: {
       specialist: route.specialist,
       agentSlug: route.agentSlug,
       routeReason: route.reason,
-      traces: [],
+      traces,
       metrics: mergeMetrics(first.metrics),
     };
   }
 
-  const traces: HermesGatewayTrace[] = [];
   const assistantCalls = safeCalls.map((call) => ({
     id: call.id,
     type: "function" as const,
@@ -243,5 +323,107 @@ export async function runHermesGateway(params: {
     routeReason: route.reason,
     traces,
     metrics: mergeMetrics(first.metrics, second.metrics),
+  };
+}
+*/
+
+function mergeAgenticMetrics(items: AiCompletionMetrics[]): AiCompletionMetrics & { rounds: number } {
+  const last = items.at(-1);
+  if (!last) throw new Error("AI_METRICS_MISSING");
+  const sum = (key: "promptTokens" | "completionTokens" | "totalTokens") => {
+    const values = items.map((item) => item[key]).filter((value): value is number => typeof value === "number");
+    return values.length ? values.reduce((total, value) => total + value, 0) : null;
+  };
+  return {
+    provider: last.provider,
+    model: last.model,
+    latencyMs: items.reduce((total, item) => total + item.latencyMs, 0),
+    promptTokens: sum("promptTokens"),
+    completionTokens: sum("completionTokens"),
+    totalTokens: sum("totalTokens"),
+    rounds: items.length,
+  };
+}
+
+function isTaskOnlyInstruction(instruction: string): boolean {
+  return !/\b(et|puis|ensuite|apr[eè]s|r[eé]dige|pr[eé]pare|cr[eé]e|sauvegarde|envoie|diffuse|publie|analyse le march[eé])\b/i.test(instruction);
+}
+
+export async function runHermesGateway(params: {
+  audience: GatewayAudience;
+  actor: GatewayActor;
+  instruction: string;
+  history?: AiChatMessage[];
+  requestedAgentSlug?: string;
+  timeoutMs?: number;
+}): Promise<HermesGatewayResult> {
+  const startedAt = performance.now();
+  const route = routeGatewayIntent(params.instruction, params.requestedAgentSlug);
+  const allowedTools = gatewayToolsForAudience(params.audience, params.actor.role);
+  const requiredTools = requiredGatewayTools(params.instruction, allowedTools);
+  const runtime = createHermesCapabilityRuntime({ actor: params.actor, instruction: params.instruction });
+  const systemPrompt = params.audience === "public"
+    ? PUBLIC_PROMPT
+    : `${HERMES_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]}
+Tu es Hermes, cerveau agentique central de Kiveclair. Comprends l'objectif global, construis un plan mental et execute-le de bout en bout.
+Tu disposes uniquement de quatre primitives universelles : read, create, persist, distribute.
+read observe une URL, le code ou les donnees autorisees. create materialise tout artefact que tu sais rediger : cours, article, code, rapport ou message. persist le sauvegarde dans Kiveclair. distribute l'envoie ou prepare sa diffusion.
+Enchaine plusieurs appels et plusieurs tours si necessaire. Reutilise les artifactId retournes. N'invente jamais un effet : cite les identifiants et statuts reels des outils. Aucun SQL libre, shell libre ou secret.`;
+  const messages: AiChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    ...(params.history ?? []).filter((message) => message.role === "user" || message.role === "assistant").slice(-20),
+    { role: "user", content: params.instruction },
+  ];
+  const traces: HermesGatewayTrace[] = [];
+
+  if (requiredTools.includes("read")) {
+    try {
+      const result = await runtime.execute("read", { source: "database", target: "tasks", limit: 100 });
+      traces.push({ tool: "read", ok: true, summary: "Lecture déterministe de la base de tâches", result });
+      if (isTaskOnlyInstruction(params.instruction)) {
+        const taskResult = result as { formatted?: string };
+        return {
+          content: taskResult.formatted || "Lecture des tâches terminée.",
+          specialist: "analytics",
+          agentSlug: route.agentSlug,
+          routeReason: "lecture-taches-obligatoire",
+          traces,
+          metrics: { provider: "database", model: "universal-read:tasks", latencyMs: Math.round(performance.now() - startedAt), promptTokens: null, completionTokens: null, totalTokens: null, rounds: 1 },
+        };
+      }
+      const callId = "required_read_tasks";
+      messages.push({ role: "assistant", content: null, tool_calls: [{ id: callId, type: "function", function: { name: "read", arguments: JSON.stringify({ source: "database", target: "tasks" }) } }] });
+      messages.push({ role: "tool", tool_call_id: callId, content: JSON.stringify({ ok: true, result }) });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "READ_FAILED";
+      traces.push({ tool: "read", ok: false, summary: reason });
+    }
+  }
+
+  const loop = await runAgenticToolLoop<AiCompletionMetrics>({
+    messages,
+    toolNames: allowedTools,
+    maxRounds: 6,
+    complete: async (currentMessages, toolNames) => requestAiCompletion({
+      messages: currentMessages as AiChatMessage[],
+      tools: toolNames.map((name) => TOOL_DEFINITIONS[name as GatewayToolName]),
+      timeoutMs: params.timeoutMs ?? 12_000,
+      maxTokens: 1_600,
+    }),
+    execute: async (name, args) => runtime.execute(name as GatewayToolName, args),
+  });
+  traces.push(...loop.executions.map((execution) => ({
+    tool: execution.tool as GatewayToolName,
+    ok: execution.ok,
+    summary: execution.ok ? "Capacité universelle exécutée" : (execution.error ?? "TOOL_FAILED"),
+    ...(execution.ok ? { result: execution.result } : {}),
+  })));
+  return {
+    content: groundAgenticContent(loop.content, loop.executions),
+    specialist: route.specialist,
+    agentSlug: route.agentSlug,
+    routeReason: route.reason,
+    traces,
+    metrics: mergeAgenticMetrics(loop.metrics),
   };
 }

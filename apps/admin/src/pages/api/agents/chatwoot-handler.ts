@@ -1,5 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import type { APIRoute } from "astro";
+import { db, eq, schema } from "@kiveclair/db";
+import { getChatwootAiEnabled } from "../../../lib/chatwoot-control";
+import { buildChatwootIdempotencyKey, extractChatwootSenderIdentity, resolveChatwootGatewayAccess } from "../../../lib/chatwoot-gateway";
 import { runHermesGateway } from "../../../lib/hermes-gateway";
 
 export const prerender = false;
@@ -46,10 +49,12 @@ export const POST: APIRoute = async ({ request, url }) => {
     }
 
     const content = String(body.content ?? "").trim();
+    const messageId = Number(body.id ?? body.message?.id ?? 0);
     const conversationId = Number(body.conversation?.id ?? 0);
     const accountId = Number(body.account?.id ?? 1);
     const sender = body.sender ?? {};
-    if (!content || !conversationId) return json({ ok: false, error: "Contenu ou conversation manquant" }, 400);
+    const senderIdentity = extractChatwootSenderIdentity(body);
+    if (!content || !conversationId || !messageId) return json({ ok: false, error: "Message Chatwoot incomplet" }, 400);
 
     const chatwootUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclair.com";
     const apiToken = process.env.CHATWOOT_BOT_TOKEN;
@@ -86,23 +91,70 @@ export const POST: APIRoute = async ({ request, url }) => {
       return json({ ok: true, escalated: true, aiPaused: true });
     }
 
+    const aiEnabled = await getChatwootAiEnabled().catch(() => false);
+    if (!aiEnabled) return json({ ok: true, ignored: true, aiPaused: true });
+
+    const candidateMemberId = Number(senderIdentity.identifier ?? 0);
+    const members = Number.isSafeInteger(candidateMemberId) && candidateMemberId > 0 && senderIdentity.email
+      ? await db.select({
+          id: schema.membre.id,
+          nom: schema.membre.nom,
+          email: schema.membre.email,
+          role: schema.membre.role,
+          statut: schema.membre.statut,
+        }).from(schema.membre).where(eq(schema.membre.id, candidateMemberId)).limit(1)
+      : [];
+    const gatewayAccess = resolveChatwootGatewayAccess(senderIdentity, members[0]);
+    const inserted = await db.insert(schema.automationRun).values({
+      jobName: "chatwoot:instruction",
+      idempotencyKey: buildChatwootIdempotencyKey(accountId, conversationId, messageId),
+      statut: "running",
+      input: {
+        accountId,
+        conversationId,
+        messageId,
+        instruction: content,
+        audience: gatewayAccess.audience,
+        actorId: gatewayAccess.actor.id,
+      },
+    }).onConflictDoNothing().returning({ id: schema.automationRun.id });
+    if (inserted.length === 0) return json({ ok: true, ignored: true, duplicate: true });
+    const runId = inserted[0].id;
+
     const startedAt = performance.now();
     let replyText = "Le support Kiveclair est disponible. Précisez votre question sur l’Academy, un événement, Bitcoin ou l’open source.";
     let metrics: unknown = { provider: "fallback", latencyMs: 0 };
     try {
       const completion = await Promise.race([
         runHermesGateway({
-          audience: "public",
-          actor: { role: "visitor", label: String(sender.name ?? "Visiteur") },
+          audience: gatewayAccess.audience,
+          actor: gatewayAccess.actor,
           instruction: content,
-          timeoutMs: 900,
+          timeoutMs: 12_000,
         }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("SUPPORT_DEADLINE")), 1_100)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("SUPPORT_DEADLINE")), 60_000)),
       ]);
       replyText = completion.content;
       metrics = completion.metrics;
+      await db.update(schema.automationRun).set({
+        statut: "completed",
+        output: {
+          reply: completion.content,
+          specialist: completion.specialist,
+          traces: completion.traces,
+          metrics: completion.metrics,
+          audience: gatewayAccess.audience,
+        },
+        finishedAt: new Date(),
+      }).where(eq(schema.automationRun.id, runId));
     } catch (error) {
       console.warn("[chatwoot] Repli support:", error instanceof Error ? error.message : error);
+      await db.update(schema.automationRun).set({
+        statut: "failed",
+        erreur: error instanceof Error ? error.message : "HERMES_GATEWAY_UNAVAILABLE",
+        output: { fallback: true, audience: gatewayAccess.audience },
+        finishedAt: new Date(),
+      }).where(eq(schema.automationRun.id, runId));
     }
 
     if (apiToken) {
@@ -117,6 +169,8 @@ export const POST: APIRoute = async ({ request, url }) => {
       ok: true,
       replied: Boolean(apiToken),
       latencyMs: Math.round(performance.now() - startedAt),
+      gatewayAudience: gatewayAccess.audience,
+      authenticatedMember: gatewayAccess.authenticated,
       metrics,
     });
   } catch (error) {

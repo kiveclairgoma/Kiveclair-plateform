@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   AGENT_REGISTRY,
   allowedChatScopes,
@@ -65,4 +66,20 @@ test("la matrice CRM protège le rôle HQ et les changements sur soi-même", () 
   assert.equal(canAssignMemberRole("hq", 10, 11, "hq"), true);
   assert.equal(canAssignMemberRole("admin", 10, 10, "lead"), false);
   assert.equal(canAssignMemberRole("admin", 10, 11, "lead"), true);
+});
+
+test("le Studio Hermes expose les discussions persistantes et le rendu de code", async () => {
+  const source = await readFile(new URL("../pages/agents/index.astro", import.meta.url), "utf8");
+  assert.match(source, /\+ Nouvelle discussion/);
+  assert.match(source, /Historique des discussions/);
+  assert.match(source, /data-conversation-link/);
+  assert.match(source, /Copier le code/);
+  assert.match(source, /Hermes consulte la base de données/);
+});
+
+test("la page Support intègre Chatwoot et le contrôle global Hermes", async () => {
+  const source = await readFile(new URL("../pages/support.astro", import.meta.url), "utf8");
+  assert.match(source, /Chatwoot Support Dashboard/);
+  assert.match(source, /chatwoot-hermes-toggle/);
+  assert.match(source, /api\/agents\/chatwoot-state/);
 });
