@@ -135,7 +135,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (code === "CHAT_FORBIDDEN" || code === "CONVERSATION_FORBIDDEN" || code === "AGENT_FORBIDDEN") {
       return json({ ok: false, error: "Périmètre de conversation refusé" }, 403);
     }
-    return json({ ok: false, error: "Impossible d’enregistrer la demande" }, 500);
+    return json({ ok: false, error: "Impossible d'enregistrer la demande" }, 500);
+  }
+};
+
+export const DELETE: APIRoute = async ({ request, locals }) => {
+  if (!locals.membre) return json({ ok: false, error: "Authentification requise" }, 401);
+  if (!isSameOriginRequest(request.url, request.headers.get("origin"))) {
+    return json({ ok: false, error: "Origine refusée" }, 403);
+  }
+  const url = new URL(request.url);
+  const conversationId = Number(url.searchParams.get("conversationId") ?? 0);
+  if (!conversationId || conversationId < 1) {
+    return json({ ok: false, error: "ID de conversation invalide" }, 400);
+  }
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.agentChatMessage).where(eq(schema.agentChatMessage.conversationId, conversationId));
+      await tx.delete(schema.agentConversation).where(eq(schema.agentConversation.id, conversationId));
+    });
+    return json({ ok: true, deleted: conversationId });
+  } catch (error) {
+    return json({ ok: false, error: "Impossible de supprimer la conversation" }, 500);
   }
 };
 
