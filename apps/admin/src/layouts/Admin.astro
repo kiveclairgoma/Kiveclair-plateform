@@ -153,22 +153,22 @@ const isCurrentItem = (item: { key: string; href: string }) => {
 
   <main class="content"><slot /></main>
 
-  <!-- Chat Hermes (inchangé) -->
+  <!-- Chat Oip (inchangé) -->
   <button id="global-chat-toggle" class="global-chat-toggle" type="button" aria-controls="global-chat-panel" aria-expanded="false">
- <Icon name="brain" class="h-4 w-4" /><span>Hermes</span>
+ <Icon name="brain" class="h-4 w-4" /><span>Oip</span>
   </button>
   <aside id="global-chat-panel" class="global-chat-panel" aria-labelledby="global-chat-title" hidden>
     <header>
-      <div><small>ASSISTANT IA</small><h2 id="global-chat-title">Hermes</h2></div>
+      <div><small>ASSISTANT IA</small><h2 id="global-chat-title">Oip</h2></div>
       <button id="global-chat-close" type="button" aria-label="Fermer le chat"><Icon name="close" class="h-4 w-4" /></button>
     </header>
     <p class="global-chat-policy">Session Kiveclair sécurisée, périmètre RBAC et actions journalisées.</p>
     <div id="global-chat-messages" class="global-chat-messages" aria-live="polite">
-      <p class="global-chat-welcome">{membre?.nom.split(" ")[0]}, Hermes est prêt. Donnez une instruction opérationnelle.</p>
+      <p class="global-chat-welcome">{membre?.nom.split(" ")[0]}, Oip est prêt. Donnez une instruction opérationnelle.</p>
     </div>
     <form id="global-chat-form" class="global-chat-form">
       <label for="global-chat-input">Votre message</label>
-      <textarea id="global-chat-input" maxlength="4000" rows="3" placeholder="Écrivez à Hermes…" required></textarea>
+      <textarea id="global-chat-input" maxlength="4000" rows="3" placeholder="Écrivez à Oip…" required></textarea>
       <div><span id="global-chat-feedback">Les échanges sont journalisés.</span><button type="submit">Envoyer</button></div>
     </form>
   </aside>
@@ -269,7 +269,7 @@ const isCurrentItem = (item: { key: string; href: string }) => {
       if (id) bubble.dataset.messageId = String(id);
       else if (queued) bubble.dataset.optimistic = "true";
       const label = document.createElement("small");
-      label.textContent = role === "user" ? "Vous" : "Hermes";
+      label.textContent = role === "user" ? "Vous" : "Oip";
       const text = document.createElement("p");
       text.textContent = content;
       bubble.append(label, text);
@@ -340,7 +340,7 @@ const isCurrentItem = (item: { key: string; href: string }) => {
         if (!response.ok) throw new Error(data.error || "Message refusé");
         conversationId = Number(data.conversationId ?? 0);
         messages?.querySelector("[data-optimistic='true']")?.remove();
-        if (feedback) feedback.textContent = data.dispatched ? "Message transmis à Hermes." : "Message enregistré, orchestration en attente.";
+        if (feedback) feedback.textContent = data.dispatched ? "Message transmis à Oip." : "Message enregistré, orchestration en attente.";
         await refreshChat();
       } catch (error) {
         if (feedback) feedback.textContent = error instanceof Error ? error.message : "Échec de transmission";

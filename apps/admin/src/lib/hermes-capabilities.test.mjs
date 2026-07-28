@@ -11,7 +11,7 @@ import {
   runAgenticToolLoop,
 } from "./hermes-capabilities.ts";
 
-test("Hermes expose exactement quatre capacités universelles", () => {
+test("Oip expose exactement quatre capacités universelles", () => {
   assert.deepEqual(AGENTIC_CAPABILITY_NAMES, ["read", "create", "persist", "distribute"]);
 });
 

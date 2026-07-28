@@ -89,12 +89,12 @@ test("le compose production applique les migrations avant de démarrer l’Admin
   assert.match(migrationImage, /CMD \["pnpm", "migrate"\]/);
 });
 
-test("le layout expose le chat Hermes global via l’API serveur signée", async () => {
+test("le layout expose le chat Oip global via l’API serveur signée", async () => {
   const layout = await readFile("apps/admin/src/layouts/Admin.astro", "utf8");
   assert.match(layout, /id="global-chat-toggle"/);
   assert.match(layout, /id="global-chat-panel"/);
   assert.match(layout, /fetch\("\/api\/agents\/chat"/);
-  assert.match(layout, /Hermes/);
+  assert.match(layout, /Oip/);
 });
 
 test("les vues Teem conservent leurs interactions principales", async () => {

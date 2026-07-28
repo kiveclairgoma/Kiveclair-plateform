@@ -70,7 +70,7 @@ export const POST: APIRoute = async ({ request }) => {
   await db.transaction(async (tx) => {
     await tx.update(schema.automationRun).set({
       statut: executionStatus,
-      output: { agentSlug, actualStatus, executor: "n8n-hermes" },
+      output: { agentSlug, actualStatus, executor: "n8n-oip" },
       erreur: executionStatus === "failed" ? errorMessage ?? "Échec non détaillé" : null,
       finishedAt: new Date(),
     }).where(eq(schema.automationRun.id, runId));

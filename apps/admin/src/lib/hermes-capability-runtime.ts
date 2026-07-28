@@ -57,7 +57,7 @@ async function readUrl(target: string) {
     await assertPublicHostname(current);
     const response = await fetch(current, {
       redirect: "manual",
-      headers: { "user-agent": "Kiveclair-Hermes/1.0", accept: "text/html,text/plain,application/json" },
+      headers: { "user-agent": "Kiveclair-Oip/1.0", accept: "text/html,text/plain,application/json" },
       signal: AbortSignal.timeout(8_000),
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -104,7 +104,7 @@ async function searchWeb(query: string, limit: number) {
 
 async function readCode(target: string, limit: number) {
   if (!TEXT_CODE_EXTENSIONS.test(target)) throw new Error("READ_CODE_TYPE_FORBIDDEN");
-  const root = resolve(process.env.HERMES_REPO_ROOT || process.cwd());
+  const root = resolve(process.env.OIP_REPO_ROOT || process.cwd());
   const absolute = resolve(root, target);
   if (absolute !== root && !absolute.startsWith(`${root}${sep}`)) throw new Error("READ_CODE_PATH_FORBIDDEN");
   const info = await stat(absolute);
@@ -194,7 +194,7 @@ async function persist(args: Record<string, unknown>, actor: CapabilityActor, st
     assertValidTeemPayload("task.create", { titre: title, detail: content, deadline: request.metadata.deadline ?? "" });
     return db.transaction(async (tx) => {
       const [row] = await tx.insert(schema.teemTask).values({ id: randomUUID(), titre: title, detail: content, responsable: String(request.metadata.responsible ?? actor.label ?? ""), deadline: String(request.metadata.deadline ?? "") || null, urgent: Boolean(request.metadata.urgent), statut: "todo", createdAt: now, createdBy: identity?.id ?? null }).returning({ id: schema.teemTask.id });
-      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.persist.task", resourceType: "teemTask", resourceId: null, after: { title, status: "todo" }, metadata: { resourceUuid: row.id } });
+      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.persist.task", resourceType: "teemTask", resourceId: null, after: { title, status: "todo" }, metadata: { resourceUuid: row.id } });
       return { collection: "task", id: row.id, status: "todo" };
     });
   }
@@ -202,7 +202,7 @@ async function persist(args: Record<string, unknown>, actor: CapabilityActor, st
     assertValidTeemPayload("idea.create", { titre: title, description: content });
     return db.transaction(async (tx) => {
       const [row] = await tx.insert(schema.teemProposition).values({ id: randomUUID(), titre: title, description: content, statut: "pending", createdAt: now, createdBy: identity?.id ?? null }).returning({ id: schema.teemProposition.id });
-      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.persist.idea", resourceType: "teemProposition", resourceId: null, after: { title, status: "pending" }, metadata: { resourceUuid: row.id } });
+      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.persist.idea", resourceType: "teemProposition", resourceId: null, after: { title, status: "pending" }, metadata: { resourceUuid: row.id } });
       return { collection: "idea", id: row.id, status: "pending" };
     });
   }
@@ -211,25 +211,25 @@ async function persist(args: Record<string, unknown>, actor: CapabilityActor, st
     assertValidTeemPayload("event.create", eventValues);
     return db.transaction(async (tx) => {
       const [row] = await tx.insert(schema.teemEvent).values({ id: randomUUID(), dateStr: eventValues.dateStr, pole: eventValues.pole, sujet: title, intervenant: String(request.metadata.speaker ?? "") || null, lieu: String(request.metadata.location ?? "Goma"), statut: "planned", createdAt: now, createdBy: identity?.id ?? null }).returning({ id: schema.teemEvent.id });
-      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.persist.event", resourceType: "teemEvent", resourceId: null, after: { title, status: "planned", date: eventValues.dateStr, pole: eventValues.pole }, metadata: { resourceUuid: row.id } });
+      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.persist.event", resourceType: "teemEvent", resourceId: null, after: { title, status: "planned", date: eventValues.dateStr, pole: eventValues.pole }, metadata: { resourceUuid: row.id } });
       return { collection: "event", id: row.id, status: "planned" };
     });
   }
   if (request.collection === "document") {
     const documentId = randomUUID();
-    const storageKey = `hermes_artifact:${documentId}`;
+    const storageKey = `oip_artifact:${documentId}`;
     assertValidTeemPayload("document.create", { title, storageKey: `hermes-artifacts/${documentId}.json` });
     return db.transaction(async (tx) => {
       await tx.insert(schema.teemSetting).values({ id: randomUUID(), key: storageKey, value: JSON.stringify({ title, content, format: request.metadata.format ?? "markdown" }), updatedAt: now });
-      await tx.insert(schema.teemDocument).values({ id: documentId, title, category: String(request.metadata.category ?? "Hermes").slice(0, 60), filePath: `db://teem_setting/${storageKey}`, fileName: `${documentId}.json`, visibleTo: Array.isArray(request.metadata.visibleTo) ? request.metadata.visibleTo.map(String) : [actor.role], uploadedBy: identity?.id ?? null, createdAt: now });
-      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.persist.document", resourceType: "teemDocument", resourceId: null, after: { title, category: String(request.metadata.category ?? "Hermes").slice(0, 60) }, metadata: { resourceUuid: documentId } });
+      await tx.insert(schema.teemDocument).values({ id: documentId, title, category: String(request.metadata.category ?? "Oip").slice(0, 60), filePath: `db://teem_setting/${storageKey}`, fileName: `${documentId}.json`, visibleTo: Array.isArray(request.metadata.visibleTo) ? request.metadata.visibleTo.map(String) : [actor.role], uploadedBy: identity?.id ?? null, createdAt: now });
+      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.persist.document", resourceType: "teemDocument", resourceId: null, after: { title, category: String(request.metadata.category ?? "Oip").slice(0, 60) }, metadata: { resourceUuid: documentId } });
       return { collection: "document", id: documentId, status: "saved" };
     });
   }
   const slug = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 280);
   return db.transaction(async (tx) => {
     const [row] = await tx.insert(schema.articleDraft).values({ langue: String(request.metadata.language ?? "fr"), titre: title, slug, contenuMarkdown: content, metaTitre: String(request.metadata.metaTitle ?? title).slice(0, 100), metaDesc: String(request.metadata.metaDescription ?? content.replace(/[#*_`]/g, " ")).slice(0, 300), statut: "pending", version: 1 }).returning({ id: schema.articleDraft.id });
-    await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.persist.article_draft", resourceType: "articleDraft", resourceId: row.id, after: { title, slug, status: "pending" }, metadata: { version: 1 } });
+    await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.persist.article_draft", resourceType: "articleDraft", resourceId: row.id, after: { title, slug, status: "pending" }, metadata: { version: 1 } });
     return { collection: "article_draft", id: row.id, status: "pending", moderationUrl: "/moderation/articleDraft" };
   });
 }
@@ -256,7 +256,7 @@ async function distribute(args: Record<string, unknown>, actor: CapabilityActor,
     const rows = [];
     for (const platform of targets) {
       const [row] = await tx.insert(schema.socialDraft).values({ plateforme: platform, texte: content, horaireRecommande: request.scheduledAt ? new Date(request.scheduledAt) : null, statut: "pending", version: 1 }).returning({ id: schema.socialDraft.id });
-      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "hermes.distribute.postiz_draft", resourceType: "socialDraft", resourceId: row.id, after: { platform, status: "pending", requestedMode: request.mode, scheduledAt: request.scheduledAt }, metadata: { version: 1 } });
+      await tx.insert(schema.auditLog).values({ actorType: "agent", actorId: actor.id, action: "oip.distribute.postiz_draft", resourceType: "socialDraft", resourceId: row.id, after: { platform, status: "pending", requestedMode: request.mode, scheduledAt: request.scheduledAt }, metadata: { version: 1 } });
       rows.push({ id: row.id, version: 1, platform, status: "pending" });
     }
     return { channel: "postiz", status: "needs_approval", drafts: rows, requestedMode: request.mode, published: false };
@@ -270,7 +270,7 @@ export function createHermesCapabilityRuntime(params: {
 }) {
   const store = new ArtifactStore();
   const allowExternalEffects = hasExplicitDistributionIntent(params.instruction);
-  if (params.repoRoot) process.env.HERMES_REPO_ROOT = params.repoRoot;
+  if (params.repoRoot) process.env.OIP_REPO_ROOT = params.repoRoot;
   return {
     async execute(name: AgenticCapabilityName, args: Record<string, unknown>): Promise<unknown> {
       if (name === "create") return store.create(args);

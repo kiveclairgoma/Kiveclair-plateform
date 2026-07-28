@@ -165,7 +165,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       console.warn("[chatwoot] Repli support:", error instanceof Error ? error.message : error);
       await db.update(schema.automationRun).set({
         statut: "failed",
-        erreur: error instanceof Error ? error.message : "HERMES_GATEWAY_UNAVAILABLE",
+        erreur: error instanceof Error ? error.message : "OIP_GATEWAY_UNAVAILABLE",
         output: { fallback: true, audience: gatewayAccess.audience },
         finishedAt: new Date(),
       }).where(eq(schema.automationRun.id, runId));

@@ -166,11 +166,11 @@ const formatTraces = (metadata: unknown) => {
 
   <!-- Centre de commande autonome -->
   <section class="command-deck mb-4" aria-labelledby="command-deck-title">
-    <div class="gateway-specialists" aria-label="Sélection des sous-agents Hermes">
+    <div class="gateway-specialists" aria-label="Sélection des sous-agents Oip">
       <div class="gateway-specialists-copy">
-        <span class="eyebrow">HERMES AI GATEWAY</span>
+        <span class="eyebrow">OIP AI GATEWAY</span>
         <strong>Choisir un copilote spécialisé</strong>
-        <small>Hermes conserve l’orchestration, le RBAC et la traçabilité des outils.</small>
+        <small>Oip conserve l’orchestration, le RBAC et la traçabilité des outils.</small>
       </div>
       <div class="gateway-specialist-grid">
         {gatewaySpecialists.map((specialist) => (
@@ -195,7 +195,7 @@ const formatTraces = (metadata: unknown) => {
       </div>
     </div>
     <div class="live-terminal" aria-label="Journal d’exécution des agents">
-      <div class="terminal-head"><span><i></i><i></i><i></i></span><strong>HERMES / LIVE</strong><small id="terminal-sync">Synchronisation…</small></div>
+      <div class="terminal-head"><span><i></i><i></i><i></i></span><strong>OIP / LIVE</strong><small id="terminal-sync">Synchronisation…</small></div>
       <div id="agent-live-terminal" role="log" aria-live="polite">
         {agents.slice(0, 8).map((agent) => (
           <p data-log-agent={agent.slug}><time>{agent.lastRunAt ? new Date(agent.lastRunAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "--:--"}</time> <b class={`log-${agent.status}`}>[{statusLabel[agent.status] ?? agent.status}]</b> {agent.name}{agent.lastRunError ? ` — ${agent.lastRunError}` : ""}</p>
@@ -241,7 +241,7 @@ const formatTraces = (metadata: unknown) => {
         <span class="text-lg"></span>
         <div>
           <h3 class="font-title text-sm font-bold text-gray-900">Discussion & Instructions avec {selectedAgent?.name || "Agent IA"}</h3>
-          <p class="text-[11px] text-gray-400">Canal direct orchestré via Hermes et DeepSeek V4.</p>
+          <p class="text-[11px] text-gray-400">Canal direct orchestré via Oip et DeepSeek V4.</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -264,7 +264,7 @@ const formatTraces = (metadata: unknown) => {
         conversation.messages.slice(-30).map((m) => (
           <div data-msg-id={m.id} class={`p-4 rounded-2xl max-w-[80%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-950 font-medium shadow-xs" : "bg-white border border-gray-200 text-gray-900 shadow-xs"}`}>
             <p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1">
-              <span>{m.role === "user" ? " Vous" : " " + (selectedAgent?.name || "Hermes")}</span>
+              <span>{m.role === "user" ? " Vous" : " " + (selectedAgent?.name || "Oip")}</span>
             </p>
             {m.role === "assistant" ? (
               <div class="agent-markdown" set:html={renderAgentMarkdown(m.content)} />
@@ -426,7 +426,7 @@ const formatTraces = (metadata: unknown) => {
           candidate.classList.toggle("selected", selected);
           candidate.setAttribute("aria-pressed", String(selected));
         });
-        if (chatFeedback) chatFeedback.textContent = `Copilote ${button.dataset.specialist ?? "Hermes"} sélectionné.`;
+        if (chatFeedback) chatFeedback.textContent = `Copilote ${button.dataset.specialist ?? "Oip"} sélectionné.`;
         chatInput?.focus();
       });
     });
@@ -479,8 +479,8 @@ const formatTraces = (metadata: unknown) => {
         pendingBubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-500 italic shadow-xs";
         pendingBubble.id = "pending-response";
         const consultsDatabase = /\b(t[aâ]ches?|tasks?|priorit[eé]s?|membres?|articles?|documents?|[eé]v[eé]nements?)\b/i.test(content);
-        const thinkingLabel = consultsDatabase ? "Hermes consulte la base de données..." : "Hermes analyse et orchestre la mission...";
-        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">HERMES GATEWAY</p><div class="thinking-indicator"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="text-xs">${thinkingLabel}</p></div>`;
+        const thinkingLabel = consultsDatabase ? "Oip consulte la base de données..." : "Oip analyse et orchestre la mission...";
+        pendingBubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">OIP GATEWAY</p><div class="thinking-indicator"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><p class="text-xs">${thinkingLabel}</p></div>`;
         chatMessages.appendChild(pendingBubble);
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
@@ -500,7 +500,7 @@ const formatTraces = (metadata: unknown) => {
           nextUrl.searchParams.delete("new");
           nextUrl.searchParams.set("conversation", String(conversationId));
           window.history.replaceState({}, "", nextUrl);
-          if (chatFeedback) chatFeedback.textContent = "Hermes Gateway orchestre la mission…";
+          if (chatFeedback) chatFeedback.textContent = "Oip Gateway orchestre la mission…";
         } else {
           if (chatFeedback) chatFeedback.textContent = data.error || "Échec de transmission";
           const pending = document.getElementById("pending-response");
@@ -537,7 +537,7 @@ const formatTraces = (metadata: unknown) => {
                 const bubble = document.createElement("div");
                 bubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-900 shadow-xs";
                 bubble.dataset.msgId = String(msg.id);
-                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">HERMES</p><div class="agent-markdown">${renderAgentMarkdown(msg.content)}</div>`;
+                bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">OIP</p><div class="agent-markdown">${renderAgentMarkdown(msg.content)}</div>`;
                 const metrics = msg.metadata?.metrics;
                 if (metrics) {
                   const metricLine = [metrics.provider, metrics.latencyMs ? `${metrics.latencyMs} ms` : "", metrics.totalTokens ? `${metrics.totalTokens} tokens` : ""].filter(Boolean).join(" · ");

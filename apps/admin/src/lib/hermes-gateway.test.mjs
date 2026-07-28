@@ -10,7 +10,7 @@ import {
 } from "./hermes-gateway-policy.ts";
 import { parseAiCompletionPayload } from "./ai-provider.ts";
 
-test("Hermes délègue les demandes aux quatre spécialistes exécutifs", () => {
+test("Oip délègue les demandes aux quatre spécialistes exécutifs", () => {
   assert.equal(routeGatewayIntent("Rédige un article SEO complet avec un visuel").specialist, "content");
   assert.equal(routeGatewayIntent("Inspecte et corrige ce script TypeScript").specialist, "code");
   assert.equal(routeGatewayIntent("Présélectionne les candidatures speakers en attente").specialist, "moderation");

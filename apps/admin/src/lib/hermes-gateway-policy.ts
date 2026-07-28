@@ -2,7 +2,7 @@ import { AGENT_REGISTRY } from "./agents.ts";
 import type { AgenticCapabilityName } from "./hermes-capabilities.ts";
 
 export type GatewayAudience = "internal" | "telegram" | "chatwoot" | "public";
-export type GatewaySpecialist = "hermes" | "content" | "code" | "moderation" | "analytics";
+export type GatewaySpecialist = "oip" | "content" | "code" | "moderation" | "analytics";
 export type GatewayToolName = AgenticCapabilityName;
 
 export interface GatewayRoute {
@@ -105,14 +105,14 @@ const INTENT_PATTERNS: Array<{ specialist: GatewaySpecialist; pattern: RegExp }>
 export function routeGatewayIntent(instruction: string, requestedAgentSlug?: string): GatewayRoute {
   if (requestedAgentSlug && AGENT_REGISTRY.some((agent) => agent.slug === requestedAgentSlug)) {
     return {
-      specialist: SPECIALIST_BY_AGENT[requestedAgentSlug] ?? "hermes",
+      specialist: SPECIALIST_BY_AGENT[requestedAgentSlug] ?? "oip",
       agentSlug: requestedAgentSlug,
       reason: "agent-explicite",
     };
   }
   const detected = INTENT_PATTERNS.find((entry) => entry.pattern.test(instruction));
   return {
-    specialist: detected?.specialist ?? "hermes",
+    specialist: detected?.specialist ?? "oip",
     reason: detected ? "intention-detectee" : "orchestration-generale",
   };
 }

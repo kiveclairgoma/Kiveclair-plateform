@@ -1,5 +1,5 @@
 import { count, db, eq, schema } from "@kiveclair/db";
-import { HERMES_EXECUTIVE_SYSTEM_PROMPT } from "./agents";
+import { OIP_EXECUTIVE_SYSTEM_PROMPT } from "./agents";
 import {
   requestAiCompletion,
   type AiChatMessage,
@@ -26,31 +26,31 @@ interface GatewayActor {
   label?: string;
 }
 
-export interface HermesGatewayTrace {
+export interface OipGatewayTrace {
   tool: GatewayToolName;
   ok: boolean;
   summary: string;
   result?: unknown;
 }
 
-export interface HermesGatewayResult {
+export interface OipGatewayResult {
   content: string;
   specialist: GatewaySpecialist;
   agentSlug?: string;
   routeReason: string;
-  traces: HermesGatewayTrace[];
+  traces: OipGatewayTrace[];
   metrics: AiCompletionMetrics & { rounds: number };
 }
 
 const SPECIALIST_PROMPTS: Record<GatewaySpecialist, string> = {
-  hermes: "Tu pilotes la mission de bout en bout et délègues mentalement les étapes aux spécialistes adéquats.",
+  oip: "Tu pilotes la mission de bout en bout et délègues mentalement les étapes aux spécialistes adéquats.",
   content: "Tu es le Sub-Agent Content. Produis un contenu complet, ses métadonnées SEO et un brief visuel précis. Si une création est demandée et que l'outil est disponible, enregistre un brouillon pending.",
   code: "Tu es le Sub-Agent Code/Dev. Inspecte ou corrige uniquement le code fourni dans la conversation. N'affirme jamais avoir lu ou modifié un dépôt sans contenu ou outil le prouvant. N'exécute aucune commande système.",
   moderation: "Tu es le Sub-Agent Modération. Analyse les files et candidatures sans prendre de décision finale. Donne critères, risques et présélection argumentée.",
   analytics: "Tu es le Sub-Agent Analytics. Utilise les chiffres PostgreSQL retournés par les outils, explicite la période et n'invente aucune métrique.",
 };
 
-const PUBLIC_PROMPT = `Tu es Hermes Concierge, la passerelle de support public de Kiveclair a Goma (RDC).
+const PUBLIC_PROMPT = `Tu es Oip Concierge, la passerelle de support public de Kiveclair a Goma (RDC).
 Reponds chaleureusement et sans jargon, en trois phrases maximum.
 Perimetre: Bitcoin et Lightning, Academy (academy.kiveclair.com), evenements (events.kiveclair.com), open source (hub.kiveclair.com).
 Tu n'as aucun acces aux outils internes ni aux donnees privees. N'invente jamais une inscription, un paiement, une date ou une action.`;
@@ -225,20 +225,20 @@ export async function runHermesGateway(params: {
   history?: AiChatMessage[];
   requestedAgentSlug?: string;
   timeoutMs?: number;
-}): Promise<HermesGatewayResult> {
+}): Promise<OipGatewayResult> {
   const gatewayStartedAt = performance.now();
   const route = routeGatewayIntent(params.instruction, params.requestedAgentSlug);
   const allowedTools = gatewayToolsForAudience(params.audience, params.actor.role);
   const requiredTools = requiredGatewayTools(params.instruction, allowedTools);
   const systemPrompt = params.audience === "public"
     ? PUBLIC_PROMPT
-    : `${HERMES_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]} Tu es Hermes AI Gateway: utilise uniquement les outils fournis, annonce ce qui a réellement été exécuté et distingue un brouillon pending d'une publication.`;
+    : `${OIP_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]} Tu es Oip AI Gateway: utilise uniquement les outils fournis, annonce ce qui a réellement été exécuté et distingue un brouillon pending d'une publication.`;
   const messages: AiChatMessage[] = [
     { role: "system", content: systemPrompt },
     ...(params.history ?? []).filter((message) => message.role === "user" || message.role === "assistant").slice(-20),
     { role: "user", content: params.instruction },
   ];
-  const traces: HermesGatewayTrace[] = [];
+  const traces: OipGatewayTrace[] = [];
   let deterministicTaskContent = "";
   if (requiredTools.length > 0) {
     const requiredCalls = requiredTools.map((name, index) => ({
@@ -356,7 +356,7 @@ export async function runHermesGateway(params: {
   history?: AiChatMessage[];
   requestedAgentSlug?: string;
   timeoutMs?: number;
-}): Promise<HermesGatewayResult> {
+}): Promise<OipGatewayResult> {
   const startedAt = performance.now();
   const route = routeGatewayIntent(params.instruction, params.requestedAgentSlug);
   const allowedTools = gatewayToolsForAudience(params.audience, params.actor.role);
@@ -364,8 +364,8 @@ export async function runHermesGateway(params: {
   const runtime = createHermesCapabilityRuntime({ actor: params.actor, instruction: params.instruction });
   const systemPrompt = params.audience === "public"
     ? PUBLIC_PROMPT
-    : `${HERMES_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]}
-Tu es Hermes, cerveau agentique central de Kiveclair. Comprends l'objectif global, construis un plan mental et execute-le de bout en bout.
+    : `${OIP_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]}
+Tu es Oip, cerveau agentique central de Kiveclair. Comprends l'objectif global, construis un plan mental et execute-le de bout en bout.
 Tu disposes uniquement de quatre primitives universelles : read, create, persist, distribute.
 read observe une URL, le code ou les donnees autorisees. create materialise tout artefact que tu sais rediger : cours, article, code, rapport ou message. persist le sauvegarde dans Kiveclair. distribute l'envoie ou prepare sa diffusion.
 Enchaine plusieurs appels et plusieurs tours si necessaire. Reutilise les artifactId retournes. N'invente jamais un effet : cite les identifiants et statuts reels des outils. Aucun SQL libre, shell libre ou secret.`;
@@ -374,7 +374,7 @@ Enchaine plusieurs appels et plusieurs tours si necessaire. Reutilise les artifa
     ...(params.history ?? []).filter((message) => message.role === "user" || message.role === "assistant").slice(-20),
     { role: "user", content: params.instruction },
   ];
-  const traces: HermesGatewayTrace[] = [];
+  const traces: OipGatewayTrace[] = [];
 
   if (requiredTools.includes("read")) {
     try {

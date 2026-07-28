@@ -8,8 +8,8 @@ const chatwootUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclai
 const aiConfigured = Boolean(process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY);
 const telegramConfigured = Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ADMIN_CHAT_ID);
 const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
-const hermesEnabled = await getChatwootAiEnabled().catch(() => false);
-const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.membre?.role === "hq";
+const oipEnabled = await getChatwootAiEnabled().catch(() => false);
+const canControlOip = Astro.locals.membre?.role === "admin" || Astro.locals.membre?.role === "hq";
 ---
 
 <Admin title="Support & Live Chat — Kiveclair Admin" active="support" mode="management">
@@ -25,17 +25,17 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      <!-- Hermes Toggle -->
+      <!-- Oip Toggle -->
       <button
         id="chatwoot-hermes-toggle"
         type="button"
-        data-enabled={String(hermesEnabled)}
-        aria-pressed={String(hermesEnabled)}
-        disabled={!canControlHermes}
-        class={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${hermesEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-amber-300 bg-amber-50 text-amber-800"}`}
+        data-enabled={String(oipEnabled)}
+        aria-pressed={String(oipEnabled)}
+        disabled={!canControlOip}
+        class={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${oipEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-amber-300 bg-amber-50 text-amber-800"}`}
       >
-        <span class="h-2 w-2 rounded-full" id="chatwoot-hermes-status-dot" class:list={[hermesEnabled ? "bg-emerald-500" : "bg-amber-400"]}></span>
-        <span id="chatwoot-hermes-status-label">{hermesEnabled ? "Hermes actif" : "Hermes en pause"}</span>
+        <span class="h-2 w-2 rounded-full" id="chatwoot-hermes-status-dot" class:list={[oipEnabled ? "bg-emerald-500" : "bg-amber-400"]}></span>
+        <span id="chatwoot-hermes-status-label">{oipEnabled ? "Oip actif" : "Oip en pause"}</span>
       </button>
       <!-- Open Chatwoot -->
       <a
@@ -68,7 +68,7 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
         <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Agent IA Support</span>
       </div>
       <h3 class="font-title text-lg font-extrabold text-slate-900">
-        {aiConfigured ? (hermesEnabled ? "Hermes actif" : "Hermes en pause") : "Configuration requise"}
+        {aiConfigured ? (oipEnabled ? "Oip actif" : "Oip en pause") : "Configuration requise"}
       </h3>
       <p class="text-sm text-slate-500 mt-1">Réponse automatique 24/7 sur tous les sites Kiveclair</p>
     </div>
@@ -195,7 +195,7 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
         if (!response.ok || !data.ok) throw new Error(data.error || "Mise à jour refusée");
         toggle.dataset.enabled = String(data.enabled);
         toggle.setAttribute("aria-pressed", String(data.enabled));
-        if (label) label.textContent = data.enabled ? "Hermes actif" : "Hermes en pause";
+        if (label) label.textContent = data.enabled ? "Oip actif" : "Oip en pause";
         if (dot) {
           dot.className = data.enabled
             ? "h-2 w-2 rounded-full bg-emerald-500"

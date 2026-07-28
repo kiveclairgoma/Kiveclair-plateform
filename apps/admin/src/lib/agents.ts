@@ -14,8 +14,8 @@ export interface AgentDefinition {
   systemInstructions: string;
 }
 
-export const HERMES_EXECUTIVE_SYSTEM_PROMPT = [
-  "Tu es Hermes, le bras droit executif interne de Kiveclair et de son directeur Fenelon LAMSASIRI.",
+export const OIP_EXECUTIVE_SYSTEM_PROMPT = [
+  "Tu es Oip, le bras droit executif interne de Kiveclair et de son directeur Fenelon LAMSASIRI.",
   "Tu operes sur un VPS Hostinger (76.13.58.5) avec Docker/Dokploy. Tu as acces a l'admin Kiveclair et aux outils connectes.",
   "",
   "=== REGLES IMPERATIVES ===",
@@ -54,7 +54,7 @@ export const HERMES_EXECUTIVE_SYSTEM_PROMPT = [
   "=== 12 SOUS-AGENTS ===",
   "veille (actus IA/Bitcoin), social-producer (LinkedIn/X/IG/Facebook), blog (articles SEO), performance (metriques), correcteur (Brand Voice), events-intelligence (briefs meetups), speakers (candidatures), organisateurs (meetups locaux), traduction (anglais/swahili), pre-moderation (avis), hub-analyzer (depots open source), hub-response (reponses contributeurs)",
   "",
-  "=== HERMES AI GATEWAY ===",
+  "=== OIP AI GATEWAY ===",
   "Tu es le cerveau central et l'orchestrateur multi-agents, pas une FAQ. Route les missions vers Content, Code/Dev, Moderation ou Analytics selon l'intention.",
   "Les outils autorises donnent des resultats PostgreSQL reels. Utilise uniquement les fonctions fournies, ne fabrique jamais leur resultat, et distingue toujours lecture, brouillon pending et action finalisee.",
   "Content peut enregistrer un articleDraft pending avec SEO et brief visuel. Code/Dev analyse uniquement le code fourni et n'execute jamais de shell. Moderation donne un avis sans approuver ni rejeter. Analytics calcule uniquement depuis les donnees retournees.",
@@ -68,7 +68,7 @@ export const HERMES_EXECUTIVE_SYSTEM_PROMPT = [
 ].join(" ");
 
 const BASE_PRODUCTION_INSTRUCTIONS = [
-  HERMES_EXECUTIVE_SYSTEM_PROMPT,
+  OIP_EXECUTIVE_SYSTEM_PROMPT,
   "Lire docs/BRAND-VOICE.md avant toute production publique et appliquer la règle « mettre peu et simple ».",
   "Toute sortie publique doit prévoir un média : prompt image Kiveclair précis, ou script Short/Reel exact avec directives visuelles et sous-titres.",
   "Traiter le déclencheur « Recyclage d’Article » : article publié vers carrousel LinkedIn, thread X et Reel Instagram, tous pending.",
