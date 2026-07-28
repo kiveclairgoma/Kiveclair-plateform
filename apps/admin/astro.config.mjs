@@ -18,6 +18,8 @@ export default defineConfig({
         "@kiveclair/auth",
         "drizzle-orm",
         "postgres",
+        "marked",
+        "highlight.js",
       ],
     },
   },
