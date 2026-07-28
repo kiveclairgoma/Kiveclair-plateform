@@ -286,25 +286,25 @@ services:
     build:
       context: .
       dockerfile: apps/media/Dockerfile
-      args:
-        PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
-        PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
     restart: always
     environment: *ssr-environment
-    expose: ["80"]
+    expose: ["4321"]
     networks:
       - dokploy-network
+    depends_on:
+      postgres:
+        condition: service_healthy
     labels:
       - traefik.enable=true
       - traefik.http.routers.kiveclair-media.rule=Host(`media.kiveclair.com`)
       - traefik.http.routers.kiveclair-media.entrypoints=websecure
       - traefik.http.routers.kiveclair-media.tls.certresolver=letsencrypt
       - traefik.http.routers.kiveclair-media.middlewares=redirect-to-https@file
-      - traefik.http.services.kiveclair-media.loadbalancer.server.port=80
+      - traefik.http.services.kiveclair-media.loadbalancer.server.port=4321
       - traefik.http.routers.kiveclair-media-web.rule=Host(`media.kiveclair.com`)
       - traefik.http.routers.kiveclair-media-web.entrypoints=web
       - traefik.http.routers.kiveclair-media-web.middlewares=redirect-to-https@file
-    healthcheck: *nginx-healthcheck
+    healthcheck: *ssr-healthcheck
 
   # ───────────────────────── Umami Analytics (stats.kiveclair.com) ─────────────────────────
   umami:

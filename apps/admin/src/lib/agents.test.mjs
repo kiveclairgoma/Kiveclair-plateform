@@ -80,7 +80,7 @@ test("le Studio Hermes expose les discussions persistantes et le rendu de code",
 test("la page Support intègre Chatwoot et le contrôle global Hermes", async () => {
   const source = await readFile(new URL("../pages/support.astro", import.meta.url), "utf8");
   assert.match(source, /Chatwoot Support Dashboard/);
-  assert.match(source, /sandbox="allow-scripts allow-same-origin"/);
+  assert.match(source, /sandbox="allow-scripts allow-same-origin allow-forms"/);
   assert.doesNotMatch(source, /sandbox="[^"]*allow-popups/);
   assert.match(source, /chatwoot-hermes-toggle/);
   assert.match(source, /api\/agents\/chatwoot-state/);

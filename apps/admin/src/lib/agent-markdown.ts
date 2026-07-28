@@ -64,7 +64,10 @@ export function renderAgentMarkdown(source: string): string {
     return `<a href="${safe}"${titleAttr} target="_blank" rel="noopener noreferrer">${text}</a>`;
   };
 
-  const html = marked.parse(markdown, { renderer, async: false }) as string;
+  // Neutraliser le HTML brut avant de le passer à marked
+  const sanitized = markdown.replace(/<[^>]*>/g, (match) => escapeHtml(match));
+
+  const html = marked.parse(sanitized, { renderer, async: false }) as string;
 
   return html.replace(/@@KV_CODE_(\d+)@@/g, (_match, index: string) => codeBlocks[Number(index)] ?? "");
 }

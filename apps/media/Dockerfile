@@ -1,15 +1,27 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/db/package.json ./packages/db/package.json
+COPY packages/design-system/package.json ./packages/design-system/package.json
+COPY apps/media/package.json ./apps/media/package.json
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store && pnpm install --frozen-lockfile
+
 COPY packages/db ./packages/db
 COPY packages/design-system ./packages/design-system
 COPY apps/media ./apps/media
-ARG PUBLIC_CHATWOOT_URL=https://support.kiveclair.com
-ARG PUBLIC_CHATWOOT_WEBSITE_TOKEN
-ENV PUBLIC_CHATWOOT_URL=$PUBLIC_CHATWOOT_URL PUBLIC_CHATWOOT_WEBSITE_TOKEN=$PUBLIC_CHATWOOT_WEBSITE_TOKEN
-RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @kiveclair/media build
-FROM nginx:alpine
-COPY --from=build /app/apps/media/dist /usr/share/nginx/html
-EXPOSE 80
+
+FROM node:20-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=4321
+COPY --from=build --chown=node:node /app/apps/media/dist ./dist
+USER node
+EXPOSE 4321
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "require('http').get({host:'127.0.0.1',port:process.env.PORT,path:'/'},r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
+CMD ["node", "dist/server/entry.mjs"]
