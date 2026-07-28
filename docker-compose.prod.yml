@@ -257,6 +257,7 @@ services:
       CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-kiveclair_tg_webhook_2026}
     volumes:
       - admin_secrets:/run/vault:ro
     expose: ["4321"]
