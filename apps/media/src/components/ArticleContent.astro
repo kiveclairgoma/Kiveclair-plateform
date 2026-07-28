@@ -182,7 +182,7 @@ const h2Blocks = blocks.filter(b => b.type === "h2");
   )}
 
   <!-- Corps de l'article -->
-  <div class="article-body space-y-6 text-base text-slate-800 sm:text-lg">
+  <div class="article-body space-y-8 text-base text-slate-800 sm:text-lg">
     {bodyBlocks.map(block => {
       if (block.type === "h2") return (
         <h2 class="font-title text-2xl sm:text-3xl font-extrabold text-slate-900 mt-10 mb-4 pt-2">{block.text}</h2>
@@ -229,11 +229,11 @@ const h2Blocks = blocks.filter(b => b.type === "h2");
 </article>
 
 <style>
+  .article-body {
+    line-height: 1.9;
+  }
   .article-body p {
     margin: 0;
-  }
-  .article-body {
-    line-height: 1.85;
   }
   .article-body a {
     color: #9a6a00;
