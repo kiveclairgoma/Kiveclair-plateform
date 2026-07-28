@@ -332,7 +332,9 @@ services:
       - traefik.http.routers.kiveclair-umami.rule=Host(`stats.kiveclair.com`)
       - traefik.http.routers.kiveclair-umami.entrypoints=websecure
       - traefik.http.routers.kiveclair-umami.tls.certresolver=letsencrypt
-      - traefik.http.routers.kiveclair-umami.middlewares=redirect-to-https@file
+      - traefik.http.routers.kiveclair-umami.middlewares=redirect-to-https@file,kiveclair-umami-embed@docker
+      - traefik.http.middlewares.kiveclair-umami-embed.headers.customresponseheaders.X-Frame-Options=
+      - traefik.http.middlewares.kiveclair-umami-embed.headers.customresponseheaders.Content-Security-Policy=frame-ancestors 'self' https://admin.kiveclair.com
       - traefik.http.services.kiveclair-umami.loadbalancer.server.port=3000
       - traefik.http.routers.kiveclair-umami-web.rule=Host(`stats.kiveclair.com`)
       - traefik.http.routers.kiveclair-umami-web.entrypoints=web
