@@ -31,9 +31,21 @@ let enBrefItems: string[] = [];
 for (let i = 0; i < rawBlocks.length; i++) {
   const block = rawBlocks[i];
   
-  // Détecter "En bref"
+  // Détecter "En bref" — soit le bloc entier, soit suivi de bullets sur la même ligne
   if (/^(\*{0,2})en bref\*{0,2}\s*$/i.test(block) || /^#{2,3}\s*en bref\s*$/i.test(block)) {
     inEnBref = true;
+    enBrefItems = [];
+    continue;
+  }
+  
+  // Détecter "### En bref" suivi immédiatement de bullets (même bloc)
+  if (/^#{2,3}\s*en bref\s*\n/.test(block)) {
+    inEnBref = true;
+    enBrefItems = [];
+    const bulletLines = block.split(/\n/).slice(1).map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+    enBrefItems.push(...bulletLines);
+    blocks.push({ type: "enbref", items: enBrefItems });
+    inEnBref = false;
     enBrefItems = [];
     continue;
   }
@@ -86,9 +98,9 @@ if (inEnBref && enBrefItems.length) {
   blocks.push({ type: "enbref", items: enBrefItems });
 }
 
-// Extraire le chapô (premier paragraphe)
-const chapoBlock = blocks.find(b => b.type === "p");
-const bodyBlocks = blocks.filter(b => b !== chapoBlock);
+// Extraire le chapô (premier paragraphe non vide)
+const chapoBlock = blocks.find(b => b.type === "p" && b.text.trim().length > 0);
+const bodyBlocks = blocks.filter(b => b !== chapoBlock && (b.type !== "p" || b.text.trim().length > 0));
 const enBrefBlock = blocks.find(b => b.type === "enbref");
 const h2Blocks = blocks.filter(b => b.type === "h2");
 ---
