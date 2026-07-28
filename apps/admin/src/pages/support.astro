@@ -12,78 +12,119 @@ const hermesEnabled = await getChatwootAiEnabled().catch(() => false);
 const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.membre?.role === "hq";
 ---
 
-<Admin title="Support & Live Chat (Chatwoot) — Kiveclair Admin" active="support" mode="management">
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200/80 pb-5">
+<Admin title="Support & Live Chat — Kiveclair Admin" active="support" mode="management">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
     <div>
-      <div class="flex items-center gap-2">
-        <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <h1 class="font-title text-2xl font-black text-slate-900">Support & Relation Membres</h1>
+      <div class="flex items-center gap-3">
+        <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,.5)]"></span>
+        <h1 class="font-title text-2xl font-black text-slate-900">Support & Live Chat</h1>
       </div>
-      <p class="text-xs text-slate-500 font-medium mt-1">
-        Plateforme omnisite Chatwoot : tchat en direct, WhatsApp, Telegram et demandes d'assistance.
+      <p class="text-sm text-slate-500 mt-1 max-w-2xl">
+        Plateforme omnicanale Chatwoot : tchat en direct, WhatsApp, Telegram et demandes d'assistance. Gérez toutes les conversations membres depuis un seul tableau de bord.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
+      <!-- Hermes Toggle -->
       <button
         id="chatwoot-hermes-toggle"
         type="button"
         data-enabled={String(hermesEnabled)}
         aria-pressed={String(hermesEnabled)}
         disabled={!canControlHermes}
-        class={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${hermesEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-900"}`}
+        class={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${hermesEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-amber-300 bg-amber-50 text-amber-800"}`}
       >
-        <span id="chatwoot-hermes-status-dot">{hermesEnabled ? "●" : "Ⅱ"}</span>
+        <span class="h-2 w-2 rounded-full" id="chatwoot-hermes-status-dot" class:list={[hermesEnabled ? "bg-emerald-500" : "bg-amber-400"]}></span>
         <span id="chatwoot-hermes-status-label">{hermesEnabled ? "Hermes actif" : "Hermes en pause"}</span>
       </button>
+      <!-- Open Chatwoot -->
       <a
         href={chatwootUrl}
         target="_blank"
         rel="noopener"
         class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-slate-800 transition"
       >
-        <span>↗ Ouvrir Chatwoot Plein Écran</span>
+        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        Ouvrir Chatwoot
       </a>
+      <!-- Channels -->
       <a
         href={`${chatwootUrl}/app/accounts/1/settings/inboxes`}
         target="_blank"
         rel="noopener"
         class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
       >
-        <span> Canaux (WhatsApp/Web)</span>
+        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Canaux
       </a>
     </div>
   </div>
 
-  <!-- Cards d'État du Support -->
-  <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Agent IA Support</span>
-      <h3 class="font-title text-lg font-extrabold text-emerald-600 mt-1 flex items-center gap-2">
-        <span>{aiConfigured ? (hermesEnabled ? " Hermes actif" : " Hermes en pause") : " Configuration requise"}</span>
+  <!-- Status Cards -->
+  <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center gap-2 mb-3">
+        <svg class="h-5 w-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"/></svg>
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Agent IA Support</span>
+      </div>
+      <h3 class="font-title text-lg font-extrabold text-slate-900">
+        {aiConfigured ? (hermesEnabled ? "Hermes actif" : "Hermes en pause") : "Configuration requise"}
       </h3>
-      <p class="text-xs text-slate-500 mt-1">Réponse automatique 24/7 sur tous les sites</p>
+      <p class="text-sm text-slate-500 mt-1">Réponse automatique 24/7 sur tous les sites Kiveclair</p>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Escalade Télégram</span>
-      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">{telegramConfigured ? "Bot Admin configuré" : "Alerte à configurer"}</h3>
-      <p class="text-xs text-slate-500 mt-1">Alerte instantanée si un humain est demandé</p>
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center gap-2 mb-3">
+        <svg class="h-5 w-5 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Escalade Telegram</span>
+      </div>
+      <h3 class="font-title text-lg font-extrabold text-slate-900">{telegramConfigured ? "Bot Admin configuré" : "Alerte à configurer"}</h3>
+      <p class="text-sm text-slate-500 mt-1">Alerte instantanée si un membre demande un humain</p>
     </div>
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Membres Identifiés</span>
-      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">{hmacConfigured ? "Validation HMAC active" : "Clé HMAC requise"}</h3>
-      <p class="text-xs text-slate-500 mt-1">L’identité membre n’est transmise que lorsque la validation est configurée</p>
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="flex items-center gap-2 mb-3">
+        <svg class="h-5 w-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0 1 12 2.944a11.955 11.955 0 0 1-8.618 3.04A12.02 12.02 0 0 0 3 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Identité Membres</span>
+      </div>
+      <h3 class="font-title text-lg font-extrabold text-slate-900">{hmacConfigured ? "Validation HMAC active" : "Clé HMAC requise"}</h3>
+      <p class="text-sm text-slate-500 mt-1">Les membres sont reconnus automatiquement dans le tchat</p>
     </div>
   </div>
 
-  <!-- Embedded Chatwoot Workstation Frame (comme Umami) -->
+  <!-- Connection Info Card -->
+  <div class="mt-6 rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-50 to-white p-6 shadow-sm">
+    <h2 class="font-title text-base font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+      <svg class="h-5 w-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 0 0-5.656 0l-4 4a4 4 0 1 0 5.656 5.656l1.102-1.101m-.758-4.899a4 4 0 0 0 5.656 0l4-4a4 4 0 0 0-5.656-5.656l-1.1 1.1"/></svg>
+      Accès directs Chatwoot
+    </h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <a href={`${chatwootUrl}/app/accounts/1/dashboard`} target="_blank" rel="noopener" class="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 hover:shadow-md transition">
+        <span class="text-xs font-extrabold text-slate-900 group-hover:text-slate-700">Tableau de bord</span>
+        <p class="text-xs text-slate-500 mt-1">Vue d'ensemble des conversations</p>
+      </a>
+      <a href={`${chatwootUrl}/app/accounts/1/conversations`} target="_blank" rel="noopener" class="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 hover:shadow-md transition">
+        <span class="text-xs font-extrabold text-slate-900 group-hover:text-slate-700">Conversations</span>
+        <p class="text-xs text-slate-500 mt-1">Tous les messages en cours</p>
+      </a>
+      <a href={`${chatwootUrl}/app/accounts/1/settings/inboxes`} target="_blank" rel="noopener" class="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 hover:shadow-md transition">
+        <span class="text-xs font-extrabold text-slate-900 group-hover:text-slate-700">Boîtes de réception</span>
+        <p class="text-xs text-slate-500 mt-1">Web, WhatsApp, Telegram</p>
+      </a>
+      <a href={`${chatwootUrl}/app/accounts/1/settings/agents`} target="_blank" rel="noopener" class="group rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 hover:shadow-md transition">
+        <span class="text-xs font-extrabold text-slate-900 group-hover:text-slate-700">Agents</span>
+        <p class="text-xs text-slate-500 mt-1">Gérer l'équipe support</p>
+      </a>
+    </div>
+  </div>
+
+  <!-- Chatwoot Embedded Frame -->
   <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
-    <div class="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-4 py-2.5 text-xs text-slate-300">
-      <span class="font-bold">Chatwoot · support.kiveclair.com</span>
+    <div class="flex items-center justify-between border-b border-slate-200 bg-slate-900 px-5 py-3 text-sm text-white">
+      <span class="font-bold tracking-wide">Chatwoot — support.kiveclair.com</span>
       <div class="flex items-center gap-3">
-        <span id="chatwoot-frame-status">Tableau de bord intégré</span>
-        <a href={chatwootUrl} target="_blank" rel="noreferrer noopener" class="text-amber-400 font-bold hover:underline">Ouvrir Chatwoot ↗</a>
+        <span id="chatwoot-frame-status" class="text-slate-400 text-xs">Tableau de bord intégré</span>
+        <a href={chatwootUrl} target="_blank" rel="noreferrer noopener" class="text-amber-400 font-bold text-xs hover:underline">Plein écran</a>
       </div>
     </div>
     <div class="chatwoot-frame-shell">
@@ -98,8 +139,42 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
   </div>
 
   <style>
-    .chatwoot-frame-shell{height:clamp(36rem,72vh,58rem);background:#0B0F17}.chatwoot-frame-shell iframe{display:block;width:100%;height:100%}@media(max-width:640px){.chatwoot-frame-shell{height:70vh}}
-    :global(.dark) .bg-white{background-color:rgb(var(--surface))!important}:global(.dark) .text-slate-900,:global(.dark) .text-slate-700{color:rgb(var(--text))!important}:global(.dark) .text-slate-500,:global(.dark) .text-slate-400{color:rgb(var(--muted))!important}:global(.dark) .border-slate-200,:global(.dark) .border-slate-300{border-color:rgb(var(--border)/.16)!important}
+    .chatwoot-frame-shell {
+      height: clamp(36rem, 72vh, 58rem);
+      background: #f1f5f9;
+    }
+    .chatwoot-frame-shell iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    @media (max-width: 640px) {
+      .chatwoot-frame-shell {
+        height: 70vh;
+      }
+    }
+    :global(.dark) .bg-white {
+      background-color: rgb(var(--surface)) !important;
+    }
+    :global(.dark) .text-slate-900,
+    :global(.dark) .text-slate-700 {
+      color: rgb(var(--text)) !important;
+    }
+    :global(.dark) .text-slate-500,
+    :global(.dark) .text-slate-400 {
+      color: rgb(var(--muted)) !important;
+    }
+    :global(.dark) .border-slate-200,
+    :global(.dark) .border-slate-300 {
+      border-color: rgb(var(--border) / .16) !important;
+    }
+    :global(.dark) .bg-gradient-to-r {
+      background-image: none !important;
+      background-color: rgb(var(--surface)) !important;
+    }
+    :global(.dark) .bg-slate-50 {
+      background-color: rgb(var(--bg)) !important;
+    }
   </style>
 
   <script>
@@ -121,8 +196,16 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
         toggle.dataset.enabled = String(data.enabled);
         toggle.setAttribute("aria-pressed", String(data.enabled));
         if (label) label.textContent = data.enabled ? "Hermes actif" : "Hermes en pause";
-        if (dot) dot.textContent = data.enabled ? "●" : "Ⅱ";
-        toggle.className = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${data.enabled ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-900"}`;
+        if (dot) {
+          dot.className = data.enabled
+            ? "h-2 w-2 rounded-full bg-emerald-500"
+            : "h-2 w-2 rounded-full bg-amber-400";
+        }
+        toggle.className = `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
+          data.enabled
+            ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+            : "border-amber-300 bg-amber-50 text-amber-800"
+        }`;
       } catch (error) {
         if (label) label.textContent = error instanceof Error ? error.message : "Erreur réseau";
       } finally {
