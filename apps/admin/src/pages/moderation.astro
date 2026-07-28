@@ -51,7 +51,7 @@ const fmtDate = (d: any) => {
     </div>
     <div class="flex items-center gap-2">
       <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-        {enabled ? "🟢 Base en ligne" : "🔴 Base hors ligne"}
+        {enabled ? " Base en ligne" : " Base hors ligne"}
       </span>
     </div>
   </div>
@@ -82,10 +82,10 @@ const fmtDate = (d: any) => {
 
   <!-- Grille 2 colonnes -->
   <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-    
+
     <!-- Colonne gauche: Modération + Articles -->
     <div class="space-y-6">
-      
+
       <!-- Files de modération -->
       <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -137,7 +137,7 @@ const fmtDate = (d: any) => {
 
     <!-- Colonne droite: Membres + Accès rapides -->
     <div class="space-y-6">
-      
+
       <!-- Derniers inscrits -->
       <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -173,16 +173,16 @@ const fmtDate = (d: any) => {
         <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">Accès rapides</h2>
         <div class="mt-3 grid grid-cols-2 gap-2">
           <a href="https://postiz.kiveclair.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
-            📱 Postiz
+             Postiz
           </a>
           <a href="https://stats.kiveclair.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
-            📈 Umami Analytics
+             Umami Analytics
           </a>
           <a href="https://drive.google.com" target="_blank" rel="noreferrer noopener" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
-            📂 Google Drive
+             Google Drive
           </a>
           <a href="/agents" class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 p-3 text-xs font-bold text-gray-700 hover:border-amber-200 hover:bg-white transition">
-            🤖 Agents IA
+             Agents IA
           </a>
         </div>
       </section>
@@ -191,7 +191,7 @@ const fmtDate = (d: any) => {
       {totalPending > 0 && (
         <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <div class="flex items-center gap-2">
-            <span class="text-lg">⚠️</span>
+            <span class="text-lg"></span>
             <div>
               <h3 class="font-title text-sm font-bold text-amber-800">{totalPending} contribution(s) en attente de modération</h3>
               <p class="text-xs text-amber-600 mt-0.5">Outils, articles, événements, partenaires et brouillons sociaux nécessitent votre validation.</p>

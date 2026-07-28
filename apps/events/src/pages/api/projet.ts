@@ -34,12 +34,12 @@ export const POST: APIRoute = async ({ request }) => {
   const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID || "1809054707";
 
   if (botToken && chatId) {
-    const msg = `🚀 <b>NOUVEAU PROJET COMMUNAUTAIRE SOUMIS</b>\n\n` +
-      `📌 <b>Titre</b>: ${titre}\n` +
-      `🎯 <b>Thématique</b>: ${thematique}\n` +
-      `💡 <b>Impact visé</b>: ${impactVise || "Non précisé"}\n\n` +
-      `📝 <b>Description</b>:\n${description.slice(0, 300)}\n\n` +
-      `🔗 <b>Valider dans l'Admin</b>: https://admin.kiveclair.com/moderation/projetCommunaute`;
+    const msg = ` <b>NOUVEAU PROJET COMMUNAUTAIRE SOUMIS</b>\n\n` +
+      ` <b>Titre</b>: ${titre}\n` +
+      ` <b>Thématique</b>: ${thematique}\n` +
+      ` <b>Impact visé</b>: ${impactVise || "Non précisé"}\n\n` +
+      ` <b>Description</b>:\n${description.slice(0, 300)}\n\n` +
+      ` <b>Valider dans l'Admin</b>: https://admin.kiveclair.com/moderation/projetCommunaute`;
 
     try {
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

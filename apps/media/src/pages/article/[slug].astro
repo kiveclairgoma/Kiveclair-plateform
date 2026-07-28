@@ -22,11 +22,11 @@ if (!article) {
 
 const title = `${article.titre} — Kiveclair Media`;
 const description = article.contenu.slice(0, 160).replace(/\n/g, " ");
-const coverImage = article.coverImage ? `https://media.kiveclair.com${article.coverImage}` : "https://media.kiveclair.com/images/events/ecole_bitcoin.png";
+const coverImage = article.coverImage ? `https://media.kiveclair.com${article.coverImage}` : "https://media.kiveclair.com/images/generated/hero_media.png";
 ---
 
-<Base 
-  title={title} 
+<Base
+  title={title}
   description={description}
   image={coverImage}
   type="article"

@@ -1,5 +1,7 @@
 ---
 import "@kiveclair/design-system/styles/premium.css";
+import ChatwootWidget from "../../../../packages/design-system/src/components/ChatwootWidget.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 export type AdminMode = "oversight" | "management";
 export type OversightSection = "overview" | "support" | "traffic" | "articles" | "social" | "emails" | "academy" | "members" | "moderation" | "google" | "agents";
@@ -27,31 +29,31 @@ const isManager = Boolean(membre && ["hq", "admin"].includes(membre.role));
 
 // ——— Sidebar Modération & Analytics ———
 const oversightNav: Array<{ key: OversightSection; href: string; label: string; icon: string; privileged?: boolean }> = [
-  { key: "overview", href: "/moderation", label: "Vue d'ensemble", icon: "◫" },
-  { key: "support", href: "/support", label: "Support & Live Chat", icon: "💬" },
-  { key: "traffic", href: "/moderation/traffic", label: "Trafic Web", icon: "📈" },
-  { key: "articles", href: "/moderation/articles", label: "Articles & Blog", icon: "📝" },
-  { key: "social", href: "/moderation/social", label: "Réseaux sociaux", icon: "📱" },
-  { key: "emails", href: "/moderation/emails", label: "Emails", icon: "✉️" },
-  { key: "academy", href: "/moderation/academy", label: "Academy", icon: "🎓" },
-  { key: "members", href: "/moderation/members", label: "Membres & Inscriptions", icon: "👥" },
-  { key: "moderation", href: "/moderation/files", label: "Files de modération", icon: "✓" },
-  { key: "google", href: "/rapport", label: "Google Workspace", icon: "🔗" },
-  { key: "agents", href: "/agents", label: "Agents IA", icon: "✦" },
+  { key: "overview", href: "/moderation", label: "Vue d'ensemble", icon: "grid" },
+  { key: "support", href: "/support", label: "Support & Live Chat", icon: "message" },
+  { key: "traffic", href: "/moderation/traffic", label: "Trafic Web", icon: "chart" },
+  { key: "articles", href: "/moderation/articles", label: "Articles & Blog", icon: "newspaper" },
+  { key: "social", href: "/moderation/social", label: "Réseaux sociaux", icon: "smartphone" },
+  { key: "emails", href: "/moderation/emails", label: "Emails", icon: "mail" },
+  { key: "academy", href: "/moderation/academy", label: "Academy", icon: "grad" },
+  { key: "members", href: "/moderation/members", label: "Membres & Inscriptions", icon: "users" },
+  { key: "moderation", href: "/moderation/files", label: "Files de modération", icon: "check" },
+  { key: "google", href: "/rapport", label: "Google Workspace", icon: "link" },
+  { key: "agents", href: "/agents", label: "Agents IA", icon: "brain" },
 ];
 
 // ——— Sidebar Gestion / Teem ———
 const managementNav: Array<{ key: ManagementSection; href: string; label: string; icon: string; privileged?: boolean }> = [
-  { key: "dashboard", href: "/gestion", label: "Tableau de bord", icon: "◫" },
-  { key: "support", href: "/support", label: "Support & Live Chat", icon: "💬" },
-  { key: "agenda", href: "/agenda", label: "Agenda", icon: "◷" },
-  { key: "taches", href: "/taches", label: "Tâches", icon: "✓" },
-  { key: "idees", href: "/boite-a-idees", label: "Idées", icon: "◇" },
-  { key: "documents", href: "/documents", label: "Documents & Rapports", icon: "▤" },
-  { key: "equipe", href: "/equipe", label: "Équipe & CRM", icon: "◎" },
-  { key: "finances", href: "/finances", label: "Finances", icon: "₿", privileged: true },
-  { key: "membres", href: "/membres", label: "Membres (Accès)", icon: "◉", privileged: true },
-  { key: "profil", href: "/profil", label: "Mon profil", icon: "○" },
+  { key: "dashboard", href: "/gestion", label: "Tableau de bord", icon: "grid" },
+  { key: "support", href: "/support", label: "Support & Live Chat", icon: "message" },
+  { key: "agenda", href: "/agenda", label: "Agenda", icon: "calendar" },
+  { key: "taches", href: "/taches", label: "Tâches", icon: "check" },
+  { key: "idees", href: "/boite-a-idees", label: "Idées", icon: "bulb" },
+  { key: "documents", href: "/documents", label: "Documents & Rapports", icon: "folder" },
+  { key: "equipe", href: "/equipe", label: "Équipe & CRM", icon: "users" },
+  { key: "finances", href: "/finances", label: "Finances", icon: "bitcoin", privileged: true },
+  { key: "membres", href: "/membres", label: "Membres (Accès)", icon: "user", privileged: true },
+  { key: "profil", href: "/profil", label: "Mon profil", icon: "user" },
 ];
 
 const visibleOversightNav = oversightNav.filter((item) => !item.privileged || isManager);
@@ -89,13 +91,13 @@ const isCurrentItem = (item: { key: string; href: string }) => {
     <nav class="side-links">
       {currentNav.map((item) => (
         <a href={item.href} aria-current={isCurrentItem(item) ? "page" : undefined} class:list={[isCurrentItem(item) && "active"]}>
-          <span aria-hidden="true">{item.icon}</span>{item.label}
+ <span aria-hidden="true"><Icon name={item.icon} class="h-4 w-4" /></span>{item.label}
         </a>
       ))}
     </nav>
     <div class="side-user">
       <div class="avatar">{initials}</div><div><strong>{membre?.nom}</strong><small>{membre?.role}</small></div>
-      <form method="post" action="/api/logout"><button type="submit" aria-label="Se déconnecter">↗</button></form>
+      <form method="post" action="/api/logout"><button type="submit" aria-label="Se déconnecter"><Icon name="logout" class="h-4 w-4" /></button></form>
     </div>
   </aside>
 
@@ -118,14 +120,14 @@ const isCurrentItem = (item: { key: string; href: string }) => {
           value="oversight"
           class:list={["mode-toggle-btn", mode === "oversight" && "active"]}
           aria-pressed={mode === "oversight"}
-        >🔭 Modération</button>
+        >Modération</button>
         <button
           type="submit"
           name="mode"
           value="management"
           class:list={["mode-toggle-btn", mode === "management" && "active"]}
           aria-pressed={mode === "management"}
-        >⚙️ Gestion</button>
+        >Gestion</button>
       </form>
     </div>
 
@@ -145,7 +147,7 @@ const isCurrentItem = (item: { key: string; href: string }) => {
       <a href="/profil" class="profil-link" title="Mon profil">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       </a>
-      <button id="theme-toggle" type="button" class="theme-btn" aria-label="Activer le thème sombre" aria-pressed="false">◐</button>
+      <button id="theme-toggle" type="button" class="theme-btn" aria-label="Activer le thème sombre" aria-pressed="false"><Icon name="sun" class="h-4 w-4" /></button>
     </div>
   </header>
 
@@ -153,12 +155,12 @@ const isCurrentItem = (item: { key: string; href: string }) => {
 
   <!-- Chat Hermes (inchangé) -->
   <button id="global-chat-toggle" class="global-chat-toggle" type="button" aria-controls="global-chat-panel" aria-expanded="false">
-    <span aria-hidden="true">✦</span><span>Hermes</span>
+ <Icon name="brain" class="h-4 w-4" /><span>Hermes</span>
   </button>
   <aside id="global-chat-panel" class="global-chat-panel" aria-labelledby="global-chat-title" hidden>
     <header>
       <div><small>ASSISTANT IA</small><h2 id="global-chat-title">Hermes</h2></div>
-      <button id="global-chat-close" type="button" aria-label="Fermer le chat">×</button>
+      <button id="global-chat-close" type="button" aria-label="Fermer le chat"><Icon name="close" class="h-4 w-4" /></button>
     </header>
     <p class="global-chat-policy">Session Kiveclair sécurisée, périmètre RBAC et actions journalisées.</p>
     <div id="global-chat-messages" class="global-chat-messages" aria-live="polite">
@@ -174,46 +176,46 @@ const isCurrentItem = (item: { key: string; href: string }) => {
   <!-- Navigation Mobile -->
   <nav class="bottom-nav" aria-label="Navigation mobile">
     <a href={mode === "oversight" ? "/moderation" : "/gestion"} aria-current={activeKey === (mode === "oversight" ? "overview" : "dashboard") ? "page" : undefined} class:list={[activeKey === (mode === "oversight" ? "overview" : "dashboard") && "active"]}>
-      <span class="nav-icon">{mode === "oversight" ? "📊" : "📋"}</span>
+ <span class="nav-icon"><Icon name={mode === "oversight" ? "chart" : "grid"} class="h-5 w-5" /></span>
       <small>Accueil</small>
     </a>
     <a href="/agenda" aria-current={activeKey === "agenda" ? "page" : undefined} class:list={[activeKey === "agenda" && "active"]}>
-      <span class="nav-icon">📅</span>
+ <span class="nav-icon"><Icon name="calendar" class="h-5 w-5" /></span>
       <small>Agenda</small>
     </a>
     <a href="/taches" aria-current={activeKey === "taches" ? "page" : undefined} class:list={[activeKey === "taches" && "active"]}>
-      <span class="nav-icon">✅</span>
+ <span class="nav-icon"><Icon name="check" class="h-5 w-5" /></span>
       <small>Tâches</small>
     </a>
-    <button id="mobile-menu-toggle" type="button" class="bottom-menu-btn">
-      <span class="nav-icon">☰</span>
+    <button id="mobile-menu-toggle" type="button" class="bottom-menu-btn" aria-controls="mobile-menu-drawer" aria-expanded="false">
+ <span class="nav-icon"><Icon name="menu" class="h-5 w-5" /></span>
       <small>Menu</small>
     </button>
   </nav>
 
   <!-- Tiroir Mobile -->
-  <aside id="mobile-menu-drawer" class="mobile-drawer" hidden>
+  <aside id="mobile-menu-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" hidden>
     <div class="mobile-drawer-backdrop" id="mobile-drawer-close-backdrop"></div>
     <div class="mobile-drawer-sheet">
       <div class="mobile-drawer-header">
         <div class="drawer-user-info">
           <span class="avatar-badge lg">{initials}</span>
           <div>
-            <strong>{membre?.nom}</strong>
+            <strong id="mobile-drawer-title">{membre?.nom}</strong>
             <small>{membre?.role}</small>
           </div>
         </div>
-        <button id="mobile-drawer-close" type="button" class="drawer-close-btn" aria-label="Fermer le menu">×</button>
+        <button id="mobile-drawer-close" type="button" class="drawer-close-btn" aria-label="Fermer le menu"><Icon name="close" class="h-4 w-4" /></button>
       </div>
       <!-- Toggle mode dans le drawer mobile -->
       <form method="post" action="/api/mode" class="mobile-mode-toggle">
-        <button type="submit" name="mode" value="oversight" class:list={["mobile-mode-btn", mode === "oversight" && "active"]}>🔭 Modération</button>
-        <button type="submit" name="mode" value="management" class:list={["mobile-mode-btn", mode === "management" && "active"]}>⚙️ Gestion</button>
+ <button type="submit" name="mode" value="oversight" class:list={["mobile-mode-btn", mode === "oversight" && "active"]}>Modération</button>
+ <button type="submit" name="mode" value="management" class:list={["mobile-mode-btn", mode === "management" && "active"]}>Gestion</button>
       </form>
       <div class="mobile-drawer-links">
         {currentNav.map((item) => (
           <a href={item.href} aria-current={isCurrentItem(item) ? "page" : undefined} class:list={["drawer-link", isCurrentItem(item) && "active"]}>
-            <span class="drawer-link-icon">{item.icon}</span>
+ <span class="drawer-link-icon"><Icon name={item.icon} class="h-4 w-4" /></span>
             <span class="drawer-link-label">{item.label}</span>
           </a>
         ))}
@@ -221,7 +223,7 @@ const isCurrentItem = (item: { key: string; href: string }) => {
       <div class="mobile-drawer-footer">
         <form method="post" action="/api/logout">
           <button type="submit" class="drawer-logout-btn">
-            <span>↗</span> Se déconnecter
+ <Icon name="logout" class="h-4 w-4" /> Se déconnecter
           </button>
         </form>
       </div>
@@ -249,7 +251,10 @@ const isCurrentItem = (item: { key: string; href: string }) => {
     function setDrawerOpen(open: boolean) {
       if (!menuDrawer) return;
       menuDrawer.hidden = !open;
+      menuToggle?.setAttribute("aria-expanded", String(open));
       document.body.style.overflow = open ? "hidden" : "";
+      if (open) menuDrawerClose?.focus();
+      else menuToggle?.focus();
     }
 
     menuToggle?.addEventListener("click", () => setDrawerOpen(true));
@@ -312,7 +317,11 @@ const isCurrentItem = (item: { key: string; href: string }) => {
 
     toggle?.addEventListener("click", () => setOpen(panel?.hidden ?? true));
     close?.addEventListener("click", () => setOpen(false));
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && panel && !panel.hidden) setOpen(false); });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (menuDrawer && !menuDrawer.hidden) setDrawerOpen(false);
+      else if (panel && !panel.hidden) setOpen(false);
+    });
     form?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const content = input?.value.trim() ?? "";
@@ -340,8 +349,7 @@ const isCurrentItem = (item: { key: string; href: string }) => {
       }
     });
   </script>
-</body>
-</html>
+ <ChatwootWidget membre={membre ?? undefined} />
 
 <style>
   .sidebar{position:fixed;inset:0 auto 0 0;z-index:50;display:flex;width:15.5rem;flex-direction:column;border-right:1px solid rgb(var(--border)/.45);background:rgb(var(--surface)/.94);padding:1.4rem 1rem;backdrop-filter:blur(18px)}
@@ -357,12 +365,15 @@ const isCurrentItem = (item: { key: string; href: string }) => {
   .mode-toggle-btn:first-child{border-right:1px solid rgb(var(--border)/.4)}
   @media(max-width:800px){.mode-toggle-group{display:none}}
 
-  .top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.identity-badge{display:flex;align-items:center;gap:.6rem;padding:.3rem .6rem;border-radius:.7rem;background:rgb(var(--surface));border:1px solid rgb(var(--border)/.5)}.identity-text{display:flex;flex-direction:column;line-height:1.15}.identity-name{font-size:.72rem;font-weight:800;color:rgb(var(--text))}.identity-role{font-size:.58rem;font-weight:600;color:rgb(var(--accent-text));text-transform:uppercase;letter-spacing:.05em}.profil-link{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;border:1px solid rgb(var(--border));color:rgb(var(--muted));text-decoration:none}@media(max-width:800px){.identity-text{display:none}}.avatar-badge{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:#F2BF30;color:#1B2A41;font:800 .75rem Outfit,sans-serif;box-shadow:0 2px 12px rgb(242 191 48/.28)}.avatar-badge.lg{width:2.8rem;height:2.8rem;font-size:1rem}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem}.bottom-nav{display:none}.mobile-drawer{display:none}
-  .team-icon-btn{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:rgb(var(--surface));border:1px solid rgb(var(--border));color:rgb(var(--text));text-decoration:none}
+  .top-actions,.identity{display:flex;align-items:center;gap:.7rem}.identity{color:inherit;font-size:.78rem;text-decoration:none}.identity-badge{display:flex;align-items:center;gap:.6rem;padding:.3rem .6rem;border-radius:.7rem;background:rgb(var(--surface));border:1px solid rgb(var(--border)/.5)}.identity-text{display:flex;flex-direction:column;line-height:1.15}.identity-name{font-size:.72rem;font-weight:800;color:rgb(var(--text))}.identity-role{font-size:.58rem;font-weight:600;color:rgb(var(--accent-text));text-transform:uppercase;letter-spacing:.05em}.profil-link{display:grid;width:2.75rem;height:2.75rem;place-items:center;border-radius:50%;border:1px solid rgb(var(--border));color:rgb(var(--muted));text-decoration:none}@media(max-width:800px){.identity-text{display:none}}.avatar-badge{display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:50%;background:#F2BF30;color:#1B2A41;font:800 .75rem Outfit,sans-serif;box-shadow:0 2px 12px rgb(242 191 48/.28)}.avatar-badge.lg{width:2.8rem;height:2.8rem;font-size:1rem}.content{max-width:100rem;margin-left:15.5rem;padding:2rem 2.25rem 5rem;overflow-x:clip}.bottom-nav{display:none}.mobile-drawer{display:none}
+  :global(.content table){display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;font-variant-numeric:tabular-nums}
+  :global(.content table thead),:global(.content table tbody){white-space:nowrap}
+  :global(.content img),:global(.content video),:global(.content iframe){max-width:100%}
+  .team-icon-btn{display:grid;width:2.75rem;height:2.75rem;place-items:center;border-radius:50%;background:rgb(var(--surface));border:1px solid rgb(var(--border));color:rgb(var(--text));text-decoration:none}
 
   /* Mobile mode toggle */
   .mobile-mode-toggle{display:none;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.6rem}
-  .mobile-mode-btn{border:1px solid rgb(var(--border));border-radius:.6rem;background:rgb(var(--bg));padding:.55rem;font-size:.72rem;font-weight:700;color:rgb(var(--muted));cursor:pointer}
+  .mobile-mode-btn{min-height:44px;border:1px solid rgb(var(--border));border-radius:.6rem;background:rgb(var(--bg));padding:.55rem;font-size:.72rem;font-weight:700;color:rgb(var(--muted));cursor:pointer}
   .mobile-mode-btn.active{background:rgb(var(--yellow)/.25);color:rgb(var(--accent-text));border-color:rgb(var(--yellow))}
   @media(max-width:800px){.mobile-mode-toggle{display:grid}}
 
@@ -373,7 +384,10 @@ const isCurrentItem = (item: { key: string; href: string }) => {
   /* Pont de compatibilité sombre pour les vues historiques encore basées sur les utilitaires gray/slate. */
   :global(.dark .bg-white),:global(.dark .bg-gray-50),:global(.dark .bg-slate-50){background-color:rgb(var(--surface))!important}:global(.dark .bg-gray-100),:global(.dark .bg-slate-100){background-color:rgb(var(--bg))!important}:global(.dark .text-gray-950),:global(.dark .text-gray-900),:global(.dark .text-gray-800),:global(.dark .text-gray-700),:global(.dark .text-slate-950),:global(.dark .text-slate-900),:global(.dark .text-slate-800),:global(.dark .text-slate-700){color:rgb(var(--text))!important}:global(.dark .text-gray-600),:global(.dark .text-gray-500),:global(.dark .text-gray-400),:global(.dark .text-slate-600),:global(.dark .text-slate-500),:global(.dark .text-slate-400){color:rgb(var(--muted))!important}:global(.dark .border-gray-100),:global(.dark .border-gray-200),:global(.dark .border-gray-300),:global(.dark .border-slate-100),:global(.dark .border-slate-200),:global(.dark .border-slate-300){border-color:rgb(var(--border)/.16)!important}:global(.dark input),:global(.dark textarea),:global(.dark select){color-scheme:dark}
 
-  @media(max-width:800px){.sidebar{display:none}.topbar{justify-content:space-between;height:3.8rem;padding:0 1rem}.mobile-brand-group{display:flex;align-items:center}.desktop-name{display:none}.content{margin-left:0;padding:1.25rem 1rem 7rem}.bottom-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgb(var(--border)/.5);background:rgb(var(--surface)/.96);padding:.45rem .35rem max(.45rem,env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.bottom-nav a,.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;border:0;background:none;padding:.35rem;color:rgb(var(--muted));text-decoration:none;cursor:pointer;font-family:inherit}.bottom-nav a.active,.bottom-nav button.active{color:#9a6a00}.dark .bottom-nav a.active,.dark .bottom-nav button.active{color:#F2BF30}.bottom-nav small{font-size:.65rem;font-weight:700;white-space:nowrap}.nav-icon{font-size:1.2rem}.global-chat-toggle{right:.75rem;bottom:4.8rem}.global-chat-panel{inset:.75rem .75rem 4.6rem;width:auto;max-height:none}:global(.teem-head){align-items:start;flex-direction:column}:global(.teem-grid){grid-template-columns:1fr}
-  .mobile-drawer[hidden]{display:none}.mobile-drawer{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;justify-content:flex-end}.mobile-drawer-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(4px)}.mobile-drawer-sheet{position:relative;z-index:101;background:rgb(var(--surface));border-radius:1.5rem 1.5rem 0 0;padding:1.5rem;max-height:80vh;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:1.25rem}.mobile-drawer-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgb(var(--border));padding-bottom:1rem}.drawer-user-info{display:flex;align-items:center;gap:.75rem}.drawer-user-info strong{display:block;font:800 1rem Outfit,sans-serif}.drawer-user-info small{color:rgb(var(--muted));font-size:.75rem;text-transform:uppercase}.drawer-close-btn{border:1px solid rgb(var(--border));border-radius:50%;width:2.2rem;height:2.2rem;background:rgb(var(--bg));color:rgb(var(--text));font-size:1.2rem;cursor:pointer}.mobile-drawer-links{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.drawer-link{display:flex;align-items:center;gap:.6rem;padding:.75rem;border-radius:.75rem;background:rgb(var(--bg));border:1px solid rgb(var(--border));color:rgb(var(--text));text-decoration:none;font-weight:700;font-size:.82rem}.drawer-link.active{border-color:#F2BF30;background:rgb(242 191 48/.12);color:rgb(var(--accent-text))}.drawer-link-icon{font-size:1rem}.mobile-drawer-footer{border-top:1px solid rgb(var(--border));padding-top:1rem}.drawer-logout-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem;border-radius:.75rem;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#ef4444;font-weight:800;cursor:pointer}
+  @media(max-width:800px){.sidebar{display:none}.topbar{justify-content:space-between;height:3.8rem;padding:0 max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left))}.mobile-brand-group{display:flex;align-items:center}.desktop-name{display:none}.content{margin-left:0;padding:1.25rem max(1rem,env(safe-area-inset-right)) 7rem max(1rem,env(safe-area-inset-left))}.bottom-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid rgb(var(--border)/.5);background:rgb(var(--surface)/.96);padding:.45rem .35rem max(.45rem,env(safe-area-inset-bottom));backdrop-filter:blur(18px)}.bottom-nav a,.bottom-nav button{display:flex;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;border:0;background:none;padding:.35rem;color:rgb(var(--muted));text-decoration:none;cursor:pointer;font-family:inherit}.bottom-nav a.active,.bottom-nav button.active{color:#9a6a00}.dark .bottom-nav a.active,.dark .bottom-nav button.active{color:#F2BF30}.bottom-nav small{font-size:.65rem;font-weight:700;white-space:nowrap}.nav-icon{display:grid;place-items:center}.global-chat-toggle{right:.75rem;bottom:4.8rem}.global-chat-panel{inset:.75rem .75rem 4.6rem;width:auto;max-height:none}:global(.teem-head){align-items:start;flex-direction:column}:global(.teem-grid){grid-template-columns:minmax(0,1fr)}
+  .mobile-drawer[hidden]{display:none}.mobile-drawer{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;justify-content:flex-end}.mobile-drawer-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(4px)}.mobile-drawer-sheet{position:relative;z-index:101;background:rgb(var(--surface));border-radius:1.5rem 1.5rem 0 0;padding:1.5rem 1.5rem max(1.5rem,env(safe-area-inset-bottom));max-height:80dvh;overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:1.25rem}.mobile-drawer-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgb(var(--border));padding-bottom:1rem}.drawer-user-info{display:flex;align-items:center;gap:.75rem}.drawer-user-info strong{display:block;font:800 1rem Outfit,sans-serif}.drawer-user-info small{color:rgb(var(--muted));font-size:.75rem;text-transform:uppercase}.drawer-close-btn{display:grid;place-items:center;border:1px solid rgb(var(--border));border-radius:50%;width:2.75rem;height:2.75rem;background:rgb(var(--bg));color:rgb(var(--text));cursor:pointer}.mobile-drawer-links{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.drawer-link{display:flex;align-items:center;gap:.6rem;padding:.75rem;border-radius:.75rem;background:rgb(var(--bg));border:1px solid rgb(var(--border));color:rgb(var(--text));text-decoration:none;font-weight:700;font-size:.82rem}.drawer-link.active{border-color:#F2BF30;background:rgb(242 191 48/.12);color:rgb(var(--accent-text))}.drawer-link-icon{font-size:1rem}.mobile-drawer-footer{border-top:1px solid rgb(var(--border));padding-top:1rem}.drawer-logout-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem;border-radius:.75rem;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#ef4444;font-weight:800;cursor:pointer}
   }
+  @media(max-width:420px){.mobile-drawer-links{grid-template-columns:minmax(0,1fr)}.mobile-drawer-sheet{padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));max-height:88dvh}.identity-badge{display:none}.content{padding-top:1rem}}
 </style>
+</body>
+</html>

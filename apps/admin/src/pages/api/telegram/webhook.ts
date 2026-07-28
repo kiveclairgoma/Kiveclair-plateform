@@ -59,10 +59,10 @@ function isAuthorized(chatId: number): boolean {
 }
 
 const ACTION_KEYBOARD: InlineKeyboard = [[
-  { text: "✅ Approuver", callback_data: "decision:approve" },
-  { text: "❌ Rejeter", callback_data: "decision:reject" },
+  { text: " Approuver", callback_data: "decision:approve" },
+  { text: " Rejeter", callback_data: "decision:reject" },
 ], [
-  { text: "💬 Répondre au membre", callback_data: "decision:reply" },
+  { text: " Répondre au membre", callback_data: "decision:reply" },
 ]];
 
 function escapeHtml(value: string): string {
@@ -151,7 +151,7 @@ export const POST: APIRoute = async ({ request }) => {
       finishedAt: new Date(),
     }).where(eq(schema.automationRun.id, inserted[0].id));
     const executionSummary = gateway.traces.length
-      ? `\n\n<b>Exécution</b> : ${gateway.traces.map((trace) => `${trace.ok ? "✅" : "❌"} ${escapeHtml(trace.tool)}`).join(" · ")}`
+      ? `\n\n<b>Exécution</b> : ${gateway.traces.map((trace) => `${trace.ok ? "" : ""} ${escapeHtml(trace.tool)}`).join(" · ")}`
       : "";
     void sendTelegramReply(chatId, `${escapeHtml(gateway.content)}${executionSummary}`, ACTION_KEYBOARD);
   } catch (error) {

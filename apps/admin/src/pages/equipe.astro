@@ -25,7 +25,7 @@ const mailtoUrl = (email: string, role: string) => {
 
 <Admin title="Équipe & Coffre-fort — Kiveclair Admin" active="equipe">
   <div class="space-y-8">
-    
+
     <!-- En-tête avec Actions -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
@@ -34,9 +34,9 @@ const mailtoUrl = (email: string, role: string) => {
       </div>
       <div class="flex flex-wrap items-center gap-3">
         {manager && (
-          <button 
-            id="open-invite-modal" 
-            type="button" 
+          <button
+            id="open-invite-modal"
+            type="button"
             class="inline-flex items-center justify-center gap-2 rounded-xl bg-jaune px-4 py-2.5 text-xs font-bold text-gray-900 shadow-sm hover:bg-amber-400 transition cursor-pointer"
           >
             + Inviter un membre
@@ -60,8 +60,8 @@ const mailtoUrl = (email: string, role: string) => {
         {members.map((member) => {
           const initials = member.nom.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
           return (
-            <a 
-              href={`/membres/${member.id}`} 
+            <a
+              href={`/membres/${member.id}`}
               class="flex items-center gap-3 p-3.5 rounded-xl border border-gray-100 bg-gray-50/80 hover:bg-amber-50/60 hover:border-amber-200 transition group cursor-pointer"
               title={`Gérer les accès de ${member.nom}`}
             >
@@ -84,7 +84,7 @@ const mailtoUrl = (email: string, role: string) => {
     <!-- Section Gestionnaires: Invitations & Coffre-Fort Partagé -->
     {manager && (
       <div class="space-y-8">
-        
+
         <!-- COFFRE-FORT PARTAGÉ (Du grand Teem - Screenshot 4) -->
         <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
@@ -92,9 +92,9 @@ const mailtoUrl = (email: string, role: string) => {
               <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Coffre-Fort Partagé</h2>
               <p class="text-xs text-gray-500 mt-0.5">Accès restreints et mots de passe sécurisés selon votre pôle d'activité.</p>
             </div>
-            <button 
-              id="toggle-vault-form" 
-              type="button" 
+            <button
+              id="toggle-vault-form"
+              type="button"
               class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition cursor-pointer"
             >
               + Ajouter un accès
@@ -167,7 +167,7 @@ const mailtoUrl = (email: string, role: string) => {
                           <form method="post" action="/api/teem/vault-reveal" data-vault-form class="inline-flex items-center gap-2">
                             <input type="hidden" name="id" value={id} />
                             <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 transition shadow-xs">
-                              📋 Copier MDP
+                               Copier MDP
                             </button>
                             <output class="text-xs font-bold text-emerald-600 hidden"></output>
                           </form>
@@ -278,7 +278,7 @@ const mailtoUrl = (email: string, role: string) => {
             if (output) {
               if (navigator.clipboard) {
                 await navigator.clipboard.writeText(data.secret);
-                output.textContent = "✓ Copié !";
+                output.textContent = " Copié !";
               } else {
                 output.textContent = data.secret;
               }

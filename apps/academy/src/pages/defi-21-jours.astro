@@ -6,7 +6,7 @@ const lang = "fr";
 <Base lang={lang} title="Défi 21 Jours - Maîtriser Bitcoin & IA - Kiveclair Academy">
   <div class="min-h-screen bg-surface py-8">
     <div class="mx-auto max-w-3xl px-6">
-      
+
       <div class="rounded-carte border border-border bg-white p-8 sm:p-12 shadow-sm text-center">
         <span class="inline-block rounded-full bg-jaune/10 px-4 py-1.5 text-sm font-semibold text-jaune-dark mb-6">
           Exclusivité Kiveclair
@@ -15,7 +15,7 @@ const lang = "fr";
           Défi 21 Jours : Maîtrisez Bitcoin & IA
         </h1>
         <p class="text-lg text-muted mb-8 max-w-2xl mx-auto">
-          Un module concis chaque matin dans votre boîte mail. 
+          Un module concis chaque matin dans votre boîte mail.
           En 21 jours, comprenez les fondamentaux du réseau Bitcoin et apprenez à utiliser l'IA au quotidien.
         </p>
 
@@ -51,7 +51,7 @@ const lang = "fr";
   if (form && messageDiv) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      
+
       const submitBtn = form.querySelector('button');
       if(submitBtn) submitBtn.textContent = 'Inscription en cours...';
 
@@ -64,9 +64,9 @@ const lang = "fr";
         });
 
         const data = await res.json();
-        
+
         messageDiv.classList.remove('hidden', 'text-red-600', 'text-green-600');
-        
+
         if (data.success) {
           messageDiv.classList.add('text-green-600');
           messageDiv.textContent = data.message;

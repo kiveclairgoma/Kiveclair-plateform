@@ -85,7 +85,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
         const heading = document.createElement("h3"); heading.textContent = event.title;
         const detail = document.createElement("p"); detail.textContent = [event.speaker, event.place, event.status].filter((value) => value && value !== "—").join(" · ");
         const delForm = document.createElement("form"); delForm.method = "post"; delForm.action = "/api/teem/event.delete"; delForm.style.marginTop = "0.4rem"; delForm.onsubmit = () => confirm("Supprimer cet événement ?");
-        delForm.innerHTML = `<input type="hidden" name="id" value="${event.id}"><button style="background:none;border:none;color:#ef4444;font-size:0.75rem;cursor:pointer;font-weight:bold;">🗑️ Supprimer</button>`;
+        delForm.innerHTML = `<input type="hidden" name="id" value="${event.id}"><button style="background:none;border:none;color:#ef4444;font-size:0.75rem;cursor:pointer;font-weight:bold;"> Supprimer</button>`;
         card.append(badge, heading, detail, delForm); selectedEvents.append(card);
       }
     }

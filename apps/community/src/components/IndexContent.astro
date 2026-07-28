@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 import type { PILIERS as PiliersType, BADGES as BadgesType } from "../lib/data";
 
 interface MembreProp {
@@ -195,7 +196,7 @@ const pilierClass: Record<string, { titre: string; bordure: string }> = {
     {
       BADGES.map((b) => (
         <article class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-          <div class="text-3xl">{b.emoji}</div>
+ <div class="text-jaune"><Icon name={b.icon} class="h-7 w-7" /></div>
           <h3 class="mt-2 font-title font-bold text-jaune">{badgeLabels[b.nom] ?? b.nom}</h3>
           <p class="mt-2 text-sm text-white/60">{badgeDesc[b.nom] ?? b.desc}</p>
         </article>

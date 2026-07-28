@@ -36,12 +36,12 @@ export const POST: APIRoute = async ({ request }) => {
   const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID || "1809054707";
 
   if (botToken && chatId) {
-    const msg = `📢 <b>NOUVELLE PROPOSITION D'ÉVÉNEMENT / SPEAKER</b>\n\n` +
-      `📍 <b>Ville / Région</b>: ${ville} (${region})\n` +
-      `🎯 <b>Thème</b>: ${theme} | <b>Type</b>: ${typeEvent}\n` +
-      `👥 <b>Public ciblé</b>: ${publicCible || "Non précisé"}\n\n` +
-      `📝 <b>Dossier / Sujet</b>:\n${dossier.slice(0, 300)}\n\n` +
-      `🔗 <b>Valider dans l'Admin</b>: https://admin.kiveclair.com/moderation/candidatureEvt`;
+    const msg = ` <b>NOUVELLE PROPOSITION D'ÉVÉNEMENT / SPEAKER</b>\n\n` +
+      ` <b>Ville / Région</b>: ${ville} (${region})\n` +
+      ` <b>Thème</b>: ${theme} | <b>Type</b>: ${typeEvent}\n` +
+      ` <b>Public ciblé</b>: ${publicCible || "Non précisé"}\n\n` +
+      ` <b>Dossier / Sujet</b>:\n${dossier.slice(0, 300)}\n\n` +
+      ` <b>Valider dans l'Admin</b>: https://admin.kiveclair.com/moderation/candidatureEvt`;
 
     try {
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

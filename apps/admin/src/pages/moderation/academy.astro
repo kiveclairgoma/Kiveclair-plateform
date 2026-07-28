@@ -104,10 +104,10 @@ const fmtDate = (d: any) => {
   <div id="parcours-form-panel" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-title text-base font-bold text-gray-900">📚 Nouveau parcours</h2>
+        <h2 class="font-title text-base font-bold text-gray-900"> Nouveau parcours</h2>
         <p class="text-xs text-gray-500">Créez un programme de formation. Il sera en attente de validation.</p>
       </div>
-      <button id="close-parcours-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+      <button id="close-parcours-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer </button>
     </div>
     <form method="post" action="/api/parcours/create" class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -152,10 +152,10 @@ const fmtDate = (d: any) => {
 
   <!-- Grille 2 colonnes -->
   <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-    
+
     <!-- Parcours -->
     <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">📚 Parcours ({nbParcours})</h2>
+      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3"> Parcours ({nbParcours})</h2>
       {parcoursList.length === 0 ? (
         <p class="text-xs text-gray-400 italic py-8 text-center">Aucun parcours créé.</p>
       ) : (
@@ -190,7 +190,7 @@ const fmtDate = (d: any) => {
 
     <!-- Apprenants -->
     <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3">👥 Apprenants ({nbApprenants})</h2>
+      <h2 class="font-title text-sm font-bold text-gray-900 border-b border-gray-100 pb-3"> Apprenants ({nbApprenants})</h2>
       {apprenants.length === 0 ? (
         <p class="text-xs text-gray-400 italic py-8 text-center">Aucun apprenant avec progression enregistrée.</p>
       ) : (

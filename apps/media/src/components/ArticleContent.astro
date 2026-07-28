@@ -2,6 +2,7 @@
 import { t, type Lang } from "../i18n/utils";
 import type { ArticleRow } from "../lib/data";
 import { formatDate } from "../lib/data";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 interface Props {
   lang: Lang;
@@ -33,7 +34,7 @@ const base = lang === "en" ? "/en" : "";
     <div class="inline-flex items-center gap-2 rounded-full bg-jaune/10 px-3 py-1 text-xs font-extrabold text-jaune mb-4">
       <span>{article.categorie ?? "Article"}</span>
       <span>•</span>
-      <span>📖 {article.readTime ?? "5 min"} de lecture</span>
+ <span class="inline-flex items-center gap-1.5"><Icon name="clock" class="h-3.5 w-3.5" /> {article.readTime ?? "5 min"} de lecture</span>
     </div>
 
     <h1 class="font-title text-3xl sm:text-5xl font-black leading-tight tracking-tight text-slate-900 mb-6">
@@ -55,7 +56,7 @@ const base = lang === "en" ? "/en" : "";
       <!-- Social Share Buttons -->
       <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
         <span class="text-slate-400 mr-1 hidden sm:inline">Partager :</span>
-        <a 
+        <a
           href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.titre)}&url=${encodeURIComponent(`https://media.kiveclair.com/article/${article.slug}`)}`}
           target="_blank"
           rel="noopener"
@@ -63,7 +64,7 @@ const base = lang === "en" ? "/en" : "";
         >
           𝕏 Twitter
         </a>
-        <a 
+        <a
           href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${article.titre} — https://media.kiveclair.com/article/${article.slug}`)}`}
           target="_blank"
           rel="noopener"
@@ -71,7 +72,7 @@ const base = lang === "en" ? "/en" : "";
         >
           WhatsApp
         </a>
-        <a 
+        <a
           href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://media.kiveclair.com/article/${article.slug}`)}`}
           target="_blank"
           rel="noopener"
@@ -85,18 +86,20 @@ const base = lang === "en" ? "/en" : "";
 
   <!-- Cover Image -->
   <div class="mb-10 aspect-[21/9] sm:aspect-[21/10] overflow-hidden rounded-2xl bg-slate-900 shadow-lg border border-slate-200">
-    <img 
-      src={article.coverImage ?? "/images/events/ecole_bitcoin.png"} 
+    <img
+      src={article.coverImage ?? "/images/generated/hero_media.png"}
       alt={article.titre}
       class="h-full w-full object-cover"
     />
   </div>
 
   <!-- Body Content -->
-  <div class="mx-auto max-w-3xl space-y-6 text-base sm:text-lg text-slate-800 leading-relaxed font-normal">
+ <div class="article-prose mx-auto max-w-[70ch] space-y-7 text-base font-normal text-slate-800 sm:text-lg">
     {
-      paragraphes.map((p) => (
-        <p class="first-letter:text-4xl first-letter:font-black first-letter:text-jaune first-letter:mr-1 first-letter:float-left">{p}</p>
+      paragraphes.map((p, index) => p.startsWith(">") ? (
+ <blockquote>{p.replace(/^>\s*/, "")}</blockquote>
+      ) : (
+ <p class:list={[index === 0 && "article-dropcap"]}>{p}</p>
       ))
     }
   </div>
@@ -132,7 +135,7 @@ const base = lang === "en" ? "/en" : "";
 <section class="my-14 rounded-2xl border border-jaune/30 bg-gradient-to-r from-slate-900 to-slate-950 p-8 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
   <div class="max-w-xl">
     <span class="inline-block rounded-md bg-jaune/20 px-3 py-1 text-2xs font-extrabold text-jaune uppercase tracking-wider mb-2">
-      ⚡ Écosystème Kiveclair
+       Écosystème Kiveclair
     </span>
     <h2 class="font-title text-2xl sm:text-3xl font-extrabold text-white mb-2">{articleUI.bandeauTitle ?? "Envie d'aller plus loin ?"}</h2>
     <p class="text-sm text-slate-300 leading-relaxed">
@@ -146,4 +149,31 @@ const base = lang === "en" ? "/en" : "";
     {articleUI.bandeauCta ?? "Explorer l'Academy"}
   </a>
 </section>
+
+<style>
+  .article-prose { line-height: 1.7; text-wrap: pretty; }
+  .article-prose p { margin: 0; }
+  .article-dropcap::first-letter {
+    float: left;
+    margin: .08em .12em 0 0;
+    color: #9a6a00;
+    font-family: Outfit, sans-serif;
+    font-size: 3.8em;
+    font-weight: 800;
+    line-height: .78;
+  }
+  .article-prose blockquote {
+    margin: 2.5rem 0;
+    border-block: 1px solid #cbd5e1;
+    padding: 1.5rem clamp(1rem, 5vw, 2.5rem);
+    color: #1f2937;
+    font-family: Outfit, sans-serif;
+    font-size: clamp(1.25rem, 3vw, 1.65rem);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  @media (max-width: 40rem) {
+    .article-dropcap::first-letter { font-size: 3.2em; }
+  }
+</style>
 

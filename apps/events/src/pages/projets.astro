@@ -197,7 +197,7 @@ const soutienLabel = (s: string) =>
 
       const res = await fetch("/api/projet", { method: "POST", body: fd });
       const data = await res.json();
-      
+
       msg.textContent = data.ok
         ? `Projet soumis avec succès (Fichier : ${file?.name || "aucun"}). L'équipe le validera dans HQ.`
         : (data.error ?? "Erreur");

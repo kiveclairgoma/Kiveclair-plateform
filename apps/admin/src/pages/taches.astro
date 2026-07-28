@@ -29,7 +29,7 @@ const groups = statuses.map((status) => ({
 
 <Admin title="Tâches — Kiveclair Admin" active="taches">
   <div class="space-y-6">
-    
+
     <!-- En-tête avec bouton d'action -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
@@ -68,15 +68,15 @@ const groups = statuses.map((status) => ({
               const deadline = field(task, "deadline") || "Sans date";
               const isUrgent = field(task, "urgent") === "true";
               const responsable = field(task, "responsable") || "Non assigné";
-              
+
               // Commentaires liés à cette tâche
               const taskComments = comments.filter((c) => field(c, "entityId") === id || field(c, "taskId") === id);
 
               return (
-                <article 
-                  class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-all space-y-3 cursor-grab" 
-                  draggable={canWrite} 
-                  data-task-id={id} 
+                <article
+                  class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-all space-y-3 cursor-grab"
+                  draggable={canWrite}
+                  data-task-id={id}
                   data-status={group.status}
                 >
                   <div class="flex items-center justify-between">
@@ -93,19 +93,19 @@ const groups = statuses.map((status) => ({
 
                   <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-[11px] font-semibold text-gray-700">
-                      👤 {responsable}
+                       {responsable}
                     </span>
 
                     <div class="flex items-center gap-1.5">
                       <!-- Bouton Commentaires -->
-                      <button 
-                        type="button" 
-                        data-open-comment={id} 
+                      <button
+                        type="button"
+                        data-open-comment={id}
                         data-task-title={title}
                         class="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                         title="Commentaires"
                       >
-                        💬 <span class="font-bold">{taskComments.length}</span>
+                         <span class="font-bold">{taskComments.length}</span>
                       </button>
 
                       {canWrite && groupIndex > 0 && (
@@ -117,7 +117,7 @@ const groups = statuses.map((status) => ({
                       {canWrite && (
                         <form method="post" action="/api/teem/task.delete" class="inline" onsubmit="return confirm('Supprimer cette tâche ?');">
                           <input type="hidden" name="id" value={id} />
-                          <button type="submit" class="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer la tâche">🗑️</button>
+ <button type="submit" class="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-bold text-red-600 hover:bg-red-50" title="Supprimer la tâche">Supprimer</button>
                         </form>
                       )}
                     </div>

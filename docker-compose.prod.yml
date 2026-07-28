@@ -29,9 +29,23 @@ x-nginx-healthcheck: &nginx-healthcheck
   start_period: 10s
   retries: 3
 
+x-chatwoot-environment: &chatwoot-environment
+  FRONTEND_URL: https://support.kiveclair.com
+  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?CHATWOOT_SECRET_KEY_BASE doit être défini}
+  NODE_ENV: production
+  RAILS_ENV: production
+  RAILS_LOG_TO_STDOUT: "true"
+  LOG_LEVEL: info
+  DATABASE_URL: postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini}@postgres:5432/chatwoot
+  REDIS_URL: redis://postiz-redis:6379/1
+  DEFAULT_LOCALE: fr
+  FORCE_SSL: "true"
+  ENABLE_ACCOUNT_SIGNUP: "false"
+  ALLOW_EMBEDDED_IFRAME: "true"
+
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-kiveclair}
@@ -85,6 +99,9 @@ services:
     build:
       context: .
       dockerfile: apps/vitrine/Dockerfile
+      args:
+        PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
+        PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
     restart: always
     environment: *ssr-environment
     expose: ["80"]
@@ -118,6 +135,9 @@ services:
       <<: *ssr-environment
       N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL: ${N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL:-}
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+      PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
+      PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
+      CHATWOOT_IDENTITY_VALIDATION_KEY: ${CHATWOOT_IDENTITY_VALIDATION_KEY:-}
     expose: ["4321"]
     networks:
       - dokploy-network
@@ -230,6 +250,13 @@ services:
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
       GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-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}
+      PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
+      PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
+      CHATWOOT_IDENTITY_VALIDATION_KEY: ${CHATWOOT_IDENTITY_VALIDATION_KEY:-}
+      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:-}
+      CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
     volumes:
       - admin_secrets:/run/vault:ro
     expose: ["4321"]
@@ -259,6 +286,9 @@ services:
     build:
       context: .
       dockerfile: apps/media/Dockerfile
+      args:
+        PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
+        PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
     restart: always
     environment: *ssr-environment
     expose: ["80"]
@@ -456,22 +486,11 @@ services:
       - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
 
   # ───────────────────────── Chatwoot (Customer Support Engine) ─────────────────────────
-  chatwoot:
+  chatwoot-migrate:
     image: chatwoot/chatwoot:latest
-    restart: always
-    environment:
-      FRONTEND_URL: https://support.kiveclair.com
-      SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:-c44e97a3f89e2c601f7823f990a421b8c119280d940562e84c98ab5f0d98414e}
-      NODE_ENV: production
-      RAILS_ENV: production
-      PORT: 3000
-      DATABASE_URL: ${CHATWOOT_DATABASE_URL:-postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD}@postgres:5432/chatwoot}
-      REDIS_URL: redis://postiz-redis:6379/1
-      DEFAULT_LOCALE: fr
-      FORCE_SSL: "true"
-      ENABLE_ACCOUNT_SIGNUP: "false"
-      ALLOW_EMBEDDED_IFRAME: "true"
-    expose: ["3000"]
+    restart: "no"
+    command: ["bundle", "exec", "rails", "db:chatwoot_prepare"]
+    environment: *chatwoot-environment
     volumes:
       - chatwoot_data:/app/storage
     networks:
@@ -481,16 +500,51 @@ services:
         condition: service_healthy
       postiz-redis:
         condition: service_started
+
+  chatwoot:
+    image: chatwoot/chatwoot:latest
+    restart: always
+    command: ["bundle", "exec", "rails", "server", "-p", "3000", "-b", "0.0.0.0"]
+    environment: *chatwoot-environment
+    expose: ["3000"]
+    volumes:
+      - chatwoot_data:/app/storage
+    networks:
+      - dokploy-network
+    depends_on:
+      chatwoot-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "ruby -rnet/http -e \"response=Net::HTTP.get_response(URI('http://127.0.0.1:3000/api')); exit(response.code.to_i < 500 ? 0 : 1)\""]
+      interval: 20s
+      timeout: 10s
+      start_period: 60s
+      retries: 10
     labels:
       - traefik.enable=true
       - traefik.http.routers.kiveclair-chatwoot.rule=Host(`support.kiveclair.com`)
       - traefik.http.routers.kiveclair-chatwoot.entrypoints=websecure
       - traefik.http.routers.kiveclair-chatwoot.tls.certresolver=letsencrypt
       - traefik.http.services.kiveclair-chatwoot.loadbalancer.server.port=3000
-      - traefik.http.routers.kiveclair-chatwoot.middlewares=redirect-to-https@file
+      - traefik.http.routers.kiveclair-chatwoot.middlewares=kiveclair-chatwoot-embed
+      - traefik.http.middlewares.kiveclair-chatwoot-embed.headers.customresponseheaders.X-Frame-Options=
+      - traefik.http.middlewares.kiveclair-chatwoot-embed.headers.customresponseheaders.Content-Security-Policy=frame-ancestors 'self' https://admin.kiveclair.com
       - traefik.http.routers.kiveclair-chatwoot-web.rule=Host(`support.kiveclair.com`)
       - traefik.http.routers.kiveclair-chatwoot-web.entrypoints=web
       - traefik.http.routers.kiveclair-chatwoot-web.middlewares=redirect-to-https@file
+
+  chatwoot-sidekiq:
+    image: chatwoot/chatwoot:latest
+    restart: always
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    environment: *chatwoot-environment
+    volumes:
+      - chatwoot_data:/app/storage
+    networks:
+      - dokploy-network
+    depends_on:
+      chatwoot-migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

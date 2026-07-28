@@ -77,8 +77,8 @@ const fmtDate = (date: Date | string) => new Date(date).toLocaleDateString("fr-F
             </td>
             <td class="px-5 py-4 text-xs text-muted">{fmtDate(m.dateAdhesion)}</td>
             <td class="px-5 py-4 text-right space-x-1" onclick="event.stopPropagation()">
-              <a href={`mailto:${m.email}`} class="profile-link" title="Envoyer un email">✉️ Email</a>
-              <a href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(m.nom)}%2C%20message%20de%20l%27administration%20Kiveclair.`} target="_blank" rel="noreferrer noopener" class="profile-link" title="WhatsApp">💬 WA</a>
+              <a href={`mailto:${m.email}`} class="profile-link" title="Envoyer un email"> Email</a>
+              <a href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(m.nom)}%2C%20message%20de%20l%27administration%20Kiveclair.`} target="_blank" rel="noreferrer noopener" class="profile-link" title="WhatsApp"> WA</a>
               <a href={`/membres/${m.id}`} class="profile-link font-bold text-jaune">Voir Profil ↗</a>
             </td>
           </tr>

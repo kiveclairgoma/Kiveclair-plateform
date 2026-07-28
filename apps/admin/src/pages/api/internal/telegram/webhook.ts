@@ -54,7 +54,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
     if (botToken && chatId) {
-      const replyText = `✦ *Hermes Orchestrateur* :\nCommande reçue et transmise à n8n pour exécution.\n\n*ID Exécution* : \`${queued.runId.slice(0, 8)}\``;
+      const replyText = ` *Hermes Orchestrateur* :\nCommande reçue et transmise à n8n pour exécution.\n\n*ID Exécution* : \`${queued.runId.slice(0, 8)}\``;
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
         method: "POST",
         headers: { "content-type": "application/json" },

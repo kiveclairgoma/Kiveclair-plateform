@@ -278,21 +278,21 @@ export const BADGES = [
   {
     nom: "Contributeur",
     desc: "A poussé du code, de la doc ou des ressources à la communauté.",
-    emoji: "🛠️",
+    icon: "code",
   },
   {
     nom: "Formateur",
     desc: "A animé une session, un atelier ou un parcours de formation.",
-    emoji: "🎓",
+    icon: "grad",
   },
   {
     nom: "Traducteur",
     desc: "A rendu nos contenus accessibles dans une langue locale.",
-    emoji: "🌍",
+    icon: "globe",
   },
   {
     nom: "Organisateur",
     desc: "A porté un événement, un meetup ou une task force.",
-    emoji: "🤝",
+    icon: "users",
   },
 ] as const;

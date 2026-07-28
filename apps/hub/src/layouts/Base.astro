@@ -33,8 +33,6 @@ const metaTitle = title ?? (lang === "en"
 const metaDesc = description ?? (lang === "en"
   ? "The public repository of Kiveclair tools & skills: Bitcoin, AI, open source and digital entrepreneurship, free to reuse."
   : "Le dépôt public d'outils et de skills Kiveclair : Bitcoin, IA, logiciel libre et entrepreneuriat numérique, à réutiliser librement.");
-const footerDepot = t(lang, "footer.depot") as string;
-const footerCopy = t(lang, "footer.copyright") as string;
 const navSoumettre = t(lang, "nav.soumettre") as string;
 ---
 
@@ -53,7 +51,7 @@ const navSoumettre = t(lang, "nav.soumettre") as string;
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-      
+
     <style is:inline>
       [data-reveal] { opacity: 1 !important; transform: none !important; }
     </style>
@@ -152,7 +150,7 @@ const navSoumettre = t(lang, "nav.soumettre") as string;
     </main>
 
     <!-- ======= FOOTER KIVECLAIR UNIFIÉ ======= -->
-    <footer class="mt-16 border-t border-slate-200 bg-slate-50 text-slate-700">
+ <footer class="ecosystem-footer">
       <div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <a href="https://kiveclair.com" class="font-title text-2xl font-extrabold tracking-tight text-slate-900">Kive<span class="text-amber-500">clair</span></a>
@@ -195,11 +193,9 @@ const navSoumettre = t(lang, "nav.soumettre") as string;
         </div>
       </div>
       <div class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 font-medium">
-        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. Liberté · Souveraineté · Résilience.
+        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. · <a href={altPath} hreflang={altLang}>{altLabel}</a>
       </div>
     </footer>
-  </body>
-</html>
 
 <style is:global>
   .subdomain-header {
@@ -340,21 +336,6 @@ const navSoumettre = t(lang, "nav.soumettre") as string;
   }
 </style>
 
-    <main class="relative mx-auto max-w-6xl px-4 py-10">
-      <slot />
-    </main>
-
-    <footer class="mt-16 border-t border-bord/40 bg-surface/60">
-      <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 font-mono text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          <span class="text-jaune">~/kiveclair/hub</span> — {footerDepot}
-        </span>
-        <span>
-          {footerCopy}
-        </span>
-      </div>
-    </footer>
-  
     <script is:inline>
       (function () {
         var els = document.querySelectorAll("[data-reveal]");

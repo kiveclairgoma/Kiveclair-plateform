@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { GatewayActor } from "./hermes-gateway";
 import type { GatewayAudience } from "./hermes-gateway-policy";
 
@@ -23,6 +24,37 @@ export interface ChatwootGatewayAccess {
 
 export function buildChatwootIdempotencyKey(accountId: number, conversationId: number, messageId: number): string {
   return `chatwoot:account:${accountId}:conversation:${conversationId}:message:${messageId}`;
+}
+
+export function requiresHumanEscalation(content: string): boolean {
+  return /\b(humain(?:e|s|es)?|administrateur|urgence|remboursement|plainte|r[eé]clamation|litige|responsable|conseiller|partenariat|partenaire)\b/i.test(content);
+}
+
+export function parseTelegramDeliveryReceipt(payload: unknown): { delivered: boolean; messageId: number | null } {
+  const root = asRecord(payload);
+  const messageId = Number(asRecord(root.result).message_id ?? 0);
+  return root.ok === true && Number.isSafeInteger(messageId) && messageId > 0
+    ? { delivered: true, messageId }
+    : { delivered: false, messageId: null };
+}
+
+function safeMatch(actual: string, expected: string): boolean {
+  const left = Buffer.from(actual);
+  const right = Buffer.from(expected);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+export function verifyChatwootWebhook(input: {
+  rawBody: string;
+  secret: string;
+  querySecret?: string | null;
+  signature?: string | null;
+}): boolean {
+  if (!input.secret) return false;
+  if (input.querySecret) return safeMatch(input.querySecret, input.secret);
+  if (!input.signature || !/^[a-f0-9]{64}$/i.test(input.signature)) return false;
+  const expected = createHmac("sha256", input.secret).update(input.rawBody).digest("hex");
+  return safeMatch(input.signature.toLowerCase(), expected);
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

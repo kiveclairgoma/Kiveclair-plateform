@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
+import "@kiveclair/design-system/styles/premium.css";
 import ChatwootWidget from "../../../../packages/design-system/src/components/ChatwootWidget.astro";
 
 interface Props {
@@ -146,7 +147,7 @@ const currentYear = new Date().getFullYear();
     </main>
 
     <!-- ======= FOOTER ======= -->
-    <footer class="mt-8 border-t border-bord bg-surface/60">
+ <footer class="ecosystem-footer">
       <div class="mx-auto grid max-w-ecran gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <a href={homeHref} class="font-title text-2xl font-extrabold tracking-tight">Kive<span class="text-jaune">clair</span></a>
@@ -187,7 +188,7 @@ const currentYear = new Date().getFullYear();
         </div>
       </div>
       <div class="border-t border-bord py-6 text-center text-xs text-muted">
-        © {currentYear} Kiveclair — ASBL, Goma, République Démocratique du Congo.
+        © {currentYear} Kiveclair — ASBL, Goma, République Démocratique du Congo. · <a href={altPath} hreflang={altLang}>{altLabel}</a>
       </div>
     </footer>
 
@@ -257,8 +258,6 @@ const currentYear = new Date().getFullYear();
         }
       })();
     </script>
-  </body>
-</html>
 
 <style is:global>
   /* ============================================================

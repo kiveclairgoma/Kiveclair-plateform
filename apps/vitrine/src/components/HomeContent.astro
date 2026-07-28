@@ -86,12 +86,12 @@ const images = {
   <section class="bg-white py-20 lg:py-32">
     <div class="mx-auto max-w-ecran px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
       <!-- Image + Forme gauche -->
-      <div class="relative" data-reveal>
+      <div class="relative overflow-hidden rounded-3xl lg:overflow-visible" data-reveal>
         <div class="absolute -inset-4 bg-jaune/20 rounded-3xl transform -rotate-3"></div>
         <div class="absolute top-1/2 -right-8 w-32 h-32 pattern-dots text-jaune/40 -translate-y-1/2"></div>
-        <img src={images.about} alt="À propos" class="relative z-10 w-full h-[500px] object-cover rounded-2xl shadow-lg border-4 border-white" />
+        <img src={images.about} alt="À propos" class="relative z-10 aspect-[4/3] w-full rounded-2xl border-4 border-white object-cover shadow-lg lg:h-[500px] lg:aspect-auto" />
       </div>
-      
+
       <!-- Texte droite -->
       <div data-reveal style="--reveal-delay:150ms">
         <span class="text-jaune font-semibold text-sm tracking-widest uppercase">À propos</span>
@@ -136,7 +136,7 @@ const images = {
           else if (p.nom.includes("Intelligence") || p.nom.includes("Artificial")) iconName = "brain";
           else if (p.nom.includes("Logiciel Libre") || p.nom.includes("Open Source")) iconName = "code";
           else if (p.nom.includes("Entrepreneuriat") || p.nom.includes("Entrepreneurship")) iconName = "zap";
-          
+
           return (
           <div class="bg-white rounded-2xl p-8 border border-gray-100 flex flex-col group hover:-translate-y-2 hover:border-jaune transition-all duration-300 hover:shadow-xl" data-reveal style={`--reveal-delay:${i * 100}ms`}>
             <div class="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center text-jaune mb-8 group-hover:scale-110 group-hover:bg-jaune group-hover:text-white transition-all duration-300">
@@ -175,11 +175,11 @@ const images = {
           </a>
         </div>
       </div>
-      
+
       <!-- Image droite -->
-      <div class="relative" data-reveal style="--reveal-delay:150ms">
+      <div class="relative overflow-hidden rounded-3xl lg:overflow-visible" data-reveal style="--reveal-delay:150ms">
         <div class="absolute -inset-4 bg-jaune/20 rounded-3xl transform rotate-3"></div>
-        <img src="/images/21.jpg" alt="Timechain Forum" class="relative z-10 w-full h-[500px] object-cover rounded-2xl shadow-lg border-4 border-white/10" />
+        <img src="/images/21.jpg" alt="Timechain Forum" class="relative z-10 aspect-[4/3] w-full rounded-2xl border-4 border-white/10 object-cover shadow-lg lg:h-[500px] lg:aspect-auto" />
       </div>
     </div>
   </section>
@@ -212,11 +212,11 @@ const images = {
     <div class="mx-auto max-w-ecran px-6 text-center">
       <span class="text-jaune font-semibold text-sm tracking-widest uppercase" data-reveal>Notre Programme</span>
       <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900" data-reveal style="--reveal-delay:100ms">Comment ça marche</h2>
-      
+
       <div class="mt-20 grid grid-cols-1 md:grid-cols-5 gap-8 relative">
         <!-- Ligne pointillée décorative -->
         <div class="hidden md:block absolute top-8 left-[10%] right-[10%] h-[2px] border-t-2 border-dashed border-gray-300 z-0"></div>
-        
+
         {espaces.map((e, i) => (
           <div class="relative z-10 flex flex-col items-center text-center group" data-reveal style={`--reveal-delay:${i * 100}ms`}>
             <div class="w-16 h-16 rounded-2xl bg-white shadow-md border border-gray-200 flex items-center justify-center mb-6 group-hover:-translate-y-2 transition-transform">

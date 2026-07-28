@@ -48,8 +48,8 @@ const identifierHash = membre && identityValidationKey
               name: membre.nom,
               email: membre.email,
               identifier_hash: identifierHash,
-              role: membre.role || "membre",
             });
+            window.$chatwoot?.setCustomAttributes({ role: membre.role || "membre" });
           }
         }, { once: true });
       }

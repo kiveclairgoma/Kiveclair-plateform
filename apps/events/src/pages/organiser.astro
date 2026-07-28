@@ -149,9 +149,9 @@ const types = [
       // On simule l'envoi
       const fd = new FormData(form);
       const file = fd.get("dossier_pdf") as File | null;
-      
+
       msg.textContent = "Candidature en cours d'envoi...";
-      
+
       // Simulation appel API
       setTimeout(() => {
         msg.textContent = `Votre demande pour organiser cet événement a été envoyée avec succès (Fichier joint : ${file?.name || "aucun"}). Notre équipe l'étudiera rapidement !`;

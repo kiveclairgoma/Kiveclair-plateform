@@ -60,19 +60,19 @@ const initials = member.nom.split(" ").map((word: string) => word[0]).slice(0, 2
   <div class="flex items-center justify-between mb-4">
     <a class="back-link !mb-0" href="/moderation/members">← Retour à la liste des membres</a>
     <div class="flex items-center gap-2">
-      <a 
-        href={`mailto:${member.email}`} 
+      <a
+        href={`mailto:${member.email}`}
         class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-800 hover:bg-gray-100 transition shadow-2xs"
       >
-        ✉️ Envoyer un Email
+         Envoyer un Email
       </a>
-      <a 
-        href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(member.nom)}%2C%20message%20de%20l%27administration%20Kiveclair.`} 
-        target="_blank" 
+      <a
+        href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(member.nom)}%2C%20message%20de%20l%27administration%20Kiveclair.`}
+        target="_blank"
         rel="noreferrer noopener"
         class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition shadow-2xs"
       >
-        💬 Discuter sur WhatsApp
+         Discuter sur WhatsApp
       </a>
     </div>
   </div>
@@ -98,14 +98,14 @@ const initials = member.nom.split(" ").map((word: string) => word[0]).slice(0, 2
           <form method="post" action="/api/membre" class="inline">
             <input type="hidden" name="id" value={member.id} />
             <input type="hidden" name="statut" value="approved" />
-            <button type="submit" class="rounded-lg bg-teal/20 px-3 py-1 text-xs font-extrabold text-teal transition hover:bg-teal/30">✓ Approuver</button>
+            <button type="submit" class="rounded-lg bg-teal/20 px-3 py-1 text-xs font-extrabold text-teal transition hover:bg-teal/30"> Approuver</button>
           </form>
         )}
         {member.statut !== "rejected" && (
           <form method="post" action="/api/membre" class="inline">
             <input type="hidden" name="id" value={member.id} />
             <input type="hidden" name="statut" value="rejected" />
-            <button type="submit" class="rounded-lg bg-red-500/20 px-3 py-1 text-xs font-extrabold text-red-400 transition hover:bg-red-500/30">✕ Rejeter</button>
+            <button type="submit" class="rounded-lg bg-red-500/20 px-3 py-1 text-xs font-extrabold text-red-400 transition hover:bg-red-500/30"> Rejeter</button>
           </form>
         )}
       </div>
@@ -117,7 +117,7 @@ const initials = member.nom.split(" ").map((word: string) => word[0]).slice(0, 2
       <section class="panel rights-panel">
         <div class="panel-head"><div><p class="eyebrow">AUTORISATIONS EFFECTIVES</p><h2>Droits associés</h2></div><span>{presentation.rights.length}</span></div>
         <div class="rights-grid">
-          {presentation.rights.map((right) => <div><span>✓</span><p>{right}</p></div>)}
+          {presentation.rights.map((right) => <div><span></span><p>{right}</p></div>)}
           {presentation.rights.length === 0 && <p class="muted">Aucun droit d’administration.</p>}
         </div>
       </section>
@@ -181,14 +181,14 @@ const initials = member.nom.split(" ").map((word: string) => word[0]).slice(0, 2
           <p class="eyebrow !text-red-400">ZONE DE DANGER</p>
           <h2 class="!text-red-400 !mb-2">Suppression du membre</h2>
           <p class="help !text-red-300/80 mb-4">Cette action supprimera définitivement le compte membre et toutes ses associations.</p>
-          <button 
-            type="button" 
+          <button
+            type="button"
             id="delete-account-btn"
             data-id={member.id}
             data-name={member.nom}
             class="w-full rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition cursor-pointer"
           >
-            🗑️ Supprimer le compte {member.nom}
+             Supprimer le compte {member.nom}
           </button>
         </section>
       )}

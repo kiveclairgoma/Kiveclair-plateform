@@ -37,7 +37,7 @@ const fmtDate = (d: any) => {
     </div>
     <div class="flex items-center gap-2">
       <button id="open-article-form" type="button" class="rounded-xl bg-jaune px-4 py-2 text-xs font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">
-        ✍️ Nouvel article
+         Nouvel article
       </button>
       <a href="https://media.kiveclair.com" target="_blank" rel="noreferrer noopener" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition">
         Voir le blog ↗
@@ -48,7 +48,7 @@ const fmtDate = (d: any) => {
   <!-- Message succès -->
   {Astro.url.searchParams.get("created") === "1" && (
     <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">
-      ✅ Article créé avec succès. Il est en attente de validation dans la file "Articles (Media)".
+       Article créé avec succès. Il est en attente de validation dans la file "Articles (Media)".
     </div>
   )}
 
@@ -56,10 +56,10 @@ const fmtDate = (d: any) => {
   <div id="article-form-panel" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 class="font-title text-base font-bold text-gray-900">✍️ Nouvel article</h2>
+        <h2 class="font-title text-base font-bold text-gray-900"> Nouvel article</h2>
         <p class="text-xs text-gray-500">Rédigez un article pour le blog Media. Il sera en attente de validation.</p>
       </div>
-      <button id="close-article-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+      <button id="close-article-form" type="button" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer </button>
     </div>
     <form method="post" action="/api/article/create" class="space-y-4">
       <div>

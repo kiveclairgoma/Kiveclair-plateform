@@ -58,7 +58,7 @@ export const SEED_PARCOURS: ParcoursRow[] = [
     niveau: "Intermédiaire",
     langue: "en",
     description:
-      "Plongez dans l'économie de Bitcoin. Apprenez l'école autrichienne d'économie, la théorie monétaire, et pourquoi Bitcoin est souvent décrit comme 'l'or numérique'.",
+ "Comprenez l'économie de Bitcoin : école autrichienne, théorie monétaire et raisons derrière l'expression « or numérique ».",
     cover: "/images/events/conference_joie_plaza.png",
   },
   {
@@ -234,28 +234,28 @@ export const SEED_CERTIFIES = [
     id: 1,
     nom: "Gloire Mutaliko",
     photoUrl: "https://i.pravatar.cc/150?u=gloire",
-    badges: ["🥇 Bitcoin Expert", "🥈 IA Praticien"],
+    badges: [" Bitcoin Expert", " IA Praticien"],
     date: "2024-05-12",
   },
   {
     id: 2,
     nom: "Amina Diallo",
     photoUrl: "https://i.pravatar.cc/150?u=amina",
-    badges: ["🥇 IA Specialist", "🥉 Open Source"],
+    badges: [" IA Specialist", " Open Source"],
     date: "2024-06-20",
   },
   {
     id: 3,
     nom: "David Ngeleka",
     photoUrl: "https://i.pravatar.cc/150?u=david",
-    badges: ["🥈 Bitcoin Initié"],
+    badges: [" Bitcoin Initié"],
     date: "2024-07-01",
   },
   {
     id: 4,
     nom: "Sarah Kasongo",
     photoUrl: "https://i.pravatar.cc/150?u=sarah",
-    badges: ["🥇 Open Source Lead", "🥇 Entrepreneuriat"],
+    badges: [" Open Source Lead", " Entrepreneuriat"],
     date: "2024-07-15",
   },
 ];

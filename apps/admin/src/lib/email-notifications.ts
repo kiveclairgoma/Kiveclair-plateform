@@ -69,7 +69,7 @@ export function getSubmissionConfirmationEmail(nom: string, type: string, titre:
 
 export function getStatusDecisionEmail(nom: string, type: string, titre: string, approved: boolean, motif?: string) {
   const statusColor = approved ? "#10b981" : "#ef4444";
-  const statusText = approved ? "Approuvée 🎉" : "Non retenue";
+  const statusText = approved ? "Approuvée " : "Non retenue";
 
   return {
     subject: `[Kiveclair] Décision pour votre candidature — ${titre}`,

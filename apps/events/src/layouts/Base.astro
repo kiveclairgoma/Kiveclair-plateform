@@ -54,7 +54,7 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
       rel="stylesheet"
     />
-      
+
     <style is:inline>
       [data-reveal] { opacity: 1 !important; transform: none !important; }
     </style>
@@ -144,7 +144,7 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
     </main>
 
     <!-- ======= FOOTER KIVECLAIR UNIFIÉ ======= -->
-    <footer class="mt-16 border-t border-slate-200 bg-slate-50 text-slate-700">
+ <footer class="ecosystem-footer">
       <div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <a href="https://kiveclair.com" class="font-title text-2xl font-extrabold tracking-tight text-slate-900">Kive<span class="text-amber-500">clair</span></a>
@@ -187,11 +187,9 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
         </div>
       </div>
       <div class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 font-medium">
-        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. Liberté · Souveraineté · Résilience.
+        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. · <a href={altPath} hreflang={altLang}>{altLabel}</a>
       </div>
     </footer>
-  </body>
-</html>
 
 <style is:global>
   .subdomain-header {
@@ -331,7 +329,7 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
     }
   }
 </style>
-  
+
     <script is:inline>
       (function () {
         var els = document.querySelectorAll("[data-reveal]");
@@ -344,8 +342,6 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
         }
       })();
     </script>
-  </body>
-</html>
 
 <style is:global>
   /* ============================================================
@@ -367,3 +363,5 @@ const footerText = (t(lang, "footer") as string).replace("${year}", String(new D
   body { -webkit-font-smoothing: antialiased; }
   ::selection { background: rgba(242,191,48,0.32); }
 </style>
+  </body>
+</html>

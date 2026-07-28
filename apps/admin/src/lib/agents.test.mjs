@@ -80,6 +80,18 @@ test("le Studio Hermes expose les discussions persistantes et le rendu de code",
 test("la page Support intègre Chatwoot et le contrôle global Hermes", async () => {
   const source = await readFile(new URL("../pages/support.astro", import.meta.url), "utf8");
   assert.match(source, /Chatwoot Support Dashboard/);
+  assert.match(source, /sandbox="allow-scripts allow-same-origin"/);
+  assert.doesNotMatch(source, /sandbox="[^"]*allow-popups/);
   assert.match(source, /chatwoot-hermes-toggle/);
   assert.match(source, /api\/agents\/chatwoot-state/);
+});
+
+test("le widget Chatwoot transmet une identité HMAC et le rôle comme attribut", async () => {
+  const source = await readFile(new URL("../../../../packages/design-system/src/components/ChatwootWidget.astro", import.meta.url), "utf8");
+  const adminLayout = await readFile(new URL("../layouts/Admin.astro", import.meta.url), "utf8");
+  assert.match(source, /createHmac\("sha256"/);
+  assert.match(source, /identifier_hash: identifierHash/);
+  assert.match(source, /setCustomAttributes/);
+  assert.match(source, /role: membre\.role/);
+  assert.match(adminLayout, /<ChatwootWidget membre=\{membre/);
 });

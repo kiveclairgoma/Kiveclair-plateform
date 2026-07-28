@@ -65,7 +65,7 @@ const fmtDate = (d: any) => {
       <h2 class="font-title text-sm font-bold text-gray-900">Derniers inscrits ({membres.length})</h2>
       <p class="text-[11px] text-gray-400">Cliquez sur un membre pour ouvrir sa page de profil dédiée et ses options.</p>
     </div>
-    
+
     {membres.length === 0 ? (
       <p class="text-xs text-gray-400 italic py-8 text-center">Aucun membre dans la base.</p>
     ) : (
@@ -83,7 +83,7 @@ const fmtDate = (d: any) => {
           </thead>
           <tbody class="divide-y divide-gray-100">
             {membres.map((m: any) => (
-              <tr 
+              <tr
                 class="hover:bg-amber-50/60 transition cursor-pointer group"
                 onclick={`window.location.href='/membres/${m.id}'`}
               >
@@ -110,28 +110,28 @@ const fmtDate = (d: any) => {
                 </td>
                 <td class="p-3">
                   <span class={`rounded-full px-2.5 py-1 font-bold text-[10px] ${m.statut === "approved" ? "bg-emerald-100 text-emerald-800" : m.statut === "pending" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-700"}`}>
-                    {m.statut === "approved" ? "✓ Approuvé" : m.statut === "pending" ? "⏳ En attente" : "✕ Rejeté"}
+                    {m.statut === "approved" ? " Approuvé" : m.statut === "pending" ? " En attente" : " Rejeté"}
                   </span>
                 </td>
                 <td class="p-3 text-gray-400 font-medium">{fmtDate(m.dateAdhesion)}</td>
                 <td class="p-3 text-right space-x-1" onclick="event.stopPropagation()">
-                  <a 
-                    href={`mailto:${m.email}`} 
+                  <a
+                    href={`mailto:${m.email}`}
                     class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-bold text-gray-700 hover:bg-gray-50 transition"
                     title="Envoyer un email"
                   >
-                    ✉️ Email
+                     Email
                   </a>
-                  <a 
-                    href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(m.nom || "")}%2C%20message%20de%20l%27équipe%20Kiveclair.`} 
+                  <a
+                    href={`https://wa.me/?text=Bonjour%20${encodeURIComponent(m.nom || "")}%2C%20message%20de%20l%27équipe%20Kiveclair.`}
                     target="_blank"
                     rel="noreferrer noopener"
                     class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-800 hover:bg-emerald-100 transition"
                     title="Ouvrir WhatsApp"
                   >
-                    💬 WhatsApp
+                     WhatsApp
                   </a>
-                  <a 
+                  <a
                     href={`/membres/${m.id}`}
                     class="inline-flex items-center gap-1 rounded-lg bg-gray-900 px-3 py-1.5 font-bold text-white hover:bg-black transition"
                   >

@@ -6,6 +6,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/db ./packages/db
 COPY packages/design-system ./packages/design-system
 COPY apps/vitrine ./apps/vitrine
+ARG PUBLIC_CHATWOOT_URL=https://support.kiveclair.com
+ARG PUBLIC_CHATWOOT_WEBSITE_TOKEN
+ENV PUBLIC_CHATWOOT_URL=$PUBLIC_CHATWOOT_URL PUBLIC_CHATWOOT_WEBSITE_TOKEN=$PUBLIC_CHATWOOT_WEBSITE_TOKEN
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @kiveclair/vitrine build
 

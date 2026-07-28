@@ -15,7 +15,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
 
 <Admin title="Gestion Documentaire — Kiveclair Admin" active="documents">
   <div class="space-y-6">
-    
+
     <!-- En-tête de page -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
@@ -23,9 +23,9 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
         <p class="text-sm text-gray-500 font-medium mt-1">Centralisation des statuts, contrats et règlements Kiveclair.</p>
       </div>
       {canWrite && (
-        <button 
-          id="toggle-doc-modal" 
-          type="button" 
+        <button
+          id="toggle-doc-modal"
+          type="button"
           class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-gray-800 transition cursor-pointer"
         >
           + Ajouter un document
@@ -38,7 +38,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
       <div id="doc-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-title text-lg font-bold text-gray-900">Nouveau document référencé</h2>
-          <button id="close-doc-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+          <button id="close-doc-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer </button>
         </div>
         <form method="post" action="/api/teem/document.create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
@@ -97,7 +97,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
             return (
               <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-gray-100 bg-gray-50/80 hover:bg-gray-50 transition gap-4">
                 <div class="flex items-start sm:items-center gap-3">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200/60 text-lg">📄</span>
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-200/60 text-lg"></span>
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
                       <h3 class="font-title text-sm font-bold text-gray-900 tracking-tight">{title}</h3>
@@ -111,13 +111,13 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
 
                 <div class="flex items-center gap-2 self-end sm:self-center">
                   <a href={url} target="_blank" class="rounded-lg p-2 text-gray-500 hover:bg-gray-200 hover:text-gray-900 transition" title="Télécharger">
-                    📥
+
                   </a>
                   {canWrite && (
                     <form method="post" action="/api/teem/document.delete" class="inline">
                       <input type="hidden" name="id" value={field(doc, "id")} />
                       <button type="submit" class="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 transition" title="Supprimer" onclick="return confirm('Supprimer ce document ?');">
-                        🗑️
+
                       </button>
                     </form>
                   )}

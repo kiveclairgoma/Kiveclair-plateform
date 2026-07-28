@@ -79,7 +79,7 @@ const seedArticles: ArticleRow[] = [
     auteurNom: "Rédaction Kiveclair",
     datePub: agoDays(2),
     statut: "approved",
-    coverImage: "/images/events/ecole_bitcoin.png",
+    coverImage: "/images/generated/hero_media.png",
     readTime: "4 min",
   },
   {
@@ -107,7 +107,7 @@ const seedArticles: ArticleRow[] = [
     auteurNom: "Pôle Open Hub",
     datePub: agoDays(7),
     statut: "approved",
-    coverImage: "/images/events/conference_joie_plaza.png",
+    coverImage: "/images/IMG-20260426-WA0009.jpg",
     readTime: "6 min",
   },
   {
@@ -121,7 +121,7 @@ const seedArticles: ArticleRow[] = [
     auteurNom: "Kiveclair Ventures",
     datePub: agoDays(10),
     statut: "approved",
-    coverImage: "/images/events/trezor_academy.png",
+    coverImage: "/images/IMG-20260426-WA0013.jpg",
     readTime: "5 min",
   },
   {

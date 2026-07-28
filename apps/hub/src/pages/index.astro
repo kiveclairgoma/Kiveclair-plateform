@@ -40,7 +40,7 @@ const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, ut
       <p class="text-lg text-slate-600 max-w-2xl mx-auto mb-10 font-medium" data-reveal style="--reveal-delay:200ms">
         {subtitle}
       </p>
-      
+
       <form class="max-w-xl mx-auto" data-reveal style="--reveal-delay:300ms">
         <div class="relative">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
@@ -50,7 +50,7 @@ const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, ut
           </button>
         </div>
       </form>
-      
+
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-12 max-w-3xl mx-auto" data-reveal style="--reveal-delay:400ms">
         <div class="bg-white border border-slate-200 rounded-xl px-4 py-4 text-center shadow-sm">
           <div class="text-2xl font-extrabold text-slate-900 mb-1">{total}</div>
@@ -85,7 +85,7 @@ const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, ut
           <p class="text-white/50">Une sélection des meilleurs outils de l'écosystème Kiveclair.</p>
         </div>
       </div>
-      
+
       <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {featuredTools.map((outil, i) => (
           <a href={`/outils/${slugify(outil.nom)}`} class="bg-gradient-to-b from-[#1F2937] to-[#111827] border border-jaune/20 rounded-xl p-5 hover:border-jaune/50 transition-colors group flex flex-col relative overflow-hidden" data-reveal style={`--reveal-delay:${i * 100}ms`}>
@@ -124,7 +124,7 @@ const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, ut
           Voir tout <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
         </a>
       </div>
-      
+
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {popularTools.map((outil, i) => (
           <a href={`/outils/${slugify(outil.nom)}`} class="bg-[#111827] border border-white/10 rounded-xl p-5 hover:border-white/30 transition-all hover:bg-[#1F2937]/50 group flex flex-col" data-reveal style={`--reveal-delay:${i * 100}ms`}>
@@ -158,7 +158,7 @@ const subtitle = `Parcourez ${total}+ outils et skills open source. Comparez, ut
           <p class="text-white/50">Explorez les {totalCategories} catégories de notre annuaire.</p>
         </div>
       </div>
-      
+
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {categories.map((cat, i) => {
           const outilsInCat = outils.filter(o => o.tags.includes(cat)).slice(0, 3);
