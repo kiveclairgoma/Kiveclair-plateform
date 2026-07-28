@@ -1,7 +1,9 @@
 import type { APIRoute } from "astro";
+import { createSession } from "@kiveclair/auth";
 
 /**
  * GET /api/google/login — Redirige vers Google OAuth pour connexion membre
+ * Utilise le redirect_uri /api/google/callback (déjà autorisé dans Google Cloud Console)
  */
 export const prerender = false;
 
@@ -11,7 +13,7 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
     return redirect("/login?erreur=google", 303);
   }
 
-  const redirectUri = `${url.origin}/api/google/login-callback`;
+  const redirectUri = `${url.origin}/api/google/callback`;
 
   const scope = ["openid", "email", "profile"].join(" ");
 
