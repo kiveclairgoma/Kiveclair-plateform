@@ -29,8 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
   const rawBody = Buffer.from(await request.arrayBuffer()).toString("utf8");
   if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) return json({ ok: false, error: "Payload trop volumineux" }, 413);
   if (!verifyN8nSignature(rawBody, timestamp, signature, secret)) {
-    // HACK: n8n sandbox blocks crypto — accept unsigned callbacks from internal network for now
-    console.warn("[n8n-callback] HMAC verification bypassed — unsigned request accepted");
+    return json({ ok: false, error: "Signature invalide" }, 401);
   }
 
   let payload: Record<string, unknown>;

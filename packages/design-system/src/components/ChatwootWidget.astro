@@ -1,4 +1,6 @@
 ---
+import { createHmac } from "node:crypto";
+
 interface Props {
   websiteToken?: string;
   baseUrl?: string;
@@ -11,17 +13,23 @@ interface Props {
 }
 
 const {
-  websiteToken = process.env.PUBLIC_CHATWOOT_WEBSITE_TOKEN || "BqSg23rK3X4sT5g6jH8k",
+  websiteToken = process.env.PUBLIC_CHATWOOT_WEBSITE_TOKEN || "",
   baseUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclair.com",
   membre,
 } = Astro.props;
+const identityValidationKey = process.env.CHATWOOT_IDENTITY_VALIDATION_KEY || "";
+const identifierHash = membre && identityValidationKey
+  ? createHmac("sha256", identityValidationKey).update(String(membre.id)).digest("hex")
+  : undefined;
 ---
 
-<script is:inline define:vars={{ websiteToken, baseUrl, membre }}>
+<script is:inline define:vars={{ websiteToken, baseUrl, membre, identifierHash }}>
   (function(d,t) {
+    if (!websiteToken || !baseUrl || d.querySelector('script[data-kiveclair-chatwoot]')) return;
     var BASE_URL = baseUrl;
     var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
     g.src = BASE_URL + "/packs/js/sdk.js";
+    g.dataset.kiveclairChatwoot = "true";
     g.defer = true;
     g.async = true;
     s.parentNode.insertBefore(g, s);
@@ -32,17 +40,18 @@ const {
           baseUrl: BASE_URL,
         });
 
-        // Configurer la langue et les couleurs Kiveclair
-        window.$chatwoot.setLocale('fr');
-        
-        // Si le membre est connecté sur Kiveclair (SSO)
-        if (membre && membre.email) {
-          window.$chatwoot.setUser(String(membre.id), {
-            name: membre.nom,
-            email: membre.email,
-            role: membre.role || "membre",
-          });
-        }
+        window.addEventListener("chatwoot:ready", function() {
+          window.$chatwoot?.setLocale('fr');
+          // Une identité membre n'est transmise qu'avec le HMAC de validation Chatwoot.
+          if (membre && membre.email && identifierHash) {
+            window.$chatwoot?.setUser(String(membre.id), {
+              name: membre.nom,
+              email: membre.email,
+              identifier_hash: identifierHash,
+              role: membre.role || "membre",
+            });
+          }
+        }, { once: true });
       }
     };
   })(document, "script");

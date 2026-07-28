@@ -3,8 +3,10 @@ import Admin from "../layouts/Admin.astro";
 
 export const prerender = false;
 
-const membre = Astro.locals.membre!;
 const chatwootUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclair.com";
+const aiConfigured = Boolean(process.env.HERMES_VPS_URL || process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY);
+const telegramConfigured = Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_ADMIN_CHAT_ID);
+const hmacConfigured = Boolean(process.env.CHATWOOT_IDENTITY_VALIDATION_KEY);
 ---
 
 <Admin title="Support & Live Chat (Chatwoot) — Kiveclair Admin" active="support" mode="management">
@@ -43,21 +45,21 @@ const chatwootUrl = process.env.PUBLIC_CHATWOOT_URL || "https://support.kiveclai
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Agent IA Support</span>
       <h3 class="font-title text-lg font-extrabold text-emerald-600 mt-1 flex items-center gap-2">
-        <span>🟢 Hermes Actif</span>
+        <span>{aiConfigured ? "🟢 Hermes configuré" : "🟠 Configuration requise"}</span>
       </h3>
       <p class="text-xs text-slate-500 mt-1">Réponse automatique 24/7 sur tous les sites</p>
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Escalade Télégram</span>
-      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">Bot Admin</h3>
+      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">{telegramConfigured ? "Bot Admin configuré" : "Alerte à configurer"}</h3>
       <p class="text-xs text-slate-500 mt-1">Alerte instantanée si un humain est demandé</p>
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Membres Identifiés</span>
-      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">SSO HMAC Active</h3>
-      <p class="text-xs text-slate-500 mt-1">Profil, rôle et badges affichés aux agents</p>
+      <h3 class="font-title text-lg font-extrabold text-slate-900 mt-1">{hmacConfigured ? "Validation HMAC active" : "Clé HMAC requise"}</h3>
+      <p class="text-xs text-slate-500 mt-1">L’identité membre n’est transmise que lorsque la validation est configurée</p>
     </div>
   </div>
 

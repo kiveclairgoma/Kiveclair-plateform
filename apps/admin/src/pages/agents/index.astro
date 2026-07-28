@@ -37,10 +37,32 @@ const poles = [
 
 const selectedSlug = Astro.url.searchParams.get("agent") ?? agents[0]?.slug ?? "";
 const selectedAgent = agents.find((a) => a.slug === selectedSlug) ?? agents[0] ?? null;
+const gatewaySpecialists = [
+  { id: "content", agentSlug: "blog", icon: "✍", name: "Content", description: "Articles, SEO et briefs visuels" },
+  { id: "code", agentSlug: "hub-analyzer", icon: "</>", name: "Code / Dev", description: "Inspection et correction sécurisée" },
+  { id: "moderation", agentSlug: "pre-moderation", icon: "◇", name: "Modération", description: "Présélection non décisionnelle" },
+  { id: "analytics", agentSlug: "performance", icon: "↗", name: "Analytics", description: "KPI réels depuis PostgreSQL" },
+].filter((specialist) => agents.some((agent) => agent.slug === specialist.agentSlug));
 
 const getAgentPole = (slug: string) => {
   const p = poles.find((p) => p.slugs.includes(slug));
   return p ? p.id : "media";
+};
+const formatMetrics = (metadata: unknown) => {
+  if (!metadata || typeof metadata !== "object") return "";
+  const metrics = (metadata as Record<string, unknown>).metrics;
+  if (!metrics || typeof metrics !== "object") return "";
+  const data = metrics as Record<string, unknown>;
+  return [data.provider, data.latencyMs ? `${data.latencyMs} ms` : "", data.totalTokens ? `${data.totalTokens} tokens` : ""].filter(Boolean).join(" · ");
+};
+const formatTraces = (metadata: unknown) => {
+  if (!metadata || typeof metadata !== "object") return "";
+  const traces = (metadata as Record<string, unknown>).traces;
+  if (!Array.isArray(traces)) return "";
+  return traces.map((trace) => {
+    const item = trace as Record<string, unknown>;
+    return `${item.ok ? "✓" : "×"} ${String(item.tool ?? "outil")}`;
+  }).join(" · ");
 };
 ---
 
@@ -56,7 +78,7 @@ const getAgentPole = (slug: string) => {
         </span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+        <span id="agents-active-count" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
           <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
           {activeCount}/{agents.length} actifs
         </span>
@@ -103,7 +125,7 @@ const getAgentPole = (slug: string) => {
           <div>
             <div class="flex items-center gap-2">
               <h2 class="font-title text-base font-extrabold text-gray-900">{selectedAgent.name}</h2>
-              <span class={`rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+              <span data-live-agent-status={selectedAgent.slug} class={`rounded-md px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                 selectedAgent.status === "active" || selectedAgent.status === "running" ? "bg-emerald-100 text-emerald-800" :
                 selectedAgent.status === "error" ? "bg-red-100 text-red-700" : "bg-gray-200 text-gray-700"
               }`}>
@@ -134,6 +156,46 @@ const getAgentPole = (slug: string) => {
     )}
   </div>
 
+  <!-- Centre de commande autonome -->
+  <section class="command-deck mb-4" aria-labelledby="command-deck-title">
+    <div class="gateway-specialists" aria-label="Sélection des sous-agents Hermes">
+      <div class="gateway-specialists-copy">
+        <span class="eyebrow">HERMES AI GATEWAY</span>
+        <strong>Choisir un copilote spécialisé</strong>
+        <small>Hermes conserve l’orchestration, le RBAC et la traçabilité des outils.</small>
+      </div>
+      <div class="gateway-specialist-grid">
+        {gatewaySpecialists.map((specialist) => (
+          <button type="button" data-specialist={specialist.id} data-specialist-agent={specialist.agentSlug} class={selectedSlug === specialist.agentSlug ? "selected" : ""} aria-pressed={selectedSlug === specialist.agentSlug ? "true" : "false"}>
+            <span>{specialist.icon}</span><b>{specialist.name}</b><small>{specialist.description}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="command-actions">
+      <div>
+        <span class="eyebrow">AUTOMATISATIONS PRIORITAIRES</span>
+        <h2 id="command-deck-title">Lancer une mission</h2>
+        <p>Chaque instruction est journalisée dans PostgreSQL et suivie jusqu’à sa réponse.</p>
+      </div>
+      <div class="quick-grid">
+        <button type="button" data-quick-prompt="Lance le scraping de veille IA, Bitcoin et open source. Qualifie les sujets prioritaires et prépare une synthèse actionnable pour l'équipe Média.">⌁ Lancer le scraping de veille</button>
+        <button type="button" data-quick-prompt="Génère le rapport hebdomadaire Kiveclair : activités, contenus, événements, Academy, support et points de décision. N'invente aucune métrique absente.">▤ Générer le rapport hebdo</button>
+        {agents.some((agent) => agent.slug === "pre-moderation") && (
+          <button type="button" data-agent-action="dry-run" data-agent="pre-moderation">◇ Tester la modération automatique</button>
+        )}
+      </div>
+    </div>
+    <div class="live-terminal" aria-label="Journal d’exécution des agents">
+      <div class="terminal-head"><span><i></i><i></i><i></i></span><strong>HERMES / LIVE</strong><small id="terminal-sync">Synchronisation…</small></div>
+      <div id="agent-live-terminal" role="log" aria-live="polite">
+        {agents.slice(0, 8).map((agent) => (
+          <p data-log-agent={agent.slug}><time>{agent.lastRunAt ? new Date(agent.lastRunAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "--:--"}</time> <b class={`log-${agent.status}`}>[{statusLabel[agent.status] ?? agent.status}]</b> {agent.name}{agent.lastRunError ? ` — ${agent.lastRunError}` : ""}</p>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <!-- Espace de Chat Pleine Largeur (Style Codex / Canvas Complet) -->
   <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden flex flex-col min-h-[550px] w-full">
     <!-- Header Chat -->
@@ -163,11 +225,13 @@ const getAgentPole = (slug: string) => {
         </div>
       ) : (
         conversation.messages.slice(-30).map((m) => (
-          <div class={`p-4 rounded-2xl max-w-[80%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-950 font-medium shadow-xs" : "bg-white border border-gray-200 text-gray-900 shadow-xs"}`}>
+          <div data-msg-id={m.id} class={`p-4 rounded-2xl max-w-[80%] ${m.role === "user" ? "ml-auto bg-jaune text-gray-950 font-medium shadow-xs" : "bg-white border border-gray-200 text-gray-900 shadow-xs"}`}>
             <p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 flex items-center gap-1">
               <span>{m.role === "user" ? "👤 Vous" : "🤖 " + (selectedAgent?.name || "Hermes")}</span>
             </p>
             <p class="leading-relaxed whitespace-pre-wrap text-xs">{m.content}</p>
+            {formatMetrics(m.metadata) && <span class="mt-2 block font-mono text-[9px] text-gray-400">{formatMetrics(m.metadata)}</span>}
+            {formatTraces(m.metadata) && <span class="gateway-trace">{formatTraces(m.metadata)}</span>}
             {m.statut === "queued" && <span class="text-[10px] italic text-amber-600 mt-1 block">Traitement en cours...</span>}
           </div>
         ))
@@ -175,7 +239,7 @@ const getAgentPole = (slug: string) => {
     </div>
 
     <!-- Zone de Saisie Prompt Style Codex (Pleine Largeur) -->
-    <form id="agent-chat-form" class="border-t border-gray-200 bg-white p-4 space-y-3">
+    <form id="agent-chat-form" data-conversation-id={conversation.conversationId ?? 0} class="border-t border-gray-200 bg-white p-4 space-y-3">
       <div class="relative rounded-2xl border border-gray-300 bg-white shadow-sm focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition p-3">
         <textarea 
           id="agent-chat-input" 
@@ -205,6 +269,13 @@ const getAgentPole = (slug: string) => {
       </div>
     </form>
   </div>
+
+  <style>
+    .gateway-specialists{grid-column:1/-1;display:grid;grid-template-columns:minmax(14rem,.55fr) minmax(0,1.45fr);gap:1rem;align-items:center;border:1px solid rgb(16 185 129/.35);border-radius:1rem;background:linear-gradient(125deg,#0F172A 0%,#132238 58%,#0d3a35 100%);padding:1rem 1.1rem;color:#f8fafc;box-shadow:0 20px 45px -30px #020617}.gateway-specialists-copy{display:grid;gap:.2rem}.gateway-specialists-copy strong{font:800 1.05rem Outfit,sans-serif}.gateway-specialists-copy small{color:#94a3b8;font-size:.7rem;line-height:1.45}.gateway-specialist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.gateway-specialist-grid button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.08rem .45rem;min-height:4.5rem;border:1px solid rgb(255 255 255/.12);border-radius:.75rem;background:rgb(255 255 255/.055);padding:.65rem;color:#e2e8f0;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}.gateway-specialist-grid button>span{grid-row:1/3;display:grid;width:1.8rem;height:1.8rem;place-items:center;border-radius:.55rem;background:rgb(242 191 48/.14);color:#F2BF30;font:800 .72rem ui-monospace,monospace}.gateway-specialist-grid button b{font-size:.7rem}.gateway-specialist-grid button small{color:#94a3b8;font-size:.58rem;line-height:1.25}.gateway-specialist-grid button:hover,.gateway-specialist-grid button.selected{transform:translateY(-2px);border-color:#F2BF30;background:rgb(242 191 48/.1)}.gateway-specialist-grid button.selected{box-shadow:inset 0 0 0 1px rgb(242 191 48/.22)}.gateway-trace{display:block;margin-top:.5rem;border-radius:.4rem;background:rgb(16 185 129/.1);padding:.35rem .5rem;color:#047857;font:700 .58rem ui-monospace,monospace}.dark .gateway-trace{color:#6ee7b7}
+    .command-deck{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(20rem,.85fr);gap:1rem}.command-actions,.live-terminal{border:1px solid rgb(var(--border)/.55);border-radius:1rem;overflow:hidden}.command-actions{position:relative;padding:1.25rem;background:radial-gradient(circle at 90% 0,rgb(242 191 48/.18),transparent 42%),rgb(var(--surface));box-shadow:0 16px 38px -28px rgb(15 23 42/.55)}.eyebrow{color:rgb(var(--accent-text));font-size:.64rem;font-weight:900;letter-spacing:.15em}.command-actions h2{margin:.25rem 0 0;font:800 1.35rem Outfit,sans-serif;color:rgb(var(--text))}.command-actions p{margin:.25rem 0 1rem;color:rgb(var(--muted));font-size:.75rem}.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}.quick-grid button{min-height:4rem;border:1px solid rgb(var(--border)/.6);border-radius:.75rem;background:rgb(var(--bg)/.7);padding:.7rem;color:rgb(var(--text));font:750 .72rem Inter,sans-serif;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}.quick-grid button:hover{transform:translateY(-2px);border-color:#F2BF30;background:rgb(242 191 48/.09)}.live-terminal{background:#0F172A;color:#d7dce3;box-shadow:0 18px 45px -28px #020617}.terminal-head{display:flex;align-items:center;gap:.65rem;border-bottom:1px solid rgb(255 255 255/.09);padding:.65rem .8rem;color:#94a3b8;font-size:.62rem;letter-spacing:.1em}.terminal-head>span{display:flex;gap:.25rem}.terminal-head i{display:block;width:.45rem;height:.45rem;border-radius:50%;background:#ef4444}.terminal-head i:nth-child(2){background:#F2BF30}.terminal-head i:nth-child(3){background:#10B981}.terminal-head small{margin-left:auto}.live-terminal [role="log"]{height:10.5rem;overflow:auto;padding:.65rem .8rem;font:500 .68rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.live-terminal p{margin:0;color:#cbd5e1}.live-terminal time{color:#64748b}.live-terminal b{color:#F2BF30}.live-terminal .log-active,.live-terminal .log-completed{color:#34d399}.live-terminal .log-running{color:#F2BF30}.live-terminal .log-error,.live-terminal .log-failed{color:#fb7185}
+    :global(.dark) .rounded-2xl.bg-white,:global(.dark) .bg-white{background-color:rgb(var(--surface))!important}:global(.dark) .bg-gray-50,:global(.dark) .bg-gray-50\/70,:global(.dark) .bg-gray-50\/30{background-color:rgb(var(--bg)/.72)!important}:global(.dark) .text-gray-900,:global(.dark) .text-gray-800,:global(.dark) .text-gray-700{color:rgb(var(--text))!important}:global(.dark) .text-gray-600,:global(.dark) .text-gray-500,:global(.dark) .text-gray-400{color:rgb(var(--muted))!important}:global(.dark) .border-gray-100,:global(.dark) .border-gray-200,:global(.dark) .border-gray-300{border-color:rgb(var(--border)/.14)!important}
+    @media(max-width:980px){.command-deck{grid-template-columns:1fr}.gateway-specialists{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr 1fr}}@media(max-width:720px){.gateway-specialist-grid{grid-template-columns:1fr 1fr}}@media(max-width:640px){.quick-grid{grid-template-columns:1fr}.quick-grid button{min-height:auto}.gateway-specialist-grid{grid-template-columns:1fr}}
+  </style>
 
   <script>
     // === Filtres par Pôle ===
@@ -287,6 +358,60 @@ const getAgentPole = (slug: string) => {
     const chatFeedback = document.getElementById("agent-chat-feedback");
     const chatSubmit = document.getElementById("agent-chat-submit") as HTMLButtonElement | null;
     let sending = false;
+    let conversationId = Number(chatForm?.dataset.conversationId ?? 0);
+
+    document.querySelectorAll<HTMLButtonElement>("[data-quick-prompt]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!chatInput || !chatForm) return;
+        chatInput.value = button.dataset.quickPrompt ?? "";
+        chatInput.focus();
+        chatForm.requestSubmit();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>("[data-specialist-agent]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const slug = button.dataset.specialistAgent ?? "";
+        if (agentSelect && Array.from(agentSelect.options).some((option) => option.value === slug)) agentSelect.value = slug;
+        document.querySelectorAll<HTMLButtonElement>("[data-specialist-agent]").forEach((candidate) => {
+          const selected = candidate === button;
+          candidate.classList.toggle("selected", selected);
+          candidate.setAttribute("aria-pressed", String(selected));
+        });
+        if (chatFeedback) chatFeedback.textContent = `Copilote ${button.dataset.specialist ?? "Hermes"} sélectionné.`;
+        chatInput?.focus();
+      });
+    });
+
+    async function refreshAgentTelemetry() {
+      try {
+        const response = await fetch("/api/agents/status", { headers: { accept: "application/json" } });
+        if (!response.ok) return;
+        const data = await response.json();
+        const liveAgents = data.agents ?? [];
+        const active = liveAgents.filter((agent: any) => agent.status === "active" || agent.status === "running").length;
+        const activeBadge = document.getElementById("agents-active-count");
+        if (activeBadge) activeBadge.lastChild!.textContent = ` ${active}/${liveAgents.length} actifs`;
+        const terminal = document.getElementById("agent-live-terminal");
+        if (terminal) {
+          terminal.replaceChildren(...liveAgents.slice(0, 8).map((agent: any) => {
+            const row = document.createElement("p");
+            const time = agent.lastRunAt ? new Date(agent.lastRunAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "--:--";
+            row.textContent = `${time} [${statusLabelClient(agent.status)}] ${agent.name}${agent.lastRunError ? ` — ${agent.lastRunError}` : ""}`;
+            row.className = `log-${agent.status}`;
+            return row;
+          }));
+        }
+        const sync = document.getElementById("terminal-sync");
+        if (sync) sync.textContent = `MAJ ${new Date(data.updatedAt).toLocaleTimeString("fr-FR")}`;
+      } catch { /* le prochain cycle retentera */ }
+    }
+
+    function statusLabelClient(status: string) {
+      return ({ paused: "EN PAUSE", active: "ACTIF", running: "RÉFLEXION", error: "ERREUR", pending: "EN ATTENTE", completed: "TERMINÉ", failed: "ÉCHEC" } as Record<string, string>)[status] ?? status.toUpperCase();
+    }
+    void refreshAgentTelemetry();
+    window.setInterval(refreshAgentTelemetry, 4_000);
 
     chatForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -312,17 +437,16 @@ const getAgentPole = (slug: string) => {
       if (chatInput) chatInput.value = "";
       if (chatFeedback) chatFeedback.textContent = "Transmission en cours…";
 
-      let conversationId = 0;
       try {
         const res = await fetch("/api/agents/chat", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ content }),
+          body: JSON.stringify({ content, conversationId: conversationId || undefined, agentSlug: agentSelect?.value || undefined }),
         });
         const data = await res.json();
         if (data.ok) {
           conversationId = data.conversationId ?? 0;
-          if (chatFeedback) chatFeedback.textContent = data.dispatched ? "Transmis à Hermes." : "Enregistré, attente de réponse…";
+          if (chatFeedback) chatFeedback.textContent = "Hermes Gateway orchestre la mission…";
         } else {
           if (chatFeedback) chatFeedback.textContent = data.error || "Échec de transmission";
           const pending = document.getElementById("pending-response");
@@ -360,10 +484,20 @@ const getAgentPole = (slug: string) => {
                 bubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-900 shadow-xs";
                 bubble.dataset.msgId = String(msg.id);
                 bubble.innerHTML = `<p class="font-bold text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">🤖 Hermes</p><p class="leading-relaxed whitespace-pre-wrap text-xs">${escapeHtml(msg.content)}</p>`;
+                const metrics = msg.metadata?.metrics;
+                if (metrics) {
+                  const metricLine = [metrics.provider, metrics.latencyMs ? `${metrics.latencyMs} ms` : "", metrics.totalTokens ? `${metrics.totalTokens} tokens` : ""].filter(Boolean).join(" · ");
+                  bubble.insertAdjacentHTML("beforeend", `<span class="mt-2 block font-mono text-[9px] text-gray-400">${escapeHtml(metricLine)}</span>`);
+                }
+                const traces = Array.isArray(msg.metadata?.traces) ? msg.metadata.traces : [];
+                if (traces.length) {
+                  const traceLine = traces.map((trace: any) => `${trace.ok ? "✓" : "×"} ${trace.tool}`).join(" · ");
+                  bubble.insertAdjacentHTML("beforeend", `<span class="gateway-trace">${escapeHtml(traceLine)}</span>`);
+                }
                 chatMessages?.appendChild(bubble);
               }
               chatMessages!.scrollTop = chatMessages!.scrollHeight;
-              if (chatFeedback) chatFeedback.textContent = "Réponse reçue.";
+              if (chatFeedback) chatFeedback.textContent = "Réponse reçue avec métriques d’exécution.";
             } else {
               const timeoutBubble = document.createElement("div");
               timeoutBubble.className = "p-4 rounded-2xl max-w-[80%] bg-white border border-gray-200 text-gray-500 italic shadow-xs";

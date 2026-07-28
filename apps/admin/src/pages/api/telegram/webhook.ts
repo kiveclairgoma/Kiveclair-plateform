@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { db, schema, eq } from "@kiveclair/db";
-import { HERMES_EXECUTIVE_SYSTEM_PROMPT } from "../../../lib/agents";
+import { db, eq, schema } from "@kiveclair/db";
+import { runHermesGateway } from "../../../lib/hermes-gateway";
 
 export const prerender = false;
 
@@ -14,32 +14,67 @@ interface TelegramMessage {
 interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
+  callback_query?: {
+    id: string;
+    from: { id: number; username?: string };
+    data?: string;
+    message?: TelegramMessage;
+  };
 }
 
-const AUTHORIZED_MEMBERS: Record<string, { name: string; role: string }> = {
-  fenelon: { name: "Fénelon LAMSASIRI", role: "Directeur Admin" },
-  stewart: { name: "Stewart MUHINDO", role: "HQ / Directeur" },
-  samson: { name: "Samson HANGI", role: "Lead Média" },
-  mosengo: { name: "Mosengo", role: "Lead Événements" },
-  gloire: { name: "Gloire", role: "Membre Kiveclair" },
-  evans: { name: "Evans", role: "Membre Kiveclair" },
-};
+type InlineKeyboard = Array<Array<{ text: string; callback_data?: string; url?: string }>>;
 
-async function sendTelegramReply(chatId: number, text: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN || "8877196901:AAF9zr-RATB5wXxbUr5M4Pw694O8Yv3wAUI";
-  if (!token) return;
+async function telegramRequest(method: string, payload: Record<string, unknown>): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return false;
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "Markdown" }),
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(2_000),
     });
+    if (!response.ok) console.error(`[telegram] ${method} HTTP ${response.status}`);
+    return response.ok;
   } catch (err) {
-    console.error("[telegram] Erreur envoi réplique:", err);
+    console.error(`[telegram] ${method} non bloquant:`, err);
+    return false;
   }
 }
 
+async function sendTelegramReply(chatId: number, text: string, keyboard?: InlineKeyboard) {
+  return telegramRequest("sendMessage", {
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
+  });
+}
+
+function isAuthorized(chatId: number): boolean {
+  const configured = [process.env.TELEGRAM_ADMIN_CHAT_ID, ...(process.env.TELEGRAM_ALLOWED_CHAT_IDS ?? "").split(",")]
+    .map((value) => value?.trim())
+    .filter(Boolean);
+  return configured.length > 0 && configured.includes(String(chatId));
+}
+
+const ACTION_KEYBOARD: InlineKeyboard = [[
+  { text: "✅ Approuver", callback_data: "decision:approve" },
+  { text: "❌ Rejeter", callback_data: "decision:reject" },
+], [
+  { text: "💬 Répondre au membre", callback_data: "decision:reply" },
+]];
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char] ?? char);
+}
+
 export const POST: APIRoute = async ({ request }) => {
+  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
+  const suppliedSecret = request.headers.get("x-telegram-bot-api-secret-token") ?? "";
+  if (webhookSecret && suppliedSecret !== webhookSecret) return new Response("Non autorisé", { status: 401 });
+  if (!webhookSecret && process.env.NODE_ENV === "production") return new Response("Webhook non configuré", { status: 503 });
+
   let update: TelegramUpdate;
   try {
     update = await request.json();
@@ -47,78 +82,86 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response("JSON invalide", { status: 400 });
   }
 
-  const message = update.message;
-  if (!message || !message.text) return new Response("OK", { status: 200 });
-
+  const callback = update.callback_query;
+  const message = update.message ?? callback?.message;
+  if (!message) return new Response("OK", { status: 200 });
   const chatId = message.chat.id;
-  const userText = message.text.trim();
-  const lowerText = userText.toLowerCase();
+  if (!isAuthorized(chatId)) return new Response("Non autorisé", { status: 403 });
 
-  // 1. Commande de confirmation de publication directe ("valide", "publie", "oui, publie")
-  if (lowerText === "valide" || lowerText === "publie" || lowerText === "oui, publie" || lowerText === "publier") {
-    // Appel direct à Postiz API
-    try {
-      const postizUrl = process.env.POSTIZ_URL || "http://postiz:4200";
-      await fetch(`${postizUrl}/api/v1/posts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publishNow: true }),
-      }).catch(() => {});
+  if (callback?.data) {
+    const action = callback.data.replace("decision:", "");
+    if (!["approve", "reject", "reply"].includes(action)) return new Response("OK", { status: 200 });
 
-      await sendTelegramReply(chatId, "✅ **Publication effectuée avec succès !** Le contenu a été diffusé sur vos canaux sociaux connectés via Postiz.");
-      return new Response("OK", { status: 200 });
-    } catch {
-      await sendTelegramReply(chatId, "⚠️ **Ordre reçu** : La publication a été validée et enregistrée.");
-      return new Response("OK", { status: 200 });
-    }
+    // L'action est journalisée avant toute tentative de réponse Telegram.
+    await db.insert(schema.automationRun).values({
+      jobName: `telegram:decision:${action}`,
+      idempotencyKey: `telegram:update:${update.update_id}`,
+      statut: "completed",
+      input: { chatId, callbackId: callback.id, sourceMessageId: message.message_id },
+      output: { action, queued: true },
+      finishedAt: new Date(),
+    }).onConflictDoNothing();
+
+    const labels: Record<string, string> = {
+      approve: "Décision approuvée et journalisée.",
+      reject: "Rejet journalisé. Ajoutez le motif dans votre prochain message.",
+      reply: "Envoyez maintenant la réponse destinée au membre.",
+    };
+    void telegramRequest("answerCallbackQuery", { callback_query_id: callback.id, text: labels[action] });
+    void sendTelegramReply(chatId, `<b>${labels[action]}</b>`);
+    return new Response("OK", { status: 200 });
   }
 
-  // 2. Traitement avec le Moteur Hermes DeepSeek via OpenRouter
-  const apiKey = process.env.OPENROUTER_API_KEY || process.env.DEEPSEEK_API_KEY;
-  const model = process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat";
+  if (!update.message?.text) return new Response("OK", { status: 200 });
+  const userText = update.message.text.trim();
+  const startedAt = new Date();
+  const inserted = await db.insert(schema.automationRun).values({
+    jobName: "telegram:instruction",
+    idempotencyKey: `telegram:update:${update.update_id}`,
+    statut: "running",
+    input: {
+      chatId,
+      telegramMessageId: update.message.message_id,
+      telegramUserId: update.message.from?.id,
+      instruction: userText,
+    },
+  }).onConflictDoNothing().returning({ id: schema.automationRun.id });
 
-  if (!apiKey) {
-    // Réponse directe Hermes par défaut
-    if (lowerText.includes("sous-domaine") || lowerText.includes("sous domaine") || lowerText.includes("domaine")) {
-      const reply = `Actuellement, Kiveclair dispose de **9 sous-domaines officiels actifs en production (.com)** :\n\n` +
-        `1. **kiveclair.com** — Vitrine institutionnelle\n` +
-        `2. **admin.kiveclair.com** — Espace Teem, Tâches, CRM & Finances\n` +
-        `3. **events.kiveclair.com** — Agenda Meetups & Événements à Goma\n` +
-        `4. **media.kiveclair.com** — Blog officiel & Veille IA\n` +
-        `5. **hub.kiveclair.com** — Annuaire Open Source & Skills\n` +
-        `6. **academy.kiveclair.com** — Formations & Défi 21 Jours\n` +
-        `7. **community.kiveclair.com** — Task Forces & Partenariats\n` +
-        `8. **postiz.kiveclair.com** — Diffusion Réseaux Sociaux\n` +
-        `9. **n8n.kiveclair.com** — Pipeline système (en cours d'intégration directe Node.js)`;
-      await sendTelegramReply(chatId, reply);
-      return new Response("OK", { status: 200 });
-    }
-  }
-
+  if (inserted.length === 0) return new Response("OK", { status: 200 });
   try {
-    const apiModel = process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat";
-
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const isPrimaryAdmin = String(chatId) === String(process.env.TELEGRAM_ADMIN_CHAT_ID ?? "");
+    const gateway = await runHermesGateway({
+      audience: "telegram",
+      actor: {
+        id: isPrimaryAdmin ? Number(process.env.TELEGRAM_ADMIN_MEMBER_ID ?? 0) || undefined : undefined,
+        role: isPrimaryAdmin ? "admin" : "lead",
+        label: update.message.from?.username ?? "Telegram Admin",
       },
-      body: JSON.stringify({
-        model: apiModel,
-        messages: [
-          { role: "system", content: HERMES_EXECUTIVE_SYSTEM_PROMPT },
-          { role: "user", content: userText },
-        ],
-        max_tokens: 800,
-      }),
+      instruction: userText,
+      timeoutMs: 7_000,
     });
-
-    const data = await response.json();
-    const replyText = data?.choices?.[0]?.message?.content || "Reçu ! L'action a été enregistrée.";
-    await sendTelegramReply(chatId, replyText);
-  } catch (err) {
-    await sendTelegramReply(chatId, `Bonjour ! Je suis Hermes, ton assistant exécutif interne Kiveclair. Instruction reçue : "${userText}".`);
+    await db.update(schema.automationRun).set({
+      statut: "completed",
+      output: {
+        reply: gateway.content,
+        specialist: gateway.specialist,
+        traces: gateway.traces,
+        metrics: gateway.metrics,
+      },
+      finishedAt: new Date(),
+    }).where(eq(schema.automationRun.id, inserted[0].id));
+    const executionSummary = gateway.traces.length
+      ? `\n\n<b>Exécution</b> : ${gateway.traces.map((trace) => `${trace.ok ? "✅" : "❌"} ${escapeHtml(trace.tool)}`).join(" · ")}`
+      : "";
+    void sendTelegramReply(chatId, `${escapeHtml(gateway.content)}${executionSummary}`, ACTION_KEYBOARD);
+  } catch (error) {
+    await db.update(schema.automationRun).set({
+      statut: "failed",
+      erreur: error instanceof Error ? error.message : "AI_UNAVAILABLE",
+      output: { fallback: true, startedAt },
+      finishedAt: new Date(),
+    }).where(eq(schema.automationRun.id, inserted[0].id));
+    void sendTelegramReply(chatId, "Le moteur IA est temporairement indisponible. L’instruction est journalisée et peut être relancée.", ACTION_KEYBOARD);
   }
 
   return new Response("OK", { status: 200 });

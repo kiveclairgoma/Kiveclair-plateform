@@ -7,7 +7,14 @@ import { canAccessAdmin, canManageMembers } from "./lib/security";
 // IMPORTANT : imports Drizzle LAZY (dans onRequest) pour éviter « and is not defined ».
 // La passerelle n8n n’utilise pas de session humaine : elle applique sa propre
 // authentification HMAC, horodatage et idempotence dans le handler.
-const PUBLIC_PATHS = ["/login", "/api/login", "/api/internal/n8n", "/api/telegram", "/api/google"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/api/login",
+  "/api/internal/n8n",
+  "/api/telegram",
+  "/api/google",
+  "/api/agents/chatwoot-handler",
+];
 
 export const onRequest = defineMiddleware(async ({ cookies, locals, url, redirect }, next) => {
   locals.membre = null;

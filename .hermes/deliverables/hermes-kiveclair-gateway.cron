@@ -1,0 +1,2 @@
+@reboot root /usr/local/bin/ensure-hermes-kiveclair-gateway.sh
+* * * * * root /usr/bin/flock -n /run/hermes-kiveclair-gateway.lock /usr/local/bin/ensure-hermes-kiveclair-gateway.sh

@@ -145,6 +145,7 @@ export async function listConversationMessages(membreId: number, conversationId?
           role: schema.agentChatMessage.role,
           content: schema.agentChatMessage.content,
           statut: schema.agentChatMessage.statut,
+          metadata: schema.agentChatMessage.metadata,
           createdAt: schema.agentChatMessage.createdAt,
         })
         .from(schema.agentChatMessage)
@@ -165,11 +166,14 @@ export async function createChatRequest(params: {
   memberRole: string;
   content: string;
   conversationId?: number;
+  agentSlug?: string;
 }) {
   const scopes = params.memberRole === "lead" ? await getMemberScopes(params.membreId) : [];
   const allowedAgents = visibleAgents(params.memberRole, scopes).map((agent) => agent.slug);
   const chatScopes = allowedChatScopes(params.memberRole, scopes);
   if (allowedAgents.length === 0 || chatScopes.length === 0) throw new Error("CHAT_FORBIDDEN");
+  if (params.agentSlug && !allowedAgents.includes(params.agentSlug)) throw new Error("AGENT_FORBIDDEN");
+  const targetedAgents = params.agentSlug ? [params.agentSlug] : allowedAgents;
 
   return db.transaction(async (tx) => {
     let conversationId = params.conversationId;
@@ -199,8 +203,9 @@ export async function createChatRequest(params: {
           conversationId,
           actorId: params.membreId,
           actorRole: params.memberRole,
-          allowedAgents,
+          allowedAgents: targetedAgents,
           allowedScopes: chatScopes,
+          agentSlug: params.agentSlug ?? null,
           instruction: params.content,
         },
       })
@@ -214,7 +219,7 @@ export async function createChatRequest(params: {
         content: params.content,
         statut: "queued",
         automationRunId: runs[0].id,
-        metadata: { allowedAgents, allowedScopes: chatScopes },
+        metadata: { allowedAgents: targetedAgents, allowedScopes: chatScopes, agentSlug: params.agentSlug ?? null },
       })
       .returning({ id: schema.agentChatMessage.id });
     await tx
@@ -234,7 +239,7 @@ export async function createChatRequest(params: {
       messageId: messages[0].id,
       runId: runs[0].id,
       idempotencyKey,
-      allowedAgents,
+      allowedAgents: targetedAgents,
       allowedScopes: chatScopes,
     };
   });
