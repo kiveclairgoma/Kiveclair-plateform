@@ -39,10 +39,11 @@ for (let i = 0; i < rawBlocks.length; i++) {
   }
   
   // Détecter "### En bref" suivi immédiatement de bullets (même bloc)
-  if (/^#{2,3}\s*en bref\s*\n/.test(block)) {
+  if (/^#{2,3}\s*en bref\s*\n/i.test(block)) {
     inEnBref = true;
     enBrefItems = [];
-    const bulletLines = block.split(/\n/).slice(1).map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+    const bulletLines = block.split(/\n/).slice(1).map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean)
+      .map(l => l.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" class="article-link">$1</a>'));
     enBrefItems.push(...bulletLines);
     blocks.push({ type: "enbref", items: enBrefItems });
     inEnBref = false;
