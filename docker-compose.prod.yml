@@ -470,6 +470,7 @@ services:
       DEFAULT_LOCALE: fr
       FORCE_SSL: "true"
       ENABLE_ACCOUNT_SIGNUP: "false"
+      ALLOW_EMBEDDED_IFRAME: "true"
     expose: ["3000"]
     volumes:
       - chatwoot_data:/app/storage

@@ -77,19 +77,23 @@ const canControlHermes = Astro.locals.membre?.role === "admin" || Astro.locals.m
     </div>
   </div>
 
-  <!-- Embedded Chatwoot Workstation Frame -->
+  <!-- Embedded Chatwoot Workstation Frame (comme Umami) -->
   <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
     <div class="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-4 py-2.5 text-xs text-slate-300">
       <span class="font-bold">Chatwoot · support.kiveclair.com</span>
-      <span id="chatwoot-frame-status">Tableau de bord intégré</span>
+      <div class="flex items-center gap-3">
+        <span id="chatwoot-frame-status">Tableau de bord intégré</span>
+        <a href={chatwootUrl} target="_blank" rel="noreferrer noopener" class="text-amber-400 font-bold hover:underline">Ouvrir Chatwoot ↗</a>
+      </div>
     </div>
     <div class="chatwoot-frame-shell">
-    <iframe 
-      src={`${chatwootUrl}/app/accounts/1/dashboard`} 
-      class="w-full h-full border-0"
-      title="Chatwoot Support Dashboard"
-      allow="camera; microphone; clipboard-read; clipboard-write;"
-    ></iframe>
+      <iframe 
+        src={`${chatwootUrl}/app/accounts/1/dashboard`} 
+        class="w-full h-full border-0"
+        title="Chatwoot Support Dashboard"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"
+        loading="lazy"
+      ></iframe>
     </div>
   </div>
 
