@@ -70,7 +70,11 @@ export function slugify(nom: string): string {
 
 /** Libellé d'affichage « repo » selon le type. Sensible à la langue. */
 export function typeLabel(type: Outil["type"], lang: Lang = "fr"): string {
-  const o = type === "skill" ? "repo.typeSkill" : "repo.typeOutil";
+  const o = type === "skill"
+    ? "repo.typeSkill"
+    : type === "agent"
+      ? "repo.typeAgent"
+      : "repo.typeOutil";
   const tr = t(lang, o);
-  return typeof tr === "string" ? tr : type === "skill" ? "Skill" : "Outil";
+  return typeof tr === "string" ? tr : type === "skill" ? "Skill" : type === "agent" ? "Agent" : "Outil";
 }

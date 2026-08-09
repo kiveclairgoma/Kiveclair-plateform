@@ -48,7 +48,11 @@ const soumettreLien = t(lang, "repo.soumettreLien") as string;
       <span
         class:list={[
           "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide",
-          outil.type === "skill" ? "bg-teal/15 text-teal" : "bg-jaune/15 text-jaune",
+          outil.type === "agent"
+            ? "border border-jaune/40 bg-jaune/20 text-jaune"
+            : outil.type === "skill"
+              ? "border border-white/20 bg-white/10 text-white/75"
+              : "border border-jaune/25 bg-jaune/10 text-jaune",
         ]}
       >
         {typeLabel(outil.type, lang)}

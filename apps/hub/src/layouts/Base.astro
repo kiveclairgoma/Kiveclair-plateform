@@ -28,11 +28,11 @@ const altLang = lang === "en" ? "fr" : "en";
 const altLabel = t(lang, "langLabel." + altLang) as string;
 
 const metaTitle = title ?? (lang === "en"
-  ? "Kiveclair Open Hub — open source tools & skills"
-  : "Kiveclair Open Hub — outils & skills open source");
+  ? "Kiveclair Open Hub — tools, agents & skills"
+  : "Kiveclair Open Hub — outils, agents & skills");
 const metaDesc = description ?? (lang === "en"
-  ? "The public repository of Kiveclair tools & skills: Bitcoin, AI, open source and digital entrepreneurship, free to reuse."
-  : "Le dépôt public d'outils et de skills Kiveclair : Bitcoin, IA, logiciel libre et entrepreneuriat numérique, à réutiliser librement.");
+  ? "A curated public catalogue of tools, AI agents and skills for Bitcoin, AI, open source and digital entrepreneurship."
+  : "Un catalogue public curaté d'outils, d'agents IA et de skills pour le Bitcoin, l'IA, le logiciel libre et l'entrepreneuriat numérique.");
 const navSoumettre = t(lang, "nav.soumettre") as string;
 ---
 
