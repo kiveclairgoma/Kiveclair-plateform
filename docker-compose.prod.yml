@@ -247,6 +247,10 @@ services:
       N8N_AGENT_CONTROL_WEBHOOK_URL: ${N8N_AGENT_CONTROL_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/agent-control}
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
       VAULT_ENCRYPTION_KEY_FILE: /run/vault/vault.key
+      ODOO_URL: ${ODOO_URL:-http://kiveclair-odoo:8069}
+      ODOO_DB: ${ODOO_DB:-kiveclair_db}
+      ODOO_USER: ${ODOO_USER:-api@kiveclair.com}
+      ODOO_PASSWORD: ${ODOO_PASSWORD:-}
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
       GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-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}
