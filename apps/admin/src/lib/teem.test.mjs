@@ -51,12 +51,54 @@ test("la validation accepte le champ sujet d’un événement", () => {
   assert.equal(validateTeemPayload("event.create", new Map([["sujet", "Atelier Bitcoin"], ["pole", "bitcoin"], ["dateStr", "3 août 2026"]])).ok, true);
 });
 
-test("une transition Kanban exige un UUID et un statut fermé", () => {
+test("un événement public Teem peut être modifié avec son UUID ou son ID Odoo", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const form = new Map([
+    ["id", id], ["sujet", "Atelier Lightning"], ["dateStr", "2026-08-22"],
+    ["pole", "bitcoin"], ["intervenant", "Stewart"], ["lieu", "Goma"], ["statut", "planned"],
+  ]);
+  assert.equal(validateTeemPayload("event.update", form).ok, true);
+  assert.deepEqual(normalizeTeemPayload("event.update", form), {
+    id, sujet: "Atelier Lightning", dateStr: "2026-08-22", pole: "bitcoin",
+    intervenant: "Stewart", lieu: "Goma", statut: "planned",
+  });
+  assert.equal(validateTeemPayload("event.update", new Map([...form, ["id", "1"]])).ok, true);
+  assert.equal(validateTeemPayload("event.update", new Map([...form, ["id", "not-an-id"]])).ok, false);
+  assert.equal(validateTeemPayload("event.update", new Map([...form, ["pole", "admin"]])).ok, false);
+});
+
+test("une transition Kanban exige un UUID ou un ID Odoo et un statut fermé", () => {
   const id = "11111111-1111-4111-8111-111111111111";
   assert.equal(validateTeemPayload("task.transition", new Map([["id", id], ["statut", "progress"]])).ok, true);
-  assert.equal(validateTeemPayload("task.transition", new Map([["id", "1"], ["statut", "done"]])).ok, false);
+  assert.equal(validateTeemPayload("task.transition", new Map([["id", "1"], ["statut", "done"]])).ok, true);
+  assert.equal(validateTeemPayload("task.transition", new Map([["id", "not-an-id"], ["statut", "done"]])).ok, false);
   assert.equal(validateTeemPayload("task.transition", new Map([["id", id], ["statut", "admin"]])).ok, false);
   assert.deepEqual(normalizeTeemPayload("task.transition", new Map([["id", id], ["statut", "done"]])), { id, statut: "done" });
+});
+
+test("une tâche peut être modifiée avec urgence, responsable, échéance et statut contrôlés", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const form = new Map([
+    ["id", id],
+    ["titre", "  Finaliser le rapport  "],
+    ["detail", "Ajouter les indicateurs"],
+    ["responsable", "Samson"],
+    ["deadline", "2026-08-15"],
+    ["urgent", "on"],
+    ["statut", "progress"],
+  ]);
+
+  assert.equal(validateTeemPayload("task.update", form).ok, true);
+  assert.deepEqual(normalizeTeemPayload("task.update", form), {
+    id,
+    titre: "Finaliser le rapport",
+    detail: "Ajouter les indicateurs",
+    responsable: "Samson",
+    deadline: "2026-08-15",
+    urgent: true,
+    statut: "progress",
+  });
+  assert.equal(validateTeemPayload("task.update", new Map([...form, ["statut", "admin"]])).ok, false);
 });
 
 test("une invitation accepte uniquement les rôles hq, admin et lead", () => {

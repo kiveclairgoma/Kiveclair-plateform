@@ -1,6 +1,6 @@
 export type TeemScope = "events" | "tasks" | "ideas" | "documents" | "comments" | "finances" | "vault" | "invitations";
 export type TeemOperation =
-  | "event.create" | "event.delete" | "task.create" | "task.transition" | "task.delete" | "idea.create" | "idea.delete" | "comment.create"
+  | "event.create" | "event.update" | "event.delete" | "task.create" | "task.update" | "task.transition" | "task.delete" | "idea.create" | "idea.delete" | "comment.create"
   | "document.create" | "document.delete" | "transaction.create" | "swap.create" | "setting.update"
   | "vault.create" | "invitation.create";
 
@@ -15,6 +15,8 @@ const ALLOWED_ROLES = new Set(["hq", "admin", "lead"]);
 
 const text = (form: FormValues, key: string, max: number): string => String(form.get(key) ?? "").trim().slice(0, max);
 const rawText = (form: FormValues, key: string): string => String(form.get(key) ?? "").trim();
+const validResourceId = (value: string): boolean =>
+  /^[0-9]+$/.test(value) || /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 export function canReadTeem(member: { role: string; statut: string } | null): boolean {
   return Boolean(member && member.statut === "approved" && ALLOWED_ROLES.has(member.role));
@@ -43,23 +45,27 @@ function finitePositive(value: string): boolean {
 
 export function validateTeemPayload(operation: TeemOperation, form: FormValues): ValidationResult {
   if (operation.endsWith(".delete")) {
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "id"))) return { ok: false, error: "Identifiant invalide" };
+    if (!validResourceId(rawText(form, "id"))) return { ok: false, error: "Identifiant invalide" };
     return { ok: true };
   }
 
-  const titleKey = operation === "document.create" ? "title" : operation === "vault.create" ? "name" : operation === "event.create" ? "sujet" : "titre";
+  const titleKey = operation === "document.create" ? "title" : operation === "vault.create" ? "name" : operation.startsWith("event.") ? "sujet" : "titre";
   const title = rawText(form, titleKey);
   const operationsWithoutTitle = new Set<TeemOperation>(["task.transition", "transaction.create", "swap.create", "setting.update", "invitation.create", "comment.create"]);
   if (!operationsWithoutTitle.has(operation) && (title.length < 2 || title.length > 200)) return { ok: false, error: "Titre invalide" };
 
   if (operation === "idea.create" && (rawText(form, "description").length < 2 || rawText(form, "description").length > 5000)) return { ok: false, error: "Description invalide" };
-  if (operation === "event.create" && !["ia", "open_source", "entrepreneuriat", "bitcoin"].includes(rawText(form, "pole"))) return { ok: false, error: "Pôle invalide" };
-  if (operation === "event.create" && (rawText(form, "dateStr").length < 2 || rawText(form, "dateStr").length > 80)) return { ok: false, error: "Date invalide" };
-  if (operation === "task.transition" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "id"))) return { ok: false, error: "Tâche invalide" };
+  if ((operation === "event.create" || operation === "event.update") && !["ia", "open_source", "entrepreneuriat", "bitcoin"].includes(rawText(form, "pole"))) return { ok: false, error: "Pôle invalide" };
+  if ((operation === "event.create" || operation === "event.update") && (rawText(form, "dateStr").length < 2 || rawText(form, "dateStr").length > 80)) return { ok: false, error: "Date invalide" };
+  if (operation === "event.update" && !validResourceId(rawText(form, "id"))) return { ok: false, error: "Événement invalide" };
+  if (operation === "task.transition" && !validResourceId(rawText(form, "id"))) return { ok: false, error: "Tâche invalide" };
   if (operation === "task.transition" && !["todo", "progress", "done"].includes(rawText(form, "statut"))) return { ok: false, error: "Étape invalide" };
-  if (operation === "task.create" && rawText(form, "deadline") && !/^\d{4}-\d{2}-\d{2}$/.test(rawText(form, "deadline"))) return { ok: false, error: "Échéance invalide" };
+  if (operation === "task.update" && !validResourceId(rawText(form, "id"))) return { ok: false, error: "Tâche invalide" };
+  if (operation === "task.update" && (title.length < 2 || title.length > 200)) return { ok: false, error: "Titre invalide" };
+  if (operation === "task.update" && !["todo", "progress", "done"].includes(rawText(form, "statut"))) return { ok: false, error: "Étape invalide" };
+  if ((operation === "task.create" || operation === "task.update") && rawText(form, "deadline") && !/^\d{4}-\d{2}-\d{2}$/.test(rawText(form, "deadline"))) return { ok: false, error: "Échéance invalide" };
   if (operation === "comment.create" && (rawText(form, "content").length < 1 || rawText(form, "content").length > 4000)) return { ok: false, error: "Commentaire invalide" };
-  if (operation === "comment.create" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawText(form, "entityId"))) return { ok: false, error: "Entité invalide" };
+  if (operation === "comment.create" && !validResourceId(rawText(form, "entityId"))) return { ok: false, error: "Entité invalide" };
   if (operation === "comment.create" && !["task", "proposition"].includes(rawText(form, "entityType"))) return { ok: false, error: "Type d’entité invalide" };
   if (operation === "transaction.create" && !finitePositive(rawText(form, "montant"))) return { ok: false, error: "Montant invalide" };
   if (operation === "transaction.create" && (!rawText(form, "dateStr") || !rawText(form, "description") || !["credit", "debit"].includes(rawText(form, "type")))) return { ok: false, error: "Transaction incomplète" };
@@ -81,7 +87,9 @@ export function normalizeTeemPayload(operation: TeemOperation, form: FormValues)
   if (operation.endsWith(".delete")) return { id: rawText(form, "id") };
   switch (operation) {
     case "event.create": return { sujet: text(form, "sujet", 200), dateStr: text(form, "dateStr", 80), pole: text(form, "pole", 40), intervenant: text(form, "intervenant", 160), lieu: text(form, "lieu", 200), statut: "planned" };
+    case "event.update": return { id: rawText(form, "id"), sujet: text(form, "sujet", 200), dateStr: text(form, "dateStr", 80), pole: text(form, "pole", 40), intervenant: text(form, "intervenant", 160), lieu: text(form, "lieu", 200), statut: text(form, "statut", 40) || "planned" };
     case "task.create": return { titre: text(form, "titre", 200), detail: text(form, "detail", 5000), deadline: text(form, "deadline", 10), statut: "todo", urgent: form.get("urgent") === "on" };
+    case "task.update": return { id: rawText(form, "id"), titre: text(form, "titre", 200), detail: text(form, "detail", 5000), responsable: text(form, "responsable", 160), deadline: text(form, "deadline", 10), urgent: form.get("urgent") === "on", statut: text(form, "statut", 20) };
     case "task.transition": return { id: rawText(form, "id"), statut: text(form, "statut", 20) };
     case "idea.create": return { titre: text(form, "titre", 200), description: text(form, "description", 5000), statut: "pending" };
     case "comment.create": return { entityType: text(form, "entityType", 40), entityId: rawText(form, "entityId"), content: text(form, "content", 4000) };
@@ -98,14 +106,14 @@ export function normalizeTeemPayload(operation: TeemOperation, form: FormValues)
 }
 
 export const OPERATION_SCOPE: Readonly<Record<TeemOperation, TeemScope>> = {
-  "event.create": "events", "event.delete": "events", "task.create": "tasks", "task.transition": "tasks", "task.delete": "tasks",
+  "event.create": "events", "event.update": "events", "event.delete": "events", "task.create": "tasks", "task.update": "tasks", "task.transition": "tasks", "task.delete": "tasks",
   "idea.create": "ideas", "idea.delete": "ideas", "comment.create": "comments",
   "document.create": "documents", "document.delete": "documents", "transaction.create": "finances", "swap.create": "finances", "setting.update": "finances",
   "vault.create": "vault", "invitation.create": "invitations",
 };
 
 export const OPERATION_TABLE: Readonly<Record<TeemOperation, string>> = {
-  "event.create": "teemEvent", "event.delete": "teemEvent", "task.create": "teemTask", "task.transition": "teemTask", "task.delete": "teemTask",
+  "event.create": "teemEvent", "event.update": "teemEvent", "event.delete": "teemEvent", "task.create": "teemTask", "task.update": "teemTask", "task.transition": "teemTask", "task.delete": "teemTask",
   "idea.create": "teemProposition", "idea.delete": "teemProposition", "comment.create": "teemComment",
   "document.create": "teemDocument", "document.delete": "teemDocument", "transaction.create": "teemTransaction", "swap.create": "teemSwap", "setting.update": "teemSetting",
   "vault.create": "teemVaultEntry", "invitation.create": "teemInvitation",
@@ -132,13 +140,27 @@ export type TeemTableName =
 
 export type TeemRow = Record<string, unknown>;
 
-/** Lecture SSR générique, volontairement sans seed : une table vide reste une table vide. */
-export async function listTeemRows(tableName: TeemTableName, limit = 100): Promise<TeemRow[]> {
+/** Lecture historique locale, conservée comme fallback explicite de transition. */
+async function listLegacyTeemRows(tableName: TeemTableName, limit = 100): Promise<TeemRow[]> {
   const { db, schema } = await import("@kiveclair/db");
   const table = (schema as unknown as Record<string, object | undefined>)[tableName];
   if (!table) return [];
   const rows = await db.select().from(table as never).limit(Math.min(Math.max(limit, 1), 250));
   return rows as unknown as TeemRow[];
+}
+
+/** Odoo est primaire ; la base Teem locale reste un fallback tant que la bascule est validée. */
+export async function listTeemRows(tableName: TeemTableName, limit = 100): Promise<TeemRow[]> {
+  const odooConfigured = Boolean(process.env.ODOO_URL && process.env.ODOO_DB && process.env.ODOO_USER && process.env.ODOO_PASSWORD);
+  if (odooConfigured) {
+    try {
+      const { listOdooTeemRows } = await import("./odoo-teem");
+      return await listOdooTeemRows(tableName, limit);
+    } catch (error) {
+      console.error("[teem] lecture Odoo indisponible", { tableName, error: error instanceof Error ? error.name : "ODOO_ERROR" });
+    }
+  }
+  return listLegacyTeemRows(tableName, limit);
 }
 
 export async function activeTeemScopes(membreId: number): Promise<string[]> {

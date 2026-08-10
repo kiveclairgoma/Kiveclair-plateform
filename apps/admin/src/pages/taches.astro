@@ -1,6 +1,7 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows, type TeemRow } from "../lib/teem";
+import { odooTeemEnabled } from "../lib/odoo-teem";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
@@ -13,6 +14,7 @@ const [tasks, comments, scopes, membres] = await Promise.all([
 ]);
 
 const canWrite = canWriteTeem(actor.role, scopes, "tasks");
+const canDelete = canWrite && !odooTeemEnabled();
 const statuses = ["todo", "progress", "done"] as const;
 const labels: Record<(typeof statuses)[number], string> = { todo: "À faire", progress: "En cours", done: "Terminé" };
 
@@ -74,10 +76,24 @@ const groups = statuses.map((status) => ({
 
               return (
                 <article
-                  class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md transition-all space-y-3 cursor-grab"
+                  class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-all space-y-3 cursor-pointer hover:border-amber-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jaune"
                   draggable={canWrite}
                   data-task-id={id}
                   data-status={group.status}
+                  data-open-task={id}
+                  data-task-title={title}
+                  data-task-detail={detail === "—" ? "" : detail}
+                  data-task-responsable={responsable === "Non assigné" ? "" : responsable}
+                  data-task-deadline={task.deadline ? String(task.deadline) : ""}
+                  data-task-urgent={String(isUrgent)}
+                  data-task-comments={JSON.stringify(taskComments.map((comment) => ({
+                    content: field(comment, "content"),
+                    author: field(comment, "createdBy") === "—" ? "Équipe Kiveclair" : field(comment, "createdBy"),
+                    date: field(comment, "createdAt"),
+                  })))}
+                  role="button"
+                  tabindex="0"
+                  aria-label={`Ouvrir et modifier la tâche ${title}`}
                 >
                   <div class="flex items-center justify-between">
                     <span class={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${isUrgent ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}>
@@ -98,14 +114,8 @@ const groups = statuses.map((status) => ({
 
                     <div class="flex items-center gap-1.5">
                       <!-- Bouton Commentaires -->
-                      <button
-                        type="button"
-                        data-open-comment={id}
-                        data-task-title={title}
-                        class="inline-flex items-center gap-1 rounded-lg p-1.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                        title="Commentaires"
-                      >
-                         <span class="font-bold">{taskComments.length}</span>
+                      <button type="button" data-open-task={id} class="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-900" title="Ouvrir les commentaires">
+                         <span class="font-bold">{taskComments.length}</span> commentaire{taskComments.length > 1 ? "s" : ""}
                       </button>
 
                       {canWrite && groupIndex > 0 && (
@@ -114,7 +124,7 @@ const groups = statuses.map((status) => ({
                       {canWrite && groupIndex < statuses.length - 1 && (
                         <button type="button" data-move={statuses[groupIndex + 1]} class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900" title="Suivant">→</button>
                       )}
-                      {canWrite && (
+                      {canDelete && (
                         <form method="post" action="/api/teem/task.delete" class="inline" onsubmit="return confirm('Supprimer cette tâche ?');">
                           <input type="hidden" name="id" value={id} />
  <button type="submit" class="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-bold text-red-600 hover:bg-red-50" title="Supprimer la tâche">Supprimer</button>
@@ -166,28 +176,65 @@ const groups = statuses.map((status) => ({
       </dialog>
     )}
 
-    <!-- Modal Commentaires de Tâche -->
-    <dialog id="comment-modal" class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl backdrop:bg-gray-900/50 backdrop:backdrop-blur-sm">
-      <div class="space-y-4">
-        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+    <!-- Fiche de tâche : consultation, modification et discussion -->
+    <dialog id="task-detail-modal" class="w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-gray-200 bg-white p-0 shadow-2xl backdrop:bg-gray-900/50 backdrop:backdrop-blur-sm">
+      <div class="max-h-[88vh] overflow-y-auto p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
           <div>
-            <span class="text-xs font-bold text-gray-400 uppercase">Discussion</span>
-            <h2 id="comment-task-title" class="font-title text-base font-bold text-gray-900">Commentaires</h2>
+            <span class="text-xs font-bold uppercase tracking-wide text-amber-700">Fiche de tâche</span>
+            <h2 id="task-detail-title" class="mt-1 font-title text-xl font-bold text-gray-900">Tâche</h2>
           </div>
-          <button type="button" data-close-comment class="text-gray-400 hover:text-gray-600 text-lg font-bold">×</button>
+          <button type="button" data-close-task class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl font-bold text-gray-500 hover:bg-gray-100" aria-label="Fermer">×</button>
         </div>
 
-        <form method="post" action="/api/teem/comment.create" class="space-y-3">
-          <input type="hidden" name="entityType" value="task" />
-          <input type="hidden" id="comment-entity-id" name="entityId" value="" />
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Votre commentaire</label>
-            <textarea name="content" maxlength="2000" required rows="3" placeholder="Ajouter une remarque, une avancée ou une précision..." class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none"></textarea>
-          </div>
-          <div class="flex justify-end">
-            <button type="submit" class="rounded-xl bg-gray-900 px-5 py-2 text-xs font-bold text-white hover:bg-gray-800 transition">Publier le commentaire</button>
-          </div>
-        </form>
+        {canWrite && (
+          <form method="post" action="/api/teem/task.update" class="mt-5 space-y-4">
+            <input id="task-edit-id" type="hidden" name="id" value="" />
+            <div>
+              <label for="task-edit-title" class="mb-1 block text-xs font-bold uppercase text-gray-700">Titre</label>
+              <input id="task-edit-title" name="titre" maxlength="200" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+            </div>
+            <div>
+              <label for="task-edit-detail" class="mb-1 block text-xs font-bold uppercase text-gray-700">Détails et instructions</label>
+              <textarea id="task-edit-detail" name="detail" maxlength="5000" rows="4" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none"></textarea>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label for="task-edit-responsable" class="mb-1 block text-xs font-bold uppercase text-gray-700">Responsable</label>
+                <input id="task-edit-responsable" name="responsable" maxlength="160" list="task-members" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+                <datalist id="task-members">{membres.map((membre) => <option value={field(membre, "nom", "name", "email")} />)}</datalist>
+              </div>
+              <div>
+                <label for="task-edit-deadline" class="mb-1 block text-xs font-bold uppercase text-gray-700">Échéance</label>
+                <input id="task-edit-deadline" type="date" name="deadline" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+              </div>
+              <div>
+                <label for="task-edit-status" class="mb-1 block text-xs font-bold uppercase text-gray-700">Étape</label>
+                <select id="task-edit-status" name="statut" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none">
+                  <option value="todo">À faire</option><option value="progress">En cours</option><option value="done">Terminé</option>
+                </select>
+              </div>
+            </div>
+            <label class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-700">
+              <input id="task-edit-urgent" type="checkbox" name="urgent" class="rounded border-gray-300 text-jaune focus:ring-jaune" /> Niveau d’urgence élevé
+            </label>
+            <div class="flex justify-end">
+              <button type="submit" class="rounded-xl bg-jaune px-5 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400">Enregistrer les modifications</button>
+            </div>
+          </form>
+        )}
+
+        <section class="mt-7 border-t border-gray-100 pt-5" aria-labelledby="task-comments-title">
+          <h3 id="task-comments-title" class="font-title text-base font-bold text-gray-900">Discussion</h3>
+          <div id="task-comments-list" class="mt-3 space-y-3"></div>
+          <form method="post" action="/api/teem/comment.create" class="mt-4 space-y-3">
+            <input type="hidden" name="entityType" value="task" />
+            <input type="hidden" id="comment-entity-id" name="entityId" value="" />
+            <label for="task-comment-content" class="block text-xs font-bold uppercase text-gray-700">Ajouter un commentaire</label>
+            <textarea id="task-comment-content" name="content" maxlength="2000" required rows="3" placeholder="Ajouter une remarque, une avancée ou une précision…" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none"></textarea>
+            <div class="flex justify-end"><button type="submit" class="rounded-xl bg-gray-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-gray-800">Publier</button></div>
+          </form>
+        </section>
       </div>
     </dialog>
 
@@ -205,23 +252,72 @@ const groups = statuses.map((status) => ({
         if (closeBtn) closeBtn.addEventListener("click", function () { modal.close(); });
       }
 
-      var commentModal = document.getElementById("comment-modal");
-      var commentTitle = document.getElementById("comment-task-title");
+      var detailModal = document.getElementById("task-detail-modal");
       var commentId = document.getElementById("comment-entity-id");
+      var commentsList = document.getElementById("task-comments-list");
 
-      document.querySelectorAll("[data-open-comment]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var id = btn.getAttribute("data-open-comment");
-          var title = btn.getAttribute("data-task-title");
-          if (commentTitle) commentTitle.textContent = title || "Commentaires";
-          if (commentId) commentId.value = id || "";
-          if (commentModal) commentModal.showModal();
+      function input(id) { return document.getElementById(id); }
+      function setValue(id, value) {
+        var element = input(id);
+        if (element) element.value = value || "";
+      }
+      function renderComments(raw) {
+        if (!commentsList) return;
+        commentsList.replaceChildren();
+        var comments = [];
+        try { comments = JSON.parse(raw || "[]"); } catch (_) {}
+        if (comments.length === 0) {
+          var empty = document.createElement("p");
+          empty.className = "rounded-xl bg-gray-50 px-4 py-3 text-xs text-gray-500";
+          empty.textContent = "Aucun commentaire pour cette tâche.";
+          commentsList.appendChild(empty);
+          return;
+        }
+        comments.forEach(function (comment) {
+          var item = document.createElement("article");
+          item.className = "rounded-xl border border-gray-200 bg-gray-50 px-4 py-3";
+          var meta = document.createElement("p");
+          meta.className = "text-[11px] font-semibold text-gray-500";
+          meta.textContent = (comment.author || "Équipe Kiveclair") + (comment.date && comment.date !== "—" ? " · " + comment.date : "");
+          var content = document.createElement("p");
+          content.className = "mt-1 whitespace-pre-wrap text-sm leading-relaxed text-gray-800";
+          content.textContent = comment.content || "";
+          item.append(meta, content);
+          commentsList.appendChild(item);
+        });
+      }
+      function openTask(opener) {
+        var card = opener && opener.closest("[data-task-id]");
+        if (!card || !detailModal) return;
+        var id = card.getAttribute("data-task-id") || "";
+        var title = card.getAttribute("data-task-title") || "Tâche";
+        var heading = input("task-detail-title");
+        if (heading) heading.textContent = title;
+        setValue("task-edit-id", id);
+        setValue("task-edit-title", title);
+        setValue("task-edit-detail", card.getAttribute("data-task-detail"));
+        setValue("task-edit-responsable", card.getAttribute("data-task-responsable"));
+        setValue("task-edit-deadline", card.getAttribute("data-task-deadline"));
+        setValue("task-edit-status", card.getAttribute("data-status"));
+        var urgent = input("task-edit-urgent");
+        if (urgent) urgent.checked = card.getAttribute("data-task-urgent") === "true";
+        if (commentId) commentId.value = id;
+        renderComments(card.getAttribute("data-task-comments"));
+        detailModal.showModal();
+      }
+
+      document.querySelectorAll("[data-open-task]").forEach(function (opener) {
+        opener.addEventListener("click", function (event) {
+          if (opener.matches("article") && event.target.closest("button, a, form, input, select, textarea")) return;
+          openTask(opener);
+        });
+        if (opener.matches("article")) opener.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openTask(opener); }
         });
       });
-
-      if (commentModal) {
-        var closeComment = commentModal.querySelector("[data-close-comment]");
-        if (closeComment) closeComment.addEventListener("click", function () { commentModal.close(); });
+      if (detailModal) {
+        var closeTask = detailModal.querySelector("[data-close-task]");
+        if (closeTask) closeTask.addEventListener("click", function () { detailModal.close(); });
       }
 
       // Transitions Kanban

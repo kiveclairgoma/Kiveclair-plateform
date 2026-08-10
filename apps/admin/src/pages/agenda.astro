@@ -1,11 +1,23 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+import { odooTeemEnabled } from "../lib/odoo-teem";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
 const [events, scopes] = await Promise.all([listTeemRows("teemEvent", 250), activeTeemScopes(actor.id)]);
 const canWrite = canWriteTeem(actor.role, scopes, "events");
+const canDelete = canWrite && !odooTeemEnabled();
+// Doit rester identique à publicIdForTeemEvent() dans l'application Events.
+const publicEventId = (value: unknown) => {
+  const text = String(value ?? "");
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return 1_000_000_000 + (hash >>> 0) % 1_000_000_000;
+};
 ---
 <Admin title="Agenda — Kiveclair Admin" active="agenda">
   <header class="teem-head">
@@ -13,8 +25,8 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
     {canWrite ? <button id="open-event-modal" class="primary-action" type="button">+ Nouvel événement</button> : <span>Lecture seule</span>}
   </header>
 
-  <div id="event-data" hidden>
-    {events.map((event) => <i data-date={field(event,"dateStr","date")} data-pole={field(event,"pole")} data-title={field(event,"sujet","title")} data-speaker={field(event,"intervenant")} data-place={field(event,"lieu")} data-status={field(event,"statut","status")}></i>)}
+  <div id="event-data" data-can-delete={String(canDelete)} hidden>
+    {events.map((event) => <i data-id={field(event,"id")} data-date={field(event,"dateStr","date")} data-pole={field(event,"pole")} data-title={field(event,"sujet","title")} data-speaker={field(event,"intervenant")} data-place={field(event,"lieu")} data-status={field(event,"statut","status")}></i>)}
   </div>
 
   <div class="calendar-workspace">
@@ -30,6 +42,26 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
     </aside>
   </div>
 
+  {canWrite && <section class="event-admin-list" aria-labelledby="event-admin-title">
+    <header><div><small>SOURCE DU SITE EVENTS</small><h2 id="event-admin-title">Activités publiées dans l’agenda</h2></div><span>{events.length} élément{events.length > 1 ? "s" : ""}</span></header>
+    {events.length === 0 ? <p class="empty-day">Aucune activité enregistrée.</p> : events.map((event) => (
+      <details class="event-admin-card">
+        <summary><strong>{field(event,"sujet","title")}</strong><span>{field(event,"dateStr","date")} · {field(event,"statut","status")}</span></summary>
+        <form class="form-stack" method="post" action="/api/teem/event.update">
+          <input type="hidden" name="id" value={field(event,"id")} />
+          <label>Sujet<input name="sujet" maxlength="200" required value={field(event,"sujet","title")} /></label>
+          <label>Date<input name="dateStr" maxlength="80" required value={field(event,"dateStr","date")} /></label>
+          <label>Pôle<select name="pole"><option value="ia" selected={field(event,"pole") === "ia"}>IA</option><option value="open_source" selected={field(event,"pole") === "open_source"}>Logiciel libre</option><option value="entrepreneuriat" selected={field(event,"pole") === "entrepreneuriat"}>Entrepreneuriat</option><option value="bitcoin" selected={field(event,"pole") === "bitcoin"}>Bitcoin</option></select></label>
+          <label>Intervenant<input name="intervenant" maxlength="160" value={field(event,"intervenant") === "—" ? "" : field(event,"intervenant")} /></label>
+          <label>Lieu<input name="lieu" maxlength="200" value={field(event,"lieu") === "—" ? "" : field(event,"lieu")} /></label>
+          <label>Statut<input name="statut" maxlength="40" value={field(event,"statut","status") === "—" ? "planned" : field(event,"statut","status")} /></label>
+          <div class="event-actions"><button type="submit">Enregistrer les modifications</button><a href={`https://events.kiveclair.com/evenement/${publicEventId(field(event,"sourceId","id"))}`} target="_blank" rel="noopener noreferrer">Voir sur Events ↗</a></div>
+        </form>
+        {canDelete && <form method="post" action="/api/teem/event.delete" onsubmit="return confirm('Supprimer cet événement du calendrier public ?')"><input type="hidden" name="id" value={field(event,"id")} /><button class="danger-action" type="submit">Supprimer</button></form>}
+      </details>
+    ))}
+  </section>}
+
   {canWrite && <dialog id="event-modal" class="teem-dialog">
     <form class="form-stack" method="post" action="/api/teem/event.create">
       <div class="dialog-head"><div><small>NOUVEL ÉVÉNEMENT</small><h2>Planifier une activité</h2></div><button type="button" data-close-dialog aria-label="Fermer">×</button></div>
@@ -43,9 +75,10 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
   </dialog>}
 
   <script>
-    interface CalendarEvent { date: string; pole: string; title: string; speaker: string; place: string; status: string }
+    interface CalendarEvent { id: string; date: string; pole: string; title: string; speaker: string; place: string; status: string }
+    const allowDelete = document.querySelector<HTMLElement>("#event-data")?.dataset.canDelete === "true";
     const source = Array.from(document.querySelectorAll<HTMLElement>("#event-data [data-date]")).map((node): CalendarEvent => ({
-      date: node.dataset.date ?? "", pole: node.dataset.pole ?? "", title: node.dataset.title ?? "Événement",
+      id: node.dataset.id ?? "", date: node.dataset.date ?? "", pole: node.dataset.pole ?? "", title: node.dataset.title ?? "Événement",
       speaker: node.dataset.speaker ?? "", place: node.dataset.place ?? "", status: node.dataset.status ?? "",
     }));
     const grid = document.querySelector<HTMLElement>("#calendar-grid");
@@ -84,9 +117,12 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
         const badge = document.createElement("span"); badge.textContent = event.pole;
         const heading = document.createElement("h3"); heading.textContent = event.title;
         const detail = document.createElement("p"); detail.textContent = [event.speaker, event.place, event.status].filter((value) => value && value !== "—").join(" · ");
-        const delForm = document.createElement("form"); delForm.method = "post"; delForm.action = "/api/teem/event.delete"; delForm.style.marginTop = "0.4rem"; delForm.onsubmit = () => confirm("Supprimer cet événement ?");
-        delForm.innerHTML = `<input type="hidden" name="id" value="${event.id}"><button style="background:none;border:none;color:#ef4444;font-size:0.75rem;cursor:pointer;font-weight:bold;"> Supprimer</button>`;
-        card.append(badge, heading, detail, delForm); selectedEvents.append(card);
+        if (allowDelete) {
+          const delForm = document.createElement("form"); delForm.method = "post"; delForm.action = "/api/teem/event.delete"; delForm.style.marginTop = "0.4rem"; delForm.onsubmit = () => confirm("Supprimer cet événement ?");
+          delForm.innerHTML = `<input type="hidden" name="id" value="${event.id}"><button style="background:none;border:none;color:#ef4444;font-size:0.75rem;cursor:pointer;font-weight:bold;"> Supprimer</button>`;
+          card.append(badge, heading, detail, delForm);
+        } else card.append(badge, heading, detail);
+        selectedEvents.append(card);
       }
     }
     function renderCalendar() {
@@ -119,4 +155,5 @@ const canWrite = canWriteTeem(actor.role, scopes, "events");
 <style>
   .primary-action,.day-detail>button{border:1px solid #9a6a00;border-radius:.65rem;background:#f2bf30;padding:.72rem 1rem;color:#111827;font-weight:800;cursor:pointer}.calendar-workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(15rem,.45fr);gap:1rem;align-items:start}.calendar-card,.day-detail{border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:.85rem}.calendar-card>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}.calendar-card h2,.day-detail h2{margin:0;font-family:Outfit,sans-serif;text-transform:capitalize;font-size:1rem}.calendar-card>header button{display:grid;width:2rem;height:2rem;place-items:center;border:1px solid rgb(var(--border));border-radius:.5rem;background:rgb(var(--bg));color:rgb(var(--text));cursor:pointer}.weekday-row,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem}.weekday-row{margin-bottom:.25rem;color:rgb(var(--muted));font-size:.62rem;font-weight:800;text-align:center}.calendar-day{display:flex;min-height:4rem;flex-direction:column;align-items:start;justify-content:space-between;border:1px solid rgb(var(--border));border-radius:.55rem;background:rgb(var(--bg)/.65);padding:.4rem;color:rgb(var(--text));text-align:left;cursor:pointer;font-size:.78rem}.calendar-day:hover,.calendar-day.selected{border-color:#9a6a00;background:rgb(var(--yellow)/.12)}.calendar-day.today strong{display:grid;width:1.65rem;height:1.65rem;place-items:center;border-radius:50%;background:#f2bf30;color:#111827}.event-dots{color:rgb(var(--teal-text));font-size:.64rem;font-weight:800}.day-detail{position:sticky;top:5.25rem}.day-detail>small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.12em}.day-detail h2{margin:.35rem 0 1rem;font-size:1.2rem}.day-detail>button{width:100%;margin-top:.8rem}.empty-day{padding:1rem;border:1px dashed rgb(var(--border));border-radius:.7rem;color:rgb(var(--muted));font-size:.78rem}.day-event{margin:.6rem 0;border:1px solid rgb(var(--border));border-radius:.75rem;padding:.75rem}.day-event span{color:rgb(var(--teal-text));font-size:.65rem;font-weight:800;text-transform:uppercase}.day-event h3{margin:.3rem 0;font:800 .9rem Outfit,sans-serif}.day-event p{margin:0;color:rgb(var(--muted));font-size:.72rem}.teem-dialog{width:min(32rem,calc(100vw - 2rem));border:1px solid rgb(var(--border));border-radius:1rem;background:rgb(var(--surface));padding:1.2rem;color:rgb(var(--text));box-shadow:0 30px 80px rgb(15 23 42/.35)}.teem-dialog::backdrop{background:rgb(15 23 42/.55);backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:start}.dialog-head h2{margin:.15rem 0 1rem;font-family:Outfit,sans-serif}.dialog-head small{color:rgb(var(--accent-text));font-weight:800;letter-spacing:.1em}.dialog-head>button{border:0;background:none;color:rgb(var(--text));font-size:1.5rem;cursor:pointer}@media(max-width:950px){.calendar-workspace{grid-template-columns:1fr}.day-detail{position:static}}@media(max-width:650px){.calendar-day{min-height:4.4rem;padding:.35rem}.event-dots{font-size:0}.event-dots:after{content:"•";font-size:1rem}.weekday-row,.calendar-grid{gap:.2rem}}
   .calendar-grid :global(.calendar-day){display:flex;min-height:4rem;flex-direction:column;align-items:start;justify-content:space-between;border:1px solid rgb(var(--border));border-radius:.55rem;background:rgb(var(--bg)/.65);padding:.4rem;color:rgb(var(--text));text-align:left;cursor:pointer;font-size:.78rem}.calendar-grid :global(.calendar-day:hover),.calendar-grid :global(.calendar-day.selected){border-color:#9a6a00;background:rgb(var(--yellow)/.12)}.calendar-grid :global(.calendar-day.today strong){display:grid;width:1.65rem;height:1.65rem;place-items:center;border-radius:50%;background:#f2bf30;color:#111827}.calendar-grid :global(.event-dots){color:rgb(var(--teal-text));font-size:.64rem;font-weight:800}#selected-day-events :global(.empty-day){padding:1rem;border:1px dashed rgb(var(--border));border-radius:.7rem;color:rgb(var(--muted));font-size:.78rem}#selected-day-events :global(.day-event){margin:.6rem 0;border:1px solid rgb(var(--border));border-radius:.75rem;padding:.75rem}#selected-day-events :global(.day-event span){color:rgb(var(--teal-text));font-size:.65rem;font-weight:800;text-transform:uppercase}#selected-day-events :global(.day-event h3){margin:.3rem 0;font:800 .9rem Outfit,sans-serif}#selected-day-events :global(.day-event p){margin:0;color:rgb(var(--muted));font-size:.72rem}
+  .event-admin-list{margin-top:1.5rem}.event-admin-list>header{display:flex;align-items:end;justify-content:space-between;margin-bottom:.8rem}.event-admin-list h2{margin:.2rem 0;font:800 1.25rem Outfit,sans-serif}.event-admin-list small{font-weight:800;letter-spacing:.1em;color:rgb(var(--accent-text))}.event-admin-card{margin:.65rem 0;border:1px solid rgb(var(--border));border-radius:.8rem;background:rgb(var(--surface));padding:.85rem}.event-admin-card summary{display:flex;cursor:pointer;align-items:center;justify-content:space-between;gap:1rem}.event-admin-card summary span{color:rgb(var(--muted));font-size:.75rem}.event-admin-card .form-stack{margin-top:1rem}.event-actions{display:flex;align-items:center;gap:1rem}.event-actions button{border:0;border-radius:.6rem;background:#f2bf30;padding:.65rem .9rem;font-weight:800}.event-actions a{font-weight:700;color:rgb(var(--accent-text))}.danger-action{margin-top:.7rem;border:0;background:transparent;color:#dc2626;font-weight:800;cursor:pointer}
 </style>

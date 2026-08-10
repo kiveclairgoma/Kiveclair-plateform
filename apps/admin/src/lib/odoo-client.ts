@@ -67,6 +67,14 @@ export async function searchRead(model: string, domain: unknown[] = [], fields: 
   return executeKw(model, "search_read", [domain, fields], { limit: options.limit ?? 80, order: options.order });
 }
 
+export async function updateRecord(model: string, id: number, values: Record<string, unknown>) {
+  return executeKw(model, "write", [[id], values]);
+}
+
+export async function deleteRecord(model: string, id: number) {
+  return executeKw(model, "unlink", [[id]]);
+}
+
 export async function fieldsGet(model: string) {
   return executeKw(model, "fields_get", [], { attributes: ["string", "type", "required"] });
 }

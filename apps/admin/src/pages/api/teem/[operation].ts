@@ -7,6 +7,7 @@ import {
   OPERATION_SCOPE, OPERATION_TABLE, readBoundedForm, validateTeemPayload, listTeemRows, type TeemRow,
 } from "../../../lib/teem";
 import { encryptVaultSecret } from "../../../lib/vault";
+import { mutateOdooTeem, odooTeemEnabled, odooTeemMethodError } from "../../../lib/odoo-teem";
 
 export const prerender = false;
 const REDIRECTS: Record<string,string> = { event:"/agenda", task:"/taches", idea:"/boite-a-idees", comment:"/boite-a-idees", document:"/documents", transaction:"/finances", swap:"/finances", setting:"/finances", vault:"/equipe", invitation:"/equipe" };
@@ -41,12 +42,23 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   if (actorColumn && legacyActorId) values[actorColumn] = legacyActorId;
   const now = new Date();
   if (operationRaw === "setting.update") values.updatedAt = now;
-  else if (operationRaw !== "task.transition") values.createdAt = now;
+  else if (operationRaw !== "task.transition" && operationRaw !== "task.update" && operationRaw !== "event.update") values.createdAt = now;
   if (operationRaw === "transaction.create" || operationRaw === "swap.create") values.par = actor!.nom;
   if (operationRaw === "vault.create") values.accessRoles = ["hq", "admin"];
   if (operationRaw === "vault.create") {
     const encrypted = encryptVaultSecret(String(form.get("secret") ?? ""));
     Object.assign(values, encrypted);
+  }
+
+  if (odooTeemEnabled()) {
+    try {
+      const mutation = await mutateOdooTeem(operationRaw, values);
+      if (mutation.handled) return redirect(REDIRECTS[operationRaw.split(".")[0]] ?? "/", 303);
+      if (process.env.TEEM_LEGACY_FALLBACK === "false") return new Response("Opération Odoo non disponible", { status: 409 });
+    } catch (error) {
+      console.error("[teem] mutation Odoo échouée", { operation: operationRaw, error: odooTeemMethodError(error) });
+      return new Response("Écriture Odoo non appliquée", { status: 409 });
+    }
   }
 
   try {
@@ -72,6 +84,14 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
         const updated = await (tx.update as unknown as UpdateBuilder)(table).set({ statut }).where(eq(columns.id as never, id)).returning();
         created = updated[0];
         if (!created) throw new Error("TASK_NOT_FOUND");
+      }
+      else if (operationRaw === "task.update" || operationRaw === "event.update") {
+        const columns = getTableColumns(table as never) as Record<string,unknown>;
+        const id = String(values.id ?? "");
+        const { id: _id, ...changes } = values;
+        const updated = await (tx.update as unknown as UpdateBuilder)(table).set(changes).where(eq(columns.id as never, id)).returning();
+        created = updated[0];
+        if (!created) throw new Error("RESOURCE_NOT_FOUND");
       }
       if (!created) created = (await (tx.insert as unknown as InsertBuilder)(table).values({ id: randomUUID(), ...values }).returning())[0];
       const resourceUuid = typeof created?.id === "string" ? created.id : undefined;

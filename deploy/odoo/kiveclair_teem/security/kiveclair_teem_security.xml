@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_kiveclair_teem_api" model="res.groups">
+        <field name="name">Teem API</field>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+
+    <record id="group_kiveclair_teem_admin" model="res.groups">
+        <field name="name">Teem migration administrator</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>
