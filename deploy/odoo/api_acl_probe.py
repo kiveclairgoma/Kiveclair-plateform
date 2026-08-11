@@ -1,15 +1,20 @@
 """Rollbacked ACL probe for the dedicated Kiveclair Odoo API user."""
 
 import json
+import os
 
 from odoo.exceptions import AccessError
 
 
 group = env.ref("kiveclair_teem.group_kiveclair_teem_api")
-user = env["res.users"].sudo().browse(5)
-user.write({"group_ids": [(4, group.id)]})
-env.cr.commit()
-user = env["res.users"].sudo().browse(5)
+raw_user_id = os.environ.get("KIVECLAIR_ODOO_API_USER_ID", "").strip()
+if not raw_user_id.isdigit() or int(raw_user_id) <= 0:
+    raise RuntimeError("KIVECLAIR_ODOO_API_USER_ID doit identifier explicitement l'utilisateur API")
+user = env["res.users"].sudo().browse(int(raw_user_id)).exists()
+if not user:
+    raise RuntimeError("Utilisateur API Odoo introuvable")
+if group.id not in user.group_ids.ids:
+    raise RuntimeError("L'utilisateur API ne possède pas le groupe Teem API; le probe ne modifie jamais les ACL")
 
 before = {
     "tasks": env["project.task"].sudo().search_count([["name", "=", "__KIVECLAIR_FINAL_ACL_TASK__"]]),
@@ -18,7 +23,10 @@ before = {
         [["source_id", "=", "__KIVECLAIR_FINAL_ACL_ARCHIVE__"]]
     ),
 }
-project = env["project.project"].sudo().search([], limit=1)
+projects = env["project.project"].sudo().search([("name", "=", "Kiveclair — Teem historique")], limit=2)
+if len(projects) != 1:
+    raise RuntimeError("Projet Odoo Teem introuvable")
+project = projects[0]
 api_task = env["project.task"].with_user(user).create(
     {"name": "__KIVECLAIR_FINAL_ACL_TASK__", "project_id": project.id}
 )
@@ -56,6 +64,10 @@ after_rollback = {
         [["source_id", "=", "__KIVECLAIR_FINAL_ACL_ARCHIVE__"]]
     ),
 }
+if delete_error != "AccessError":
+    raise RuntimeError(f"La suppression de la tâche API n'a pas été refusée: {delete_error}")
+if after_rollback != before:
+    raise RuntimeError(f"Le rollback ACL n'a pas restauré l'état initial: {before} != {after_rollback}")
 print(
     json.dumps(
         {

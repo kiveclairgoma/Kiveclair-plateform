@@ -254,6 +254,12 @@ def project_task(env, archive, project, row, apply: bool, stats):
         ),
         "date_deadline": normalized["date_deadline"],
         "priority": "1" if row.get("urgent") else "0",
+        "kiveclair_teem_managed": True,
+        "kiveclair_teem_metadata": {
+            "responsable": row.get("responsable") or "",
+            "source_id": source_id(row),
+            "statut": row.get("statut") or "",
+        },
     }
     if project:
         vals["project_id"] = project.id
@@ -296,6 +302,14 @@ def project_event(env, archive, row, apply: bool, stats):
                 "fuseau supposé": normalized["timezone_assumed"],
             },
         ),
+        "kiveclair_teem_managed": True,
+        "kiveclair_teem_metadata": {
+            "pole": row.get("pole") or "",
+            "intervenant": row.get("intervenant") or "",
+            "lieu": row.get("lieu") or "",
+            "statut": row.get("statut") or "",
+            "source_id": source_id(row),
+        },
     }
     if apply:
         if event:
@@ -319,8 +333,8 @@ def project_transaction(env, archive, refs, row, apply: bool, stats):
     if move and not move.exists():
         move = model.browse()
     amount = Decimal(normalized["amount"])
-    debit_account = refs["expense"] if normalized["type"] == "debit" else refs["cash"]
-    credit_account = refs["cash"] if normalized["type"] == "debit" else refs["income"]
+    debit_account = refs["expense"] if refs and normalized["type"] == "debit" else refs["cash"] if refs else None
+    credit_account = refs["cash"] if refs and normalized["type"] == "debit" else refs["income"] if refs else None
     line_name = row.get("description") or f"Transaction Teem {source_id(row)}"
     vals = {
         "move_type": "entry",
@@ -332,9 +346,11 @@ def project_transaction(env, archive, refs, row, apply: bool, stats):
             row.get("description"),
             {"type source": row.get("type"), "catégorie": row.get("categorie"), "par": row.get("par")},
         ),
+        "kiveclair_teem_managed": True,
+        "kiveclair_teem_metadata": {"source_id": source_id(row), "type": row.get("type") or ""},
         "line_ids": [
-            (0, 0, {"name": line_name, "account_id": debit_account.id, "debit": float(amount), "credit": 0.0}),
-            (0, 0, {"name": line_name, "account_id": credit_account.id, "debit": 0.0, "credit": float(amount)}),
+            (0, 0, {"name": line_name, "account_id": debit_account.id if debit_account else False, "debit": float(amount), "credit": 0.0}),
+            (0, 0, {"name": line_name, "account_id": credit_account.id if credit_account else False, "debit": 0.0, "credit": float(amount)}),
         ],
     }
     if apply:
@@ -378,7 +394,7 @@ def run(env, bundle_path: str, apply: bool = False):
     tables = bundle.get("tables", {})
     archive = env[ARCHIVE_MODEL].sudo()
     project = ensure_project(env, apply)
-    refs = get_accounting_refs(env) if apply or tables.get("teem_transaction") else None
+    refs = get_accounting_refs(env) if apply else None
     stats = OrderedDict()
 
     for row in tables.get("membre", []):

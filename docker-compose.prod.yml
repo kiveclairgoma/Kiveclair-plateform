@@ -255,6 +255,8 @@ services:
       ODOO_DB: ${ODOO_DB:-kiveclair_db}
       ODOO_USER: ${ODOO_USER:-api@kiveclair.com}
       ODOO_PASSWORD: ${ODOO_PASSWORD:-}
+      ODOO_TIMEOUT_MS: ${ODOO_TIMEOUT_MS:-15000}
+      TEEM_LEGACY_FALLBACK: ${TEEM_LEGACY_FALLBACK:-false}
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
       GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET doit être défini}
@@ -266,7 +268,6 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-711510345}
       TELEGRAM_ADMIN_MEMBER_ID: ${TELEGRAM_ADMIN_MEMBER_ID:-1}
-      TELEGRAM_ENROLLMENT_ACCOUNTS: ${TELEGRAM_ENROLLMENT_ACCOUNTS:-stewarmuhindo:2:hq,mosengok:6:hq}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?TELEGRAM_WEBHOOK_SECRET doit être défini}
     volumes:
       - admin_secrets:/run/vault:ro

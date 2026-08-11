@@ -8,6 +8,7 @@ const ODOO_URL = process.env.ODOO_URL ?? "";
 const ODOO_DB = process.env.ODOO_DB ?? "";
 const ODOO_USER = process.env.ODOO_USER ?? "";
 const ODOO_PASSWORD = process.env.ODOO_PASSWORD ?? "";
+const ODOO_TIMEOUT_MS = Math.max(1_000, Number.parseInt(process.env.ODOO_TIMEOUT_MS ?? "15000", 10) || 15_000);
 
 interface JsonRpcResponse<T = unknown> {
   jsonrpc: "2.0";
@@ -22,6 +23,7 @@ async function jsonRpc<T = unknown>(service: string, method: string, args: unkno
   const res = await fetch(`${ODOO_URL.replace(/\/$/, "")}/jsonrpc`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(ODOO_TIMEOUT_MS),
     body: JSON.stringify({
       jsonrpc: "2.0",
       method: "call",

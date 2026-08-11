@@ -158,6 +158,7 @@ export async function listTeemRows(tableName: TeemTableName, limit = 100): Promi
       return await listOdooTeemRows(tableName, limit);
     } catch (error) {
       console.error("[teem] lecture Odoo indisponible", { tableName, error: error instanceof Error ? error.name : "ODOO_ERROR" });
+      if (process.env.TEEM_LEGACY_FALLBACK !== "true") throw error;
     }
   }
   return listLegacyTeemRows(tableName, limit);

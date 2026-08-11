@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { randomUUID } from "node:crypto";
-import { getTableColumns } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { isSameOriginRequest } from "../../../lib/security";
 import {
   activeTeemScopes, canReadTeem, canWriteTeem, isTeemOperation, normalizeTeemPayload,
@@ -13,6 +13,97 @@ export const prerender = false;
 const REDIRECTS: Record<string,string> = { event:"/agenda", task:"/taches", idea:"/boite-a-idees", comment:"/boite-a-idees", document:"/documents", transaction:"/finances", swap:"/finances", setting:"/finances", vault:"/equipe", invitation:"/equipe" };
 type InsertBuilder = (table: object) => { values(value: Record<string,unknown>): { returning(): Promise<TeemRow[]> } };
 type UpdateBuilder = (table: object) => { set(value: Record<string,unknown>): { where(condition: unknown): { returning(): Promise<TeemRow[]> } } };
+
+function validSourceId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function monthKey(value: unknown): string | null {
+  const match = String(value ?? "").match(/^(\d{4})-(\d{2})/);
+  return match ? `${match[1]}-${match[2]}` : null;
+}
+
+async function persistOdooProjection(
+  db: typeof import("@kiveclair/db").db,
+  schema: typeof import("@kiveclair/db").schema,
+  operation: string,
+  values: Record<string, unknown>,
+  mutation: { id?: number; sourceId?: string },
+  actorId: number,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const sourceId = mutation.sourceId;
+    if (sourceId && operation === "event.create") {
+      const eventValues = {
+        id: sourceId,
+        dateStr: String(values.dateStr ?? ""),
+        pole: String(values.pole ?? ""),
+        sujet: String(values.sujet ?? ""),
+        intervenant: String(values.intervenant ?? "") || null,
+        lieu: String(values.lieu ?? "") || null,
+        statut: String(values.statut ?? "planned"),
+        monthKey: monthKey(values.dateStr),
+        createdAt: values.createdAt instanceof Date ? values.createdAt : new Date(),
+        createdBy: typeof values.createdBy === "string" ? values.createdBy : null,
+      };
+      const existing = await tx.select({ id: schema.teemEvent.id }).from(schema.teemEvent).where(eq(schema.teemEvent.id, sourceId)).limit(1);
+      if (existing.length === 0) await tx.insert(schema.teemEvent).values(eventValues);
+      else await tx.update(schema.teemEvent).set(eventValues).where(eq(schema.teemEvent.id, sourceId));
+    } else if (sourceId && operation === "event.update") {
+      await tx.update(schema.teemEvent).set({
+        dateStr: String(values.dateStr ?? ""),
+        pole: String(values.pole ?? ""),
+        sujet: String(values.sujet ?? ""),
+        intervenant: String(values.intervenant ?? "") || null,
+        lieu: String(values.lieu ?? "") || null,
+        statut: String(values.statut ?? "planned"),
+        monthKey: monthKey(values.dateStr),
+      }).where(eq(schema.teemEvent.id, sourceId));
+    } else if (sourceId && (operation === "task.create" || operation === "task.update" || operation === "task.transition")) {
+      const taskValues = {
+        id: sourceId,
+        titre: String(values.titre ?? "Tâche"),
+        detail: String(values.detail ?? "") || null,
+        responsable: String(values.responsable ?? "") || null,
+        deadline: String(values.deadline ?? "") || null,
+        urgent: values.urgent === true,
+        statut: String(values.statut ?? "todo"),
+        createdAt: values.createdAt instanceof Date ? values.createdAt : new Date(),
+        createdBy: typeof values.createdBy === "string" ? values.createdBy : null,
+      };
+      const existing = await tx.select({ id: schema.teemTask.id }).from(schema.teemTask).where(eq(schema.teemTask.id, sourceId)).limit(1);
+      if (existing.length === 0) await tx.insert(schema.teemTask).values(taskValues);
+      else {
+        const { id: _id, createdAt: _createdAt, createdBy: _createdBy, ...changes } = taskValues;
+        await tx.update(schema.teemTask).set(changes).where(eq(schema.teemTask.id, sourceId));
+      }
+    } else if (sourceId && operation === "transaction.create") {
+      const existing = await tx.select({ id: schema.teemTransaction.id }).from(schema.teemTransaction).where(eq(schema.teemTransaction.id, sourceId)).limit(1);
+      if (existing.length === 0) {
+        await tx.insert(schema.teemTransaction).values({
+          id: sourceId,
+          dateStr: String(values.dateStr ?? ""),
+          description: String(values.description ?? ""),
+          montant: String(values.montant ?? "0"),
+          type: String(values.type ?? "debit"),
+          par: String(values.par ?? ""),
+          createdAt: values.createdAt instanceof Date ? values.createdAt : new Date(),
+          createdBy: typeof values.createdBy === "string" ? values.createdBy : null,
+        });
+      }
+    }
+    await tx.insert(schema.auditLog).values({
+      actorType: "human",
+      actorId,
+      action: `teem.${operation}`,
+      resourceType: OPERATION_TABLE[operation as keyof typeof OPERATION_TABLE],
+      resourceId: mutation.id ?? null,
+      before: null,
+      after: operation === "vault.create" ? null : values,
+      metadata: { sourceId: sourceId ?? null, odooResId: mutation.id ?? null },
+    });
+  });
+}
 
 export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   const actor = locals.membre;
@@ -28,10 +119,14 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   const validation = validateTeemPayload(operationRaw, form);
   if (!validation.ok) return new Response(validation.error ?? "Données invalides", { status: 400 });
 
-  const { db, eq, schema } = await import("@kiveclair/db");
+  const { db, schema } = await import("@kiveclair/db");
   const table = (schema as unknown as Record<string,object|undefined>)[OPERATION_TABLE[operationRaw]];
   if (!table) return new Response("Schéma Teem non déployé", { status: 503 });
   const values = normalizeTeemPayload(operationRaw, form);
+  if (operationRaw.endsWith(".create") || operationRaw === "setting.update") {
+    const requestedSourceId = form.get("idempotencyKey") ?? request.headers.get("idempotency-key");
+    values.sourceId = validSourceId(requestedSourceId) ? requestedSourceId : randomUUID();
+  }
   const legacyIdentity = (await listTeemRows("teemLegacyIdentity", 250)).find((row) => Number(row.membreId ?? 0) === actor!.id);
   const legacyActorId = typeof legacyIdentity?.id === "string" ? legacyIdentity.id : undefined;
   const actorColumns: Partial<Record<typeof operationRaw,string>> = {
@@ -53,8 +148,11 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
   if (odooTeemEnabled()) {
     try {
       const mutation = await mutateOdooTeem(operationRaw, values);
-      if (mutation.handled) return redirect(REDIRECTS[operationRaw.split(".")[0]] ?? "/", 303);
-      if (process.env.TEEM_LEGACY_FALLBACK === "false") return new Response("Opération Odoo non disponible", { status: 409 });
+      if (mutation.handled) {
+        await persistOdooProjection(db, schema, operationRaw, values, mutation, actor!.id);
+        return redirect(REDIRECTS[operationRaw.split(".")[0]] ?? "/", 303);
+      }
+      if (process.env.TEEM_LEGACY_FALLBACK !== "true") return new Response("Opération Odoo non disponible", { status: 409 });
     } catch (error) {
       console.error("[teem] mutation Odoo échouée", { operation: operationRaw, error: odooTeemMethodError(error) });
       return new Response("Écriture Odoo non appliquée", { status: 409 });
