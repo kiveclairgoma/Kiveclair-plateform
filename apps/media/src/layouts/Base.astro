@@ -157,7 +157,7 @@ const jsonLd = type === "article" && articleMeta ? {
         </a>
 
         <!-- Menu Hamburger Mobile Button -->
-        <button id="media-mobile-menu-btn" type="button" class="subdomain-mobile-toggle" aria-label="Menu mobile">
+        <button id="media-mobile-menu-btn" type="button" class="subdomain-mobile-toggle" aria-label="Menu mobile" aria-controls="media-mobile-menu-panel" aria-expanded="false">
           <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
@@ -202,6 +202,7 @@ const jsonLd = type === "article" && articleMeta ? {
             var isHidden = panel.hasAttribute("hidden");
             if (isHidden) panel.removeAttribute("hidden");
             else panel.setAttribute("hidden", "");
+            btn.setAttribute("aria-expanded", String(isHidden));
           });
         }
       })();

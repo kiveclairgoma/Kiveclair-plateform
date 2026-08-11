@@ -230,8 +230,8 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
     </section>
   )}
 
-  <section id="catalogue" class="scroll-mt-24 bg-[#111827] px-4 py-16">
-    <div class="mx-auto max-w-6xl">
+  <section id="catalogue" class="scroll-mt-24 w-full min-w-0 bg-[#111827] px-4 py-16">
+    <div class="mx-auto w-full min-w-0 max-w-6xl">
       <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
         <div>
           <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-jaune">{label("catalogue.eyebrow")}</p>
@@ -302,7 +302,7 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
             <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-white/30">{lang === "en" ? "Official destinations" : "Destinations officielles"}</p>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2" id="grille-outils">
+          <div class="grid w-full min-w-0 gap-4 sm:grid-cols-2" id="grille-outils">
             {entries.map(({ outil, meta }, i) => (
               <a
                 href={outil.githubUrl ?? "#"}
@@ -313,7 +313,7 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
                 data-outil-type={meta.type}
                 data-outil-source={meta.source}
                 data-outil-domains={meta.domains.join(" ")}
-                class="group flex min-h-56 min-w-0 flex-col rounded-xl border border-white/10 bg-[#172033] p-5 transition hover:-translate-y-0.5 hover:border-jaune/60 hover:bg-[#1d2940]"
+                class="group flex min-h-56 min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#172033] p-5 transition hover:-translate-y-0.5 hover:border-jaune/60 hover:bg-[#1d2940]"
                 data-reveal
                 style={`--reveal-delay:${Math.min(i * 25, 300)}ms`}
               >
@@ -465,6 +465,15 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
         max-width: 28rem;
         margin-left: auto;
         margin-right: auto;
+      }
+
+      @media (max-width: 20rem) {
+        #grille-outils,
+        #grille-outils > [data-outil] {
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+        }
       }
     }
   </style>

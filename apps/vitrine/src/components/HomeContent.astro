@@ -35,14 +35,14 @@ const images = {
 <div class="flex w-full flex-col">
 
   <!-- ================= HERO ================= -->
-  <section class="relative flex min-h-[90vh] items-center pb-32">
+  <section class="hero-section relative flex flex-col min-h-[90vh] items-center pb-32">
     <!-- Image de fond pleine largeur avec overlay sombre -->
     <div class="absolute inset-0 z-0">
       <img src="/images/PXL_20240928_143447408.NIGHT.jpg" alt="Communauté Kiveclair" class="w-full h-full object-cover" />
       <div class="absolute inset-0 bg-gradient-to-b from-[#111827]/80 via-[#111827]/60 to-[#111827]"></div>
     </div>
 
-    <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 lg:pt-40">
+    <div class="hero-copy relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 lg:pt-40">
       <div class="max-w-3xl">
         <span class="inline-block px-4 py-1.5 rounded-full bg-jaune/20 text-jaune text-sm font-semibold mb-6 backdrop-blur-sm" data-reveal>
           {home.badge}
@@ -62,7 +62,7 @@ const images = {
     </div>
 
     <!-- 3 Cartes superposées (Stats) -->
-    <div class="absolute -bottom-16 left-0 right-0 z-20 px-6">
+    <div class="hero-stats relative z-20 mt-8 w-full px-6 md:absolute md:-bottom-16 md:left-0 md:right-0 md:mt-0">
       <div class="mx-auto max-w-ecran grid grid-cols-1 md:grid-cols-3 gap-6">
         {stats.slice(0,3).map((s, i) => (
           <div class="bg-white rounded-xl shadow-xl p-8 border border-gray-100 flex items-center gap-6" data-reveal style={`--reveal-delay:${400 + i * 100}ms`}>
@@ -80,7 +80,7 @@ const images = {
   </section>
 
   <!-- Espacement pour les cartes superposées -->
-  <div class="h-24 md:h-32 bg-white"></div>
+  <div class="h-8 bg-white md:h-32"></div>
 
   <!-- ================= À PROPOS (MISSION) | Fond Blanc ================= -->
   <section class="bg-white py-20 lg:py-32">
@@ -296,6 +296,34 @@ const images = {
     align-items: center;
     justify-content: center;
   }
+  @media (max-width: 767px) {
+    .hero-section {
+      min-height: auto;
+      align-items: flex-start;
+      padding-bottom: 1.5rem;
+    }
+
+    .hero-stats {
+      margin-top: 2rem;
+      padding-inline: 1rem;
+    }
+
+    .hero-stats > div {
+      gap: 1rem;
+      padding: 1.25rem;
+    }
+
+    .hero-stats > div > div:first-child {
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+
+    .hero-stats p:first-child {
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+  }
+
   @keyframes marquee {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
