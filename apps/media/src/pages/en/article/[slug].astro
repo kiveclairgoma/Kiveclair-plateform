@@ -2,28 +2,85 @@
 import Base from "../../../layouts/Base.astro";
 import ArticleContent from "../../../components/ArticleContent.astro";
 import {
-  getArticles,
-  getArticleBySlug,
-} from "../../../lib/data";
+  getGhostArticleBySlug,
+  isPreviewTokenValid,
+} from "../../../lib/ghost";
+import { getArticleBySlug, type ArticleRow } from "../../../lib/data";
 
-export async function getStaticPaths() {
-  // Résilient : si la base est down, on s'appuie sur le seed pour générer
-  // au moins les pages des articles de démonstration (EN).
-  const { rows } = await getArticles();
-  return rows.map((a) => ({ params: { slug: a.slug } }));
+export const prerender = false;
+
+const slug = Astro.params.slug as string;
+const previewGhost = Astro.url.searchParams.get("preview") === "ghost";
+const previewHeader = Astro.request.headers.get("x-kiveclair-preview-token");
+const previewCookie = Astro.cookies.get("kv_ghost_preview")?.value;
+const previewToken = previewHeader ?? previewCookie;
+const previewEnabled = previewGhost && isPreviewTokenValid(previewToken, slug);
+
+if (previewGhost) {
+  Astro.response.headers.set("cache-control", "no-store, private");
+  Astro.response.headers.set("vary", "Cookie, X-Kiveclair-Preview-Token");
+  Astro.response.headers.set("x-robots-tag", "noindex, nofollow, noarchive, nosnippet");
 }
 
-const { slug } = Astro.params;
-const { row: article, source } = await getArticleBySlug(slug as string);
+let article: ArticleRow | null = null;
+let source: "db" | "ghost" | "seed" = "db";
+
+if (previewGhost && !previewEnabled) {
+  return new Response("Prévisualisation non autorisée", {
+    status: 404,
+    headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive, nosnippet" },
+  });
+}
+
+if (previewEnabled) {
+  article = await getGhostArticleBySlug(slug);
+  if (!article) {
+    return new Response("Prévisualisation Ghost indisponible", {
+      status: 404,
+      headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive, nosnippet" },
+    });
+  }
+  source = "ghost";
+} else {
+  const result = await getArticleBySlug(slug);
+  article = result.row;
+  source = result.source;
+}
 
 if (!article) {
-  return Astro.redirect("/en");
+  return new Response("Article introuvable", { status: 404 });
 }
 
-const title = `${article.titre} — Kiveclair Media`;
-const description = article.contenu.slice(0, 160);
+const title = article.seo?.metaTitle ?? `${article.titre} — Kiveclair Media`;
+const description = article.seo?.metaDescription ?? article.extrait ?? article.contenuTexte ?? article.contenu.slice(0, 160);
+const coverImage = article.seo?.ogImage ?? article.coverImage;
+const canonical = article.seo?.canonicalUrl ?? `https://media.kiveclair.com/article/${article.slug}`;
 ---
 
-<Base lang="en" title={title} description={description}>
+<Base
+  lang="en"
+  title={title}
+  description={description}
+  image={coverImage}
+  imageAlt={article.coverImageAlt ?? article.titre}
+  canonical={canonical}
+  robots={previewEnabled ? "noindex, nofollow, noarchive, nosnippet" : undefined}
+  seo={article.seo}
+  type="article"
+  articleMeta={{
+    datePub: article.datePub,
+    dateUpdated: article.dateUpdated,
+    auteurNom: article.auteurNom,
+    auteurUrl: article.auteurUrl,
+    categorie: article.categorie ?? "Tech",
+    tags: article.tags,
+    slug: article.slug,
+  }}
+>
+  {previewEnabled && (
+    <div class="mb-6 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="status">
+      Prévisualisation Ghost isolée. Cette page est non indexable et la source publique PostgreSQL reste inchangée.
+    </div>
+  )}
   <ArticleContent lang="en" article={article} source={source} />
 </Base>

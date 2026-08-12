@@ -2,6 +2,7 @@
 import { t, type Lang } from "../i18n/utils";
 import type { ArticleRow, VeilleRow } from "../lib/data";
 import { formatDateCourt } from "../lib/data";
+import { stripMarkdown } from "../lib/article-content.mjs";
 import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 interface Props {
@@ -82,12 +83,13 @@ const latestArticles = articles.length > 1 ? articles.slice(1) : [];
 
  <article class="group card-premium flex flex-col overflow-hidden">
           <a href={`${base}/article/${featuredArticle.slug}`} class="block aspect-[16/9] md:aspect-[21/10] overflow-hidden bg-slate-900 relative">
-            <img
-              src={featuredArticle.coverImage ?? "/images/generated/hero_media.png"}
-              alt={featuredArticle.titre}
-              class="h-full w-full object-cover transition duration-700 group-hover:scale-105 opacity-90 group-hover:opacity-100"
-              loading="eager"
-            />
+            {featuredArticle.coverImage ? (
+              <img src={featuredArticle.coverImage} alt={featuredArticle.titre} class="h-full w-full object-cover transition duration-700 group-hover:scale-105 opacity-90 group-hover:opacity-100" loading="eager" />
+            ) : (
+              <div class="flex h-full items-end bg-slate-950 p-6 sm:p-8">
+                <p class="max-w-xl font-title text-2xl font-black leading-tight text-white sm:text-4xl">{featuredArticle.titre}</p>
+              </div>
+            )}
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
             <div class="absolute top-4 left-4 flex gap-2">
               <span class="rounded-full bg-slate-900/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-jaune shadow-sm border border-jaune/30">
@@ -105,7 +107,7 @@ const latestArticles = articles.length > 1 ? articles.slice(1) : [];
               </a>
             </h3>
             <p class="text-base text-slate-600 mb-6 leading-relaxed line-clamp-3">
-              {featuredArticle.contenu}
+              {stripMarkdown(featuredArticle.contenu, 300)}
             </p>
             <div class="flex items-center justify-between border-t border-slate-100 pt-5 text-sm">
               <div class="flex items-center gap-3">
@@ -141,12 +143,13 @@ const latestArticles = articles.length > 1 ? articles.slice(1) : [];
  <article class="group card-premium flex flex-col justify-between p-5">
               <div>
                 <a href={`${base}/article/${a.slug}`} class="block aspect-[16/10] overflow-hidden rounded-lg bg-slate-100 relative mb-4">
-                  <img
-                    src={a.coverImage ?? "/images/IMG-20260426-WA0007.jpg"}
-                    alt={a.titre}
-                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
+                  {a.coverImage ? (
+                    <img src={a.coverImage} alt={a.titre} class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                  ) : (
+                    <div class="flex h-full items-end bg-slate-900 p-5">
+                      <p class="font-title text-lg font-bold leading-snug text-white">{a.titre}</p>
+                    </div>
+                  )}
                   <span class="absolute top-3 left-3 rounded-md bg-slate-900/90 backdrop-blur px-2.5 py-1 text-2xs font-extrabold text-jaune">
                     {a.categorie ?? "Tech"}
                   </span>
@@ -162,7 +165,7 @@ const latestArticles = articles.length > 1 ? articles.slice(1) : [];
                   </a>
                 </h3>
                 <p class="text-xs text-slate-600 line-clamp-3 mb-4 leading-relaxed">
-                  {a.contenu}
+                  {stripMarkdown(a.contenu, 220)}
                 </p>
               </div>
               <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">

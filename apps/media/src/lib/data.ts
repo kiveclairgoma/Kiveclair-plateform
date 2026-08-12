@@ -1,15 +1,27 @@
 /**
  * Couche d'accès aux données Media (Blog, Veille IA, Galerie).
  *
- * Règle d'or : le build STATIQUE ne doit JAMAIS planter si la base est
- * absente ou vide. Toute requête DB passe par `safeQuery()` qui :
- *   1. tente la requête réelle (avec un garde-fou de timeout),
- *   2. en cas d'erreur OU de résultat vide, replonge sur un jeu de seed.
+ * Le média public ne publie que les lignes approuvées issues des sources réelles.
+ * Une base absente renvoie une collection vide plutôt que du contenu de démonstration.
  */
-import { db, schema, eq, asc, desc } from "@kiveclair/db";
-import { getGhostArticles, getGhostArticleBySlug, type GhostArticle } from "./ghost";
+import { db, schema, eq, and, asc, desc } from "@kiveclair/db";
+
 
 export type Pilier = "bitcoin" | "ia" | "open_source" | "entrepreneuriat";
+
+export type ArticleContentFormat = "markdown" | "html";
+
+export interface ArticleSeo {
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  canonicalUrl?: string | null;
+  ogImage?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  twitterImage?: string | null;
+  twitterTitle?: string | null;
+  twitterDescription?: string | null;
+}
 
 export interface ArticleRow {
   id: number;
@@ -19,9 +31,21 @@ export interface ArticleRow {
   categorie: string | null;
   auteurId: number | null;
   auteurNom?: string;
+  auteurSlug?: string;
+  auteurUrl?: string;
   datePub: Date;
+  dateUpdated?: Date;
   statut: string;
-  coverImage?: string;
+  coverImage: string;
+  contenuFormat?: ArticleContentFormat;
+  contenuTexte?: string;
+  extrait?: string | null;
+  tags?: string[];
+  coverImageAlt?: string | null;
+  coverImageCaption?: string | null;
+  seo?: ArticleSeo;
+  ghost?: boolean;
+  ghostId?: string;
   readTime?: string;
 }
 
@@ -37,11 +61,8 @@ export interface VeilleRow {
 
 export interface DataResult<T> {
   rows: T[];
-  source: "db" | "seed";
+  source: "db" | "seed" | "ghost";
 }
-
-const day = 86_400_000;
-const agoDays = (n: number) => new Date(Date.now() - n * day);
 
 /** Garde-fou : ne jamais laisser le build bloquer sur une base lente. */
 async function safeQuery<T>(query: Promise<T[]>, fallback: T[]): Promise<DataResult<T>> {
@@ -67,108 +88,56 @@ function slugify(s: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+function normalizeArticleRow(row: ArticleRow): ArticleRow {
+  return {
+    ...row,
+    datePub: new Date(row.datePub),
+    dateUpdated: row.dateUpdated ? new Date(row.dateUpdated) : undefined,
+    contenuFormat: row.contenuFormat ?? "markdown",
+    tags: row.tags ?? (row.categorie ? [row.categorie] : []),
+  };
+}
+
 const seedArticles: ArticleRow[] = [];
 
-const seedVeille: VeilleRow[] = [
-  {
-    id: 1,
-    date: agoDays(1),
-    source: "Open Hub Kiveclair",
-    titre: "Miroir de paquets Debian & npm déployé à Goma",
-    resume:
-      "Un dépôt local reflète les paquets essentiels pour installer et builder sans dépendre d'une connexion Internet instable. Trois pôles déjà couverts avec des vitesses de téléchargement multipliées par 10.",
-    liens: ["https://hub.kiveclair.com"],
-    statut: "approved",
-  },
-  {
-    id: 2,
-    date: agoDays(3),
-    source: "Bitcoin Club RDC",
-    titre: "Paiements Lightning en direct lors du Meetup Bitcoin à Lubumbashi",
-    resume:
-      "Micro-paiements instantanés et quasi gratuits testés en conditions réelles avec des commerçants partenaires au Katanga.",
-    liens: ["https://events.kiveclair.com"],
-    statut: "approved",
-  },
-  {
-    id: 3,
-    date: agoDays(5),
-    source: "Kiveclair AI Lab",
-    titre: "Sortie de DeepSeek V3 & Llama 3.3 en version locale optimisée",
-    resume:
-      "Benchmark des modèles open-weight légers exécutables sur de petits serveurs locaux sans GPU industriel.",
-    liens: ["https://kiveclair.com"],
-    statut: "approved",
-  },
-];
+const seedVeille: VeilleRow[] = [];
 
 
 
 // ───────────────────────── API publique (résiliente) ─────────────────────────
 
 export async function getArticles(): Promise<DataResult<ArticleRow>> {
-  // 1) Ghost CMS (source principale du blog) — résilient, tableau vide si absent.
-  let ghost: GhostArticle[] = [];
-  try {
-    ghost = await getGhostArticles();
-  } catch {
-    ghost = [];
-  }
-
-  // 2) DB locale + seed de secours (démo) via safeQuery.
-  let dbResult: DataResult<ArticleRow>;
+  // PostgreSQL est la source de vérité unique du Blog public.
   try {
     const query = db
       .select()
       .from(schema.article)
       .where(eq(schema.article.statut, "approved"))
       .orderBy(desc(schema.article.datePub)) as unknown as Promise<ArticleRow[]>;
-    dbResult = await safeQuery(query, seedArticles);
+    const result = await safeQuery(query, seedArticles);
+    return { ...result, rows: result.rows.map(normalizeArticleRow) };
   } catch {
-    dbResult = { rows: seedArticles, source: "seed" };
+    return { rows: [], source: "seed" };
   }
-
-  // 3) Fusion Ghost + DB/seed, dédupliquée par slug, triée par date desc.
-  const seen = new Set<string>();
-  const merged: ArticleRow[] = [];
-  for (const a of [...ghost, ...dbResult.rows]) {
-    if (seen.has(a.slug)) continue;
-    seen.add(a.slug);
-    merged.push(a);
-  }
-  merged.sort((a, b) => new Date(b.datePub).getTime() - new Date(a.datePub).getTime());
-
-  // Source : si Ghost a fourni des articles, on est en "db" (contenu réel).
-  const source: "db" | "seed" = ghost.length > 0 ? "db" : dbResult.source;
-  return { rows: merged, source };
 }
 
 export async function getArticleBySlug(
   slug: string,
 ): Promise<{ row: ArticleRow | null; source: "db" | "seed" }> {
-  // 1) Ghost d'abord.
-  try {
-    const g = await getGhostArticleBySlug(slug);
-    if (g) return { row: g, source: "db" };
-  } catch {
-    /* repli */
-  }
-  // 2) DB locale.
+  // PostgreSQL uniquement, avec le même filtre d'approbation que la liste.
   try {
     const found = (await db
       .select()
       .from(schema.article)
-      .where(eq(schema.article.slug, slug))
+      .where(and(eq(schema.article.slug, slug), eq(schema.article.statut, "approved")))
       .limit(1)) as unknown as ArticleRow[];
     if (found && found.length > 0) {
-      return { row: found[0], source: "db" };
+      return { row: normalizeArticleRow(found[0]), source: "db" };
     }
   } catch {
     /* repli seed */
   }
-  // 3) Seed de démonstration.
-  const fromSeed = seedArticles.find((a) => a.slug === slug) ?? null;
-  return { row: fromSeed, source: "seed" };
+  return { row: null, source: "seed" };
 }
 
 export async function getVeille(): Promise<DataResult<VeilleRow>> {

@@ -8,12 +8,29 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   type?: "website" | "article";
   active?: "accueil" | "veille" | "galerie";
+  robots?: string;
+  canonical?: string;
+  seo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+    canonicalUrl?: string | null;
+    ogImage?: string | null;
+    ogTitle?: string | null;
+    ogDescription?: string | null;
+    twitterImage?: string | null;
+    twitterTitle?: string | null;
+    twitterDescription?: string | null;
+  };
   articleMeta?: {
     datePub?: Date;
+    dateUpdated?: Date;
     auteurNom?: string;
+    auteurUrl?: string;
     categorie?: string;
+    tags?: string[];
     slug?: string;
   };
 }
@@ -22,8 +39,12 @@ const {
   title,
   description,
   image = "https://media.kiveclair.com/images/generated/hero_media.png",
+  imageAlt = "Kiveclair Media",
   type = "website",
   active = "accueil",
+  robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+  canonical,
+  seo,
   articleMeta,
 } = Astro.props;
 
@@ -44,26 +65,36 @@ const altPath =
 const altLang = lang === "en" ? "fr" : "en";
 const altLabel = t(lang, "langLabel." + altLang) as string;
 
-const metaTitle = title ?? (t(lang, "home.metaTitle") as string);
-const metaDesc = description ?? (t(lang, "home.metaDesc") as string);
-const canonicalUrl = new URL(currentPath, "https://media.kiveclair.com").href;
+const metaTitle = seo?.metaTitle ?? title ?? (t(lang, "home.metaTitle") as string);
+const metaDesc = seo?.metaDescription ?? description ?? (t(lang, "home.metaDesc") as string);
+const canonicalUrl = canonical ?? seo?.canonicalUrl ?? new URL(currentPath, "https://media.kiveclair.com").href;
+const socialImage = seo?.ogImage ?? image;
+const ogTitle = seo?.ogTitle ?? metaTitle;
+const ogDescription = seo?.ogDescription ?? metaDesc;
+const twitterImage = seo?.twitterImage ?? socialImage;
+const twitterTitle = seo?.twitterTitle ?? ogTitle;
+const twitterDescription = seo?.twitterDescription ?? ogDescription;
 
 // JSON-LD Structured Data
 const jsonLd = type === "article" && articleMeta ? {
   "@context": "https://schema.org",
   "@type": "NewsArticle",
-  "headline": title,
+  "headline": metaTitle,
   "description": metaDesc,
-  "image": [image],
+  "image": [socialImage],
   "datePublished": articleMeta.datePub?.toISOString(),
+  "dateModified": articleMeta.dateUpdated?.toISOString(),
+  "keywords": articleMeta.tags,
+  "articleSection": articleMeta.categorie,
   "author": [{
-    "@type": "Organization",
+    "@type": "Person",
     "name": articleMeta.auteurNom ?? "Rédaction Kiveclair",
-    "url": "https://kiveclair.com"
+    ...(articleMeta.auteurUrl ? { "url": articleMeta.auteurUrl } : {}),
   }],
   "publisher": {
     "@type": "Organization",
     "name": "Kiveclair Media",
+    "url": "https://media.kiveclair.com",
     "logo": {
       "@type": "ImageObject",
       "url": "https://media.kiveclair.com/images/logo/LOGO%20KIVECLAIR.png"
@@ -93,23 +124,30 @@ const jsonLd = type === "article" && articleMeta ? {
     <title>{metaTitle}</title>
     <meta name="description" content={metaDesc} />
     <link rel="canonical" href={canonicalUrl} />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    {articleMeta?.tags?.map((tag) => <meta name="keywords" content={tag} />) }
+    <meta name="robots" content={robots} />
 
     <!-- OpenGraph / Facebook / WhatsApp -->
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={metaTitle} />
-    <meta property="og:description" content={metaDesc} />
-    <meta property="og:image" content={image} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:site_name" content="Kiveclair Media" />
     <meta property="og:locale" content={lang === "en" ? "en_US" : "fr_FR"} />
+    {articleMeta?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
+    {articleMeta?.datePub && <meta property="article:published_time" content={articleMeta.datePub.toISOString()} />}
+    {articleMeta?.dateUpdated && <meta property="article:modified_time" content={articleMeta.dateUpdated.toISOString()} />}
+    {articleMeta?.auteurNom && <meta property="article:author" content={articleMeta.auteurNom} />}
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@kiveclair" />
-    <meta name="twitter:title" content={metaTitle} />
-    <meta name="twitter:description" content={metaDesc} />
-    <meta name="twitter:image" content={image} />
+    <meta name="twitter:title" content={twitterTitle} />
+    <meta name="twitter:description" content={twitterDescription} />
+    <meta name="twitter:image" content={twitterImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

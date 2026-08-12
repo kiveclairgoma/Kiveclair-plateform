@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Technologies médicales et restauration de la vision</title>
+  <desc id="desc">Illustration Kiveclair Media d’un œil stylisé relié à des signaux médicaux et numériques.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0B0F17"/><stop offset=".58" stop-color="#1B2A41"/><stop offset="1" stop-color="#2C323D"/></linearGradient>
+    <radialGradient id="iris"><stop stop-color="#F2BF30"/><stop offset=".38" stop-color="#00AF91"/><stop offset="1" stop-color="#1B2A41"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1040" cy="440" r="365" fill="#00AF91" opacity=".10" filter="url(#soft)"/>
+  <g transform="translate(525 210)" filter="url(#shadow)">
+    <path d="M0 240C145 10 430-85 690 10c140 50 245 140 340 230-140 205-350 300-530 300S145 445 0 240Z" fill="#D7DCE3" fill-opacity=".94"/>
+    <path d="M0 240C145 10 430-85 690 10c140 50 245 140 340 230-140-112-300-172-510-172S150 128 0 240Z" fill="#fff" fill-opacity=".34"/>
+    <circle cx="520" cy="240" r="190" fill="url(#iris)"/>
+    <circle cx="520" cy="240" r="82" fill="#0B0F17"/>
+    <circle cx="455" cy="165" r="34" fill="#fff" opacity=".78"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 590h180l48-102 84 198 58-96h135" stroke="#F2BF30" stroke-width="14"/>
+    <path d="M1180 145h105v100h105v105" stroke="#00AF91" stroke-width="10" opacity=".75"/>
+    <path d="M1290 690h120M1350 630v120" stroke="#D7DCE3" stroke-width="10" opacity=".55"/>
+  </g>
+  <g transform="translate(95 130)">
+    <rect width="340" height="235" rx="24" fill="#141B28" stroke="#F2BF30" stroke-opacity=".34"/>
+    <circle cx="72" cy="72" r="26" fill="#00AF91"/>
+    <rect x="120" y="58" width="160" height="18" rx="9" fill="#D7DCE3" opacity=".7"/>
+    <rect x="52" y="125" width="238" height="13" rx="7" fill="#D7DCE3" opacity=".38"/>
+    <rect x="52" y="162" width="200" height="13" rx="7" fill="#D7DCE3" opacity=".25"/>
+  </g>
+  <text x="90" y="70" fill="#F2BF30" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="5">KIVECLAIR MEDIA · SANTÉ &amp; IA</text>
+</svg>
