@@ -57,7 +57,7 @@
         <field name="name">Teem API — partenaires gérés de la société courante</field>
         <field name="model_id" ref="base.model_res_partner"/>
         <field name="groups" eval="[(4, ref('kiveclair_teem.group_kiveclair_teem_api'))]"/>
-        <field name="domain_force">[('kiveclair_teem_managed', '=', True), ('kiveclair_teem_archive_linked', '=', True), ('company_id', '=', user.company_id.id)]</field>
+        <field name="domain_force">['|', ('id', '=', user.partner_id.id), '&amp;', '&amp;', ('kiveclair_teem_managed', '=', True), ('kiveclair_teem_archive_linked', '=', True), ('company_id', '=', user.company_id.id)]</field>
         <field name="perm_read" eval="1"/>
         <field name="perm_write" eval="0"/>
         <field name="perm_create" eval="0"/>

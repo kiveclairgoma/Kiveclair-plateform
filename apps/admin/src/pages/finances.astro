@@ -21,6 +21,78 @@ const usdtFonds = setting("fonds_operationnel", "240");
 const debitTotal = transactions
   .filter((row) => field(row, "type") === "debit")
   .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+const creditTotal = transactions
+  .filter((row) => field(row, "type") === "credit")
+  .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+
+const MONTH_NAMES_FR = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
+];
+
+function parseMonthKey(dateStr: string): { key: string; label: string } {
+  if (!dateStr || dateStr === "—") {
+    return { key: "0000-00", label: "Date non spécifiée" };
+  }
+  const isoMatch = dateStr.match(/^(\d{4})-(\d{1,2})/);
+  if (isoMatch) {
+    const y = parseInt(isoMatch[1], 10);
+    const m = parseInt(isoMatch[2], 10);
+    const label = `${MONTH_NAMES_FR[m - 1] || m} ${y}`;
+    return { key: `${y}-${String(m).padStart(2, "0")}`, label };
+  }
+  const frMatch = dateStr.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (frMatch) {
+    const y = parseInt(frMatch[3], 10);
+    const m = parseInt(frMatch[2], 10);
+    const label = `${MONTH_NAMES_FR[m - 1] || m} ${y}`;
+    return { key: `${y}-${String(m).padStart(2, "0")}`, label };
+  }
+  const d = new Date(dateStr);
+  if (!isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const label = `${MONTH_NAMES_FR[m - 1]} ${y}`;
+    return { key: `${y}-${String(m).padStart(2, "0")}`, label };
+  }
+  return { key: "0000-00", label: "Autres dates" };
+}
+
+interface MonthGroup {
+  key: string;
+  label: string;
+  totalDebit: number;
+  totalCredit: number;
+  transactions: typeof transactions;
+}
+
+const groupsMap = new Map<string, MonthGroup>();
+
+for (const tx of transactions) {
+  const dStr = field(tx, "dateStr", "date");
+  const { key, label } = parseMonthKey(dStr);
+  let group = groupsMap.get(key);
+  if (!group) {
+    group = {
+      key,
+      label,
+      totalDebit: 0,
+      totalCredit: 0,
+      transactions: [],
+    };
+    groupsMap.set(key, group);
+  }
+  group.transactions.push(tx);
+  const isDebit = field(tx, "type") === "debit";
+  const montant = Number(field(tx, "montant", "amount")) || 0;
+  if (isDebit) {
+    group.totalDebit += montant;
+  } else {
+    group.totalCredit += montant;
+  }
+}
+
+const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.localeCompare(a.key));
 ---
 
 <Admin title="Finances & Trésorerie — Kiveclair Admin" active="finances">
@@ -29,7 +101,7 @@ const debitTotal = transactions
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <h1 class="font-title text-3xl font-extrabold text-gray-900 tracking-tight">Finances & Trésorerie</h1>
-        <p class="text-sm text-gray-500 font-medium mt-1">Gestion du portefeuille et des fonds opérationnels</p>
+        <p class="text-sm text-gray-500 font-medium mt-1">Gestion du portefeuille, dépenses mensuelles et fonds opérationnels</p>
       </div>
       <button
         id="toggle-tx-modal"
@@ -40,7 +112,7 @@ const debitTotal = transactions
       </button>
     </div>
 
-    <!-- 3 Cartes Métriques (Du grand Teem) -->
+    <!-- 3 Cartes Métriques Principales -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <!-- Carte 1: Cold Wallet BTC -->
       <div class="relative overflow-hidden rounded-2xl bg-[#111827] p-6 text-white shadow-xl border border-gray-800">
@@ -58,16 +130,26 @@ const debitTotal = transactions
 
       <!-- Carte 2: Fonds Opérationnel USDT -->
       <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Fonds Opérationnel</span>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Fonds Opérationnel</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+            USDT
+          </span>
+        </div>
         <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${usdtFonds}</p>
-        <p class="mt-1 text-xs text-gray-500 font-medium">USDT (2 mois de couverture)</p>
+        <p class="mt-1 text-xs text-gray-500 font-medium">Réserve de couverture opérationnelle (2 mois)</p>
       </div>
 
-      <!-- Carte 3: Dépenses Totales -->
+      <!-- Carte 3: Dépenses Totales & Entrées -->
       <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
-        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Dépenses</span>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-red-600">Dépenses Cumulées</span>
+          {creditTotal > 0 && (
+            <span class="text-xs font-bold text-emerald-600">+${creditTotal.toFixed(1)} entrées</span>
+          )}
+        </div>
         <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${debitTotal.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</p>
-        <p class="mt-1 text-xs text-gray-500 font-medium">Total débits enregistrés</p>
+        <p class="mt-1 text-xs text-gray-500 font-medium">{transactions.length} transactions enregistrées au total</p>
       </div>
     </div>
 
@@ -75,7 +157,7 @@ const debitTotal = transactions
     <div id="tx-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
       <div class="flex items-center justify-between mb-4">
         <h2 class="font-title text-lg font-bold text-gray-900">Nouvelle transaction</h2>
-        <button id="close-tx-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer </button>
+        <button id="close-tx-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
       </div>
       <form method="post" action="/api/teem/transaction.create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
@@ -89,8 +171,8 @@ const debitTotal = transactions
         <div>
           <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Type</label>
           <select name="type" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none">
-            <option value="debit">Dépense (Débit)</option>
-            <option value="credit">Revenu (Crédit)</option>
+            <option value="debit">Dépense (Sortie / Débit)</option>
+            <option value="credit">Revenu (Entrée / Crédit)</option>
           </select>
         </div>
         <div>
@@ -102,7 +184,7 @@ const debitTotal = transactions
           <input name="dateStr" type="date" required class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
         </div>
         <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
-          <button type="submit" class="rounded-xl bg-jaune px-6 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 transition">Enregistrer la transaction</button>
+          <button type="submit" class="rounded-xl bg-jaune px-6 py-2.5 text-sm font-bold text-gray-900 hover:bg-amber-400 transition cursor-pointer">Enregistrer la transaction</button>
         </div>
       </form>
     </div>
@@ -110,19 +192,19 @@ const debitTotal = transactions
     <!-- Grille Principale 2 Colonnes -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-      <!-- Colonne Gauche: Stratégie de Couverture & Swaps (5 colonnes) -->
-      <div class="lg:col-span-5 space-y-6">
+      <!-- Colonne Gauche: Stratégie de Couverture & Swaps (4 colonnes) -->
+      <div class="lg:col-span-4 space-y-6">
         <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
           <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Stratégie de Couverture</span>
           <p class="text-sm text-gray-600 leading-relaxed">
-            Pour éviter l'impact de la volatilité de Bitcoin sur nos opérations locales, nous effectuons un <strong class="text-gray-900">Swap vers USDT</strong> pour couvrir 2 mois de budget d'avance.
+            Pour neutraliser l'impact de la volatilité de Bitcoin sur nos opérations locales, nous effectuons un <strong class="text-gray-900">Swap vers USDT</strong> garantissant 2 mois de budget d'avance.
           </p>
         </div>
 
         <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Historique des Swaps</h2>
-            <button id="toggle-swap-form" class="text-xs font-bold text-amber-600 hover:underline">+ Nouveau Swap</button>
+            <button id="toggle-swap-form" class="text-xs font-bold text-amber-600 hover:underline cursor-pointer">+ Nouveau Swap</button>
           </div>
 
           <!-- Formulaire Swap masquable -->
@@ -139,7 +221,7 @@ const debitTotal = transactions
               <label class="block text-xs font-medium text-gray-600">Date</label>
               <input name="dateStr" type="date" required class="w-full rounded-lg border border-gray-300 p-2 text-xs" />
             </div>
-            <button class="w-full rounded-lg bg-gray-900 py-2 text-xs font-bold text-white">Enregistrer le Swap</button>
+            <button class="w-full rounded-lg bg-gray-900 py-2 text-xs font-bold text-white cursor-pointer">Enregistrer le Swap</button>
           </form>
 
           <!-- Liste des Swaps -->
@@ -151,7 +233,7 @@ const debitTotal = transactions
                 <div class="flex items-center justify-between rounded-xl bg-gray-50 p-4 border border-gray-100">
                   <div>
                     <p class="font-title text-sm font-bold text-gray-900">
-                      {field(s, "btcAmount")} ₿ — ${field(s, "usdtAmount")}
+                      {field(s, "btcAmount")} ₿ → ${field(s, "usdtAmount")}
                     </p>
                     <p class="text-xs text-gray-400 mt-0.5">
                       {field(s, "dateStr", "createdAt")} · par {field(s, "createdByName", "Auteur") || "Membre"}
@@ -167,56 +249,108 @@ const debitTotal = transactions
         </div>
       </div>
 
-      <!-- Colonne Droite: Registre des Transactions (7 colonnes) -->
-      <div class="lg:col-span-7">
-        <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Registre des Transactions (USDT)</h2>
-            <span class="text-xs font-medium text-gray-400">{transactions.length} entrées</span>
+      <!-- Colonne Droite: Registre Mensuel Accordéon des Transactions (8 colonnes) -->
+      <div class="lg:col-span-8 space-y-4">
+        <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 pb-4">
+            <div>
+              <h2 class="font-title text-base font-bold text-gray-900 uppercase tracking-wider">Dépenses & Sorties Mensuelles</h2>
+              <p class="text-xs text-gray-500 mt-0.5">Cliquez sur un mois pour afficher ou masquer le détail des dépenses.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">{monthlyGroups.length} mois</span>
+              <button id="btn-expand-all" class="text-xs font-bold text-gray-700 hover:text-gray-900 px-2 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 transition cursor-pointer">Tout déplier</button>
+              <button id="btn-collapse-all" class="text-xs font-bold text-gray-700 hover:text-gray-900 px-2 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 transition cursor-pointer">Tout replier</button>
+            </div>
           </div>
 
-          {transactions.length === 0 ? (
+          {monthlyGroups.length === 0 ? (
             <div class="py-12 text-center text-sm text-gray-400">Aucune transaction enregistrée.</div>
           ) : (
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm">
-                <thead>
-                  <tr class="border-b border-gray-100 text-xs font-bold uppercase tracking-wider text-gray-400">
-                    <th class="pb-3">Date</th>
-                    <th class="pb-3">Description</th>
-                    <th class="pb-3">Montant</th>
-                    <th class="pb-3">Catégorie</th>
-                    <th class="pb-3">Par</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-50">
-                  {transactions.map((tx) => {
-                    const isDebit = field(tx, "type") === "debit";
-                    const montant = Number(field(tx, "montant", "amount")) || 0;
-                    return (
-                      <tr class="hover:bg-gray-50/80 transition-colors">
-                        <td class="py-3.5 text-xs text-gray-500 font-medium whitespace-nowrap">
-                          {field(tx, "dateStr", "date")}
-                        </td>
-                        <td class="py-3.5 font-medium text-gray-900">
-                          {field(tx, "description")}
-                        </td>
-                        <td class={`py-3.5 font-bold ${isDebit ? "text-red-500" : "text-emerald-600"}`}>
-                          {isDebit ? "-" : "+"}${montant.toFixed(1)}
-                        </td>
-                        <td class="py-3.5">
-                          <span class="inline-block rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-bold text-blue-600">
-                            {field(tx, "categorie", "category") || "Général"}
-                          </span>
-                        </td>
-                        <td class="py-3.5 text-xs text-gray-500">
-                          {field(tx, "createdByName", "par") || "Mosengo"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div class="mt-4 space-y-3" id="monthly-accordion-container">
+              {monthlyGroups.map((group, index) => {
+                const isFirst = index === 0;
+                return (
+                  <div class="month-group rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs transition-all">
+                    <!-- En-tête cliquable du mois -->
+                    <button
+                      type="button"
+                      class="month-toggle w-full flex items-center justify-between p-4 bg-gray-50/70 hover:bg-gray-100/80 transition-colors text-left cursor-pointer"
+                      aria-expanded={isFirst ? "true" : "false"}
+                    >
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div>
+                          <h3 class="font-title text-sm font-extrabold text-gray-900">{group.label}</h3>
+                          <span class="text-xs text-gray-500 font-medium">{group.transactions.length} opération{group.transactions.length > 1 ? "s" : ""}</span>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-4">
+                        <div class="text-right">
+                          <p class="font-title text-sm font-extrabold text-red-600">
+                            -${group.totalDebit.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
+                          </p>
+                          {group.totalCredit > 0 && (
+                            <p class="text-[11px] font-bold text-emerald-600">
+                              +${group.totalCredit.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
+                            </p>
+                          )}
+                        </div>
+                        <svg class="month-chevron w-5 h-5 text-gray-400 transition-transform duration-200 transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                      </div>
+                    </button>
+
+                    <!-- Détail déroulant des dépenses du mois -->
+                    <div class={`month-content ${isFirst ? "" : "hidden"} border-t border-gray-100`}>
+                      <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                          <thead>
+                            <tr class="border-b border-gray-100 bg-gray-50/40 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                              <th class="py-2.5 px-4">Date</th>
+                              <th class="py-2.5 px-4">Description</th>
+                              <th class="py-2.5 px-4">Montant</th>
+                              <th class="py-2.5 px-4">Catégorie</th>
+                              <th class="py-2.5 px-4">Auteur</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-gray-100">
+                            {group.transactions.map((tx) => {
+                              const isDebit = field(tx, "type") === "debit";
+                              const montant = Number(field(tx, "montant", "amount")) || 0;
+                              return (
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                  <td class="py-3 px-4 text-xs text-gray-500 font-medium whitespace-nowrap">
+                                    {field(tx, "dateStr", "date")}
+                                  </td>
+                                  <td class="py-3 px-4 font-semibold text-gray-900">
+                                    {field(tx, "description")}
+                                  </td>
+                                  <td class={`py-3 px-4 font-bold whitespace-nowrap ${isDebit ? "text-red-500" : "text-emerald-600"}`}>
+                                    {isDebit ? "-" : "+"}${montant.toFixed(1)}
+                                  </td>
+                                  <td class="py-3 px-4">
+                                    <span class="inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700 border border-blue-100">
+                                      {field(tx, "categorie", "category") || "Général"}
+                                    </span>
+                                  </td>
+                                  <td class="py-3 px-4 text-xs text-gray-500">
+                                    {field(tx, "createdByName", "par") || "Mosengo"}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -227,6 +361,7 @@ const debitTotal = transactions
 
   <script is:inline>
     (function () {
+      // Modal Transaction
       var btn = document.getElementById("toggle-tx-modal");
       var modal = document.getElementById("tx-modal");
       var closeBtn = document.getElementById("close-tx-modal");
@@ -241,11 +376,66 @@ const debitTotal = transactions
         });
       }
 
+      // Formulaire Swap
       var swapBtn = document.getElementById("toggle-swap-form");
       var swapForm = document.getElementById("swap-form");
       if (swapBtn && swapForm) {
         swapBtn.addEventListener("click", function () {
           swapForm.classList.toggle("hidden");
+        });
+      }
+
+      // Accordéons Mensuels
+      var toggles = document.querySelectorAll(".month-toggle");
+      toggles.forEach(function (toggle) {
+        var content = toggle.nextElementSibling;
+        var chevron = toggle.querySelector(".month-chevron");
+        var isExpanded = toggle.getAttribute("aria-expanded") === "true";
+        if (isExpanded && chevron) {
+          chevron.classList.add("rotate-180");
+        }
+
+        toggle.addEventListener("click", function () {
+          var isCurrentlyOpen = !content.classList.contains("hidden");
+          if (isCurrentlyOpen) {
+            content.classList.add("hidden");
+            toggle.setAttribute("aria-expanded", "false");
+            if (chevron) chevron.classList.remove("rotate-180");
+          } else {
+            content.classList.remove("hidden");
+            toggle.setAttribute("aria-expanded", "true");
+            if (chevron) chevron.classList.add("rotate-180");
+          }
+        });
+      });
+
+      // Tout déplier / Tout replier
+      var btnExpandAll = document.getElementById("btn-expand-all");
+      var btnCollapseAll = document.getElementById("btn-collapse-all");
+
+      if (btnExpandAll) {
+        btnExpandAll.addEventListener("click", function () {
+          document.querySelectorAll(".month-content").forEach(function (el) {
+            el.classList.remove("hidden");
+          });
+          document.querySelectorAll(".month-toggle").forEach(function (btn) {
+            btn.setAttribute("aria-expanded", "true");
+            var chev = btn.querySelector(".month-chevron");
+            if (chev) chev.classList.add("rotate-180");
+          });
+        });
+      }
+
+      if (btnCollapseAll) {
+        btnCollapseAll.addEventListener("click", function () {
+          document.querySelectorAll(".month-content").forEach(function (el) {
+            el.classList.add("hidden");
+          });
+          document.querySelectorAll(".month-toggle").forEach(function (btn) {
+            btn.setAttribute("aria-expanded", "false");
+            var chev = btn.querySelector(".month-chevron");
+            if (chev) chev.classList.remove("rotate-180");
+          });
         });
       }
     })();
