@@ -23,7 +23,7 @@ const callAI = node({
       sendHeaders: true,
       headerParameters: {
         parameters: [
-          { name: 'Authorization', value: 'Bearer sk-b0569effe3ce47b1ad51585fef0422ee' },
+          { name: 'Authorization', value: "={{ $env.DEEPSEEK_API_KEY ? 'Bearer ' + $env.DEEPSEEK_API_KEY : '' }}" },
           { name: 'Content-Type', value: 'application/json' },
         ],
       },
@@ -50,7 +50,8 @@ const signCallback = node({
     parameters: {
       jsCode: `
 const crypto = require('crypto');
-const secret = 'kiveclair_hmac_secret_key_prod_2026!';
+const secret = $env.N8N_WEBHOOK_SECRET;
+if (!secret) throw new Error('N8N_WEBHOOK_SECRET missing');
 const timestamp = Math.floor(Date.now() / 1000).toString();
 
 // Données du webhook original

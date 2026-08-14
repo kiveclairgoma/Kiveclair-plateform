@@ -1,6 +1,10 @@
+import { resolveDeepSeekModel, resolveOpenAiModel, resolveOpenRouterModel } from "./ai-model-policy.mjs";
+
 export interface AiCompletionMetrics {
-  provider: "deepseek" | "openai" | "openrouter" | "database";
+  provider: "hermes" | "deepseek" | "openai" | "openrouter" | "database";
   model: string;
+  runtime?: "hermes-docker";
+  sessionId?: string | null;
   latencyMs: number;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -53,7 +57,7 @@ function configuredProviders(): ProviderConfig[] {
       provider: "deepseek",
       apiKey: process.env.DEEPSEEK_API_KEY,
       url: "https://api.deepseek.com/v1/chat/completions",
-      model: process.env.DEEPSEEK_MODEL || "deepseek-v4-flash",
+      model: resolveDeepSeekModel(process.env.DEEPSEEK_MODEL),
     });
   }
   if (process.env.OPENAI_API_KEY) {
@@ -61,7 +65,7 @@ function configuredProviders(): ProviderConfig[] {
       provider: "openai",
       apiKey: process.env.OPENAI_API_KEY,
       url: "https://api.openai.com/v1/chat/completions",
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model: resolveOpenAiModel(process.env.OPENAI_MODEL),
     });
   }
   if (process.env.OPENROUTER_API_KEY) {
@@ -69,7 +73,7 @@ function configuredProviders(): ProviderConfig[] {
       provider: "openrouter",
       apiKey: process.env.OPENROUTER_API_KEY,
       url: "https://openrouter.ai/api/v1/chat/completions",
-      model: process.env.OPENROUTER_MODEL || "deepseek/deepseek-chat",
+      model: resolveOpenRouterModel(process.env.OPENROUTER_MODEL),
     });
   }
   return providers;

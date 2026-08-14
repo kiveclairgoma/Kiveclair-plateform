@@ -2,7 +2,8 @@
 import Base from "../../layouts/Base.astro";
 import ArticleContent from "../../components/ArticleContent.astro";
 import { getGhostArticleBySlug, isPreviewTokenValid } from "../../lib/ghost";
-import { getArticleBySlug, type ArticleRow } from "../../lib/data";
+import { getPublicArticleBySlug } from "../../lib/content-source";
+import type { ArticleRow } from "../../lib/data";
 
 export const prerender = false;
 
@@ -39,7 +40,7 @@ if (previewEnabled) {
   }
   source = "ghost";
 } else {
-  const result = await getArticleBySlug(slug);
+  const result = await getPublicArticleBySlug(slug);
   article = result.row;
   source = result.source;
 }
@@ -52,7 +53,7 @@ const title = article.seo?.metaTitle ?? `${article.titre} — Kiveclair Media`;
 const description = article.seo?.metaDescription ?? article.extrait ?? article.contenuTexte ?? article.contenu.slice(0, 160).replace(/\n/g, " ");
 const coverImage = article.seo?.ogImage ?? article.coverImage;
 const canonical = article.seo?.canonicalUrl ?? `https://media.kiveclair.com/article/${article.slug}`;
-const isPreview = source === "ghost";
+const isPreview = previewEnabled;
 ---
 
 <Base
@@ -79,5 +80,5 @@ const isPreview = source === "ghost";
       Prévisualisation Ghost isolée. Cette page est non indexable et la source publique PostgreSQL reste inchangée.
     </div>
   )}
-  <ArticleContent lang="fr" article={article} source={source} />
+  <ArticleContent lang="fr" article={article} source={source} preview={isPreview} />
 </Base>

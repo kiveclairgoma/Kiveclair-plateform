@@ -1,6 +1,6 @@
 import { db } from "@kiveclair/db";
 import { parcours, module as moduleTable, lecon } from "@kiveclair/db/schema";
-import { eq, asc } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 
 /**
  * Données statiques de secours (seed).
@@ -38,10 +38,19 @@ type LeconRow = {
   ordre: number;
 };
 
+/** Pages officielles des formations partenaires. Les autres parcours restent hébergés par Kiveclair. */
+export const URLS_FORMATIONS_EXTERNES: Record<string, string> = {
+  btc101: "https://planb.academy/en/courses/btc101",
+  econ201: "https://planb.academy/en/courses/eco201",
+  dev301: "https://planb.academy/en/courses/pro101",
+  "prompt-engineering-openai": "https://www.deeplearning.ai/courses/chatgpt-prompt-eng",
+  "claude-anthropic": "https://anthropic.skilljar.com/claude-101",
+};
+
 export const SEED_PARCOURS: ParcoursRow[] = [
   {
     id: 1,
-    titre: "Bitcoin Fundamentals (Plan B Network)",
+    titre: "The Bitcoin Journey — BTC101 (Plan B Network)",
     slug: "btc101",
     pilier: "bitcoin",
     niveau: "Débutant",
@@ -52,13 +61,13 @@ export const SEED_PARCOURS: ParcoursRow[] = [
   },
   {
     id: 2,
-    titre: "Bitcoin Economics (Plan B Network)",
+    titre: "Austrian School of Economics Fundamentals (Plan B Network)",
     slug: "econ201",
     pilier: "bitcoin",
     niveau: "Intermédiaire",
     langue: "en",
     description:
- "Comprenez l'économie de Bitcoin : école autrichienne, théorie monétaire et raisons derrière l'expression « or numérique ».",
+      "Découvrez les fondamentaux de l'école autrichienne d'économie, la théorie monétaire et leur rapport avec Bitcoin.",
     cover: "/images/events/conference_joie_plaza.png",
   },
   {
@@ -69,23 +78,23 @@ export const SEED_PARCOURS: ParcoursRow[] = [
     niveau: "Intermédiaire",
     langue: "en",
     description:
-      "Formation officielle DeepLearning.AI en partenariat avec OpenAI. Apprenez à utiliser les LLMs pour construire des applications et automatiser des tâches. Certificat officiel.",
+      "Cours DeepLearning.AI en partenariat avec OpenAI. Les vidéos sont accessibles gratuitement ; le certificat et les activités évaluées nécessitent un abonnement Pro.",
     cover: "/images/events/trezor_academy.png",
   },
   {
     id: 4,
-    titre: "Maîtriser Claude 3 (Anthropic)",
+    titre: "Claude 101 (Anthropic Academy)",
     slug: "claude-anthropic",
     pilier: "ia",
-    niveau: "Intermédiaire",
-    langue: "fr",
+    niveau: "Débutant",
+    langue: "en",
     description:
-      "Le guide officiel pour utiliser les modèles de la famille Claude 3 d'Anthropic. Découvrez les meilleures pratiques pour des interactions complexes, l'analyse de documents et le code.",
+      "Cours officiel Anthropic Academy pour utiliser Claude au quotidien, comprendre ses fonctionnalités essentielles et accéder aux ressources avancées.",
     cover: "/images/generated/hero.png",
   },
   {
     id: 5,
-    titre: "Bitcoin Development (Plan B Network)",
+    titre: "Bitcoin Development Fundamentals (Plan B Network)",
     slug: "dev301",
     pilier: "bitcoin",
     niveau: "Avancé",
@@ -93,17 +102,6 @@ export const SEED_PARCOURS: ParcoursRow[] = [
     description:
       "Cours avancé pour les développeurs. Maîtrisez le protocole Bitcoin, les scripts, les transactions PSBT, et commencez à coder vos propres portefeuilles et outils.",
     cover: "/images/events/meetup_pizza_day.png",
-  },
-  {
-    id: 6,
-    titre: "Créer son entreprise tech en Open Source",
-    slug: "entreprise-tech-open-source",
-    pilier: "entrepreneuriat",
-    niveau: "Intermédiaire",
-    langue: "fr",
-    description:
-      "De l'idée à la rentabilité : comment structurer et financer une startup basée sur des technologies open source en Afrique.",
-    cover: null,
   },
 ];
 
@@ -118,10 +116,6 @@ export const SEED_MODULES: ModuleRow[] = [
   { id: 8, parcoursId: 4, titre: "Monter sa routine de veille", ordre: 1 },
   { id: 9, parcoursId: 5, titre: "Lire du code existant", ordre: 1 },
   { id: 10, parcoursId: 5, titre: "Proposer sa contribution", ordre: 2 },
-  { id: 11, parcoursId: 6, titre: "Valider le besoin", ordre: 1 },
-  { id: 12, parcoursId: 6, titre: "Trouver ses premiers clients", ordre: 2 },
-  { id: 13, parcoursId: 7, titre: "Cadrer en 2 heures", ordre: 1 },
-  { id: 14, parcoursId: 7, titre: "Builder et démo", ordre: 2 },
 ];
 
 export const SEED_LECONS: LeconRow[] = [
@@ -137,10 +131,6 @@ export const SEED_LECONS: LeconRow[] = [
   { id: 10, moduleId: 8, titre: "Trois sources, une routine", type: "lecture", contenu: "Construire une veille qui tient dans 30 minutes.", mediaUrl: null, ressources: [], ordre: 1 },
   { id: 11, moduleId: 9, titre: "Lire un dépôt GitHub", type: "tutoriel", contenu: "Issues, README, historique : où regarder.", mediaUrl: null, ressources: [], ordre: 1 },
   { id: 12, moduleId: 10, titre: "Ouvrir sa première PR", type: "pratique", contenu: "Fork, branche, commit, pull request.", mediaUrl: null, ressources: [], ordre: 1 },
-  { id: 13, moduleId: 11, titre: "Parler à 5 personnes réelles", type: "pratique", contenu: "Valider avant de coder.", mediaUrl: null, ressources: [], ordre: 1 },
-  { id: 14, moduleId: 12, titre: "La première vente compte", type: "lecture", contenu: "Trouver ses premiers clients à Goma.", mediaUrl: null, ressources: [], ordre: 1 },
-  { id: 15, moduleId: 13, titre: "Cadrer le problème en 2h", type: "pratique", contenu: "Post-it, personne cible, critère de réussite.", mediaUrl: null, ressources: [], ordre: 1 },
-  { id: 16, moduleId: 14, titre: "Builder et démo dimanche", type: "pratique", contenu: "MVP, démo de 3 minutes, retours.", mediaUrl: null, ressources: [], ordre: 1 },
 ];
 
 export type ParcoursAvecModules = ParcoursRow & {
@@ -148,19 +138,21 @@ export type ParcoursAvecModules = ParcoursRow & {
 };
 
 /**
- * Récupère tous les parcours depuis la DB.
- * Fallback sur le seed si la DB est injoignable ou vide.
+ * Récupère uniquement les parcours approuvés depuis la DB.
  */
 export async function getParcours(): Promise<ParcoursRow[]> {
   try {
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("DB_TIMEOUT")), 1500)
     );
-    const data = await Promise.race([db.select().from(parcours), timeout]);
+    const data = await Promise.race([
+      db.select().from(parcours).where(eq(parcours.statut, "approved")),
+      timeout,
+    ]);
     if (data && data.length > 0) return data as ParcoursRow[];
-    return SEED_PARCOURS;
+    return [];
   } catch {
-    return SEED_PARCOURS;
+    return [];
   }
 }
 
@@ -172,7 +164,10 @@ export async function getParcoursParSlug(
   slug: string
 ): Promise<ParcoursAvecModules | null> {
   try {
-    const found = await db.select().from(parcours).where(eq(parcours.slug, slug));
+    const found = await db
+      .select()
+      .from(parcours)
+      .where(and(eq(parcours.slug, slug), eq(parcours.statut, "approved")));
     if (found && found.length > 0) {
       const p = found[0] as ParcoursRow;
       const mods = await db
@@ -195,19 +190,7 @@ export async function getParcoursParSlug(
   } catch {
     // DB injoignable : on bascule sur le seed.
   }
-  // Fallback seed
-  const seedP = SEED_PARCOURS.find((p) => p.slug === slug);
-  if (!seedP) return null;
-  const mods = SEED_MODULES.filter((m) => m.parcoursId === seedP.id).sort(
-    (a, b) => a.ordre - b.ordre
-  );
-  const modulesAvecLecons = mods.map((m) => ({
-    module: m,
-    lecons: SEED_LECONS.filter((l) => l.moduleId === m.id).sort(
-      (a, b) => a.ordre - b.ordre
-    ),
-  }));
-  return { ...seedP, modules: modulesAvecLecons };
+  return null;
 }
 
 /** Labels lisibles des piliers (pour l'affichage et les filtres). */

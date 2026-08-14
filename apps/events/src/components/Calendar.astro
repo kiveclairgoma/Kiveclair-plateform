@@ -1,77 +1,102 @@
 ---
-import { t, type Lang } from "../i18n/utils";
+import type { Lang } from "../i18n/utils";
 import type { EvenementRow } from "../lib/data";
 
 interface Props {
   lang: Lang;
   events: EvenementRow[];
 }
+
 const { lang, events } = Astro.props;
-
-// Simple calendar for the current month.
 const today = new Date();
-const year = today.getFullYear();
-const month = today.getMonth();
+const locale = lang === "fr" ? "fr-FR" : "en-US";
+const weekDays = lang === "fr"
+  ? ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+  : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// Get first day of month and number of days
-const firstDay = new Date(year, month, 1).getDay();
-const daysInMonth = new Date(year, month + 1, 0).getDate();
+const monthKeys = [...new Set(events.map((event) => {
+  const date = new Date(event.date);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}))].sort();
 
-// Convert day 0 (Sunday) to day 6, and 1-6 to 0-5 to start on Monday
-const startDay = firstDay === 0 ? 6 : firstDay - 1;
+if (monthKeys.length === 0) {
+  monthKeys.push(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`);
+}
 
-const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-const blanks = Array.from({ length: startDay }, () => null);
-const calendarGrid = [...blanks, ...days];
-
-const monthNames = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
-];
-const monthNamesEn = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
-const currentMonthName = lang === "fr" ? monthNames[month] : monthNamesEn[month];
-
-const weekDays = lang === "fr" ? ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-// Helper to check if a day has an event
-const hasEvent = (day: number) => {
-  return events.some(e => {
-    const ed = new Date(e.date);
-    return ed.getFullYear() === year && ed.getMonth() === month && ed.getDate() === day;
+const monthGroups = monthKeys.map((key) => {
+  const [year, monthNumber] = key.split("-").map(Number);
+  const month = monthNumber - 1;
+  const firstDay = new Date(year, month, 1).getDay();
+  const startDay = firstDay === 0 ? 6 : firstDay - 1;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthEvents = events.filter((event) => {
+    const date = new Date(event.date);
+    return date.getFullYear() === year && date.getMonth() === month;
   });
-};
+  return {
+    key,
+    year,
+    month,
+    label: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(year, month, 1)),
+    grid: [...Array.from({ length: startDay }, () => null), ...Array.from({ length: daysInMonth }, (_, index) => index + 1)],
+    events: monthEvents,
+  };
+});
 ---
 
-<div class="card-premium mt-8 mx-auto w-full max-w-4xl p-4 sm:p-6">
-  <div class="flex items-center justify-between mb-6">
-    <h3 class="font-title text-xl font-bold sm:text-2xl">{currentMonthName} {year}</h3>
-  </div>
-
-  <div class="mb-2 grid grid-cols-7 gap-1 text-center sm:gap-2">
-    {weekDays.map(d => (
-      <div class="text-xs font-semibold uppercase tracking-wider text-muted">{d}</div>
-    ))}
-  </div>
-
-  <div class="grid grid-cols-7 gap-1 sm:gap-2">
-    {calendarGrid.map((day) => {
-      if (!day) return <div class="aspect-square md:aspect-auto md:h-24"></div>;
-
-      const isToday = day === today.getDate();
-      const eventOnDay = hasEvent(day);
-
-      return (
-        <div class={`relative flex aspect-square flex-col items-center justify-center rounded-md border text-sm font-medium transition-colors md:h-24 md:aspect-auto ${
-          eventOnDay ? "bg-jaune/10 border-jaune text-jaune" :
-          isToday ? "bg-surface border-muted text-text" : "border-transparent text-muted"
-        }`}>
-          <span class="text-sm sm:text-lg">{day}</span>
-          {eventOnDay && <><span class="mt-1 h-1.5 w-1.5 rounded-full bg-jaune md:hidden" aria-hidden="true"></span><span class="sr-only">Événement programmé</span><span class="mt-1 hidden rounded bg-jaune px-1.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-navy md:inline">En ligne</span></>}
+<div class="mt-6 mx-auto w-full max-w-3xl" data-calendar>
+  <div class:list={["grid gap-4", monthGroups.length > 1 && "md:grid-cols-2"]}>
+    {monthGroups.map((group) => (
+      <section class="card-premium p-4" aria-labelledby={`mois-${group.key}`}>
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h3 id={`mois-${group.key}`} class="font-title text-base font-bold capitalize text-text">{group.label}</h3>
+          <span class="rounded-full bg-jaune/10 px-2 py-1 text-[0.65rem] font-bold text-jaune">
+            {group.events.length} {lang === "fr" ? "activité" : "event"}{group.events.length > 1 ? "s" : ""}
+          </span>
         </div>
-      );
-    })}
+
+        <div class="mb-1 grid grid-cols-7 gap-1 text-center">
+          {weekDays.map((day) => <div class="text-[0.6rem] font-bold uppercase tracking-wide text-muted">{day}</div>)}
+        </div>
+        <div class="grid grid-cols-7 gap-1">
+          {group.grid.map((day) => {
+            if (!day) return <span class="h-8 sm:h-9" aria-hidden="true"></span>;
+            const dayEvents = group.events.filter((event) => new Date(event.date).getDate() === day);
+            const isToday = group.year === today.getFullYear() && group.month === today.getMonth() && day === today.getDate();
+            const eventTitles = dayEvents.map((event) => event.titre).join(", ");
+            return (
+              <div
+                class:list={[
+                  "relative grid h-8 place-items-center rounded-md border text-xs font-semibold sm:h-9",
+                  dayEvents.length ? "border-jaune bg-jaune/15 text-jaune" : isToday ? "border-muted bg-surface text-text" : "border-transparent text-muted",
+                ]}
+                title={eventTitles || undefined}
+              >
+                {day}
+                {dayEvents.length > 0 && <span class="absolute bottom-0.5 h-1 w-1 rounded-full bg-jaune" aria-hidden="true"></span>}
+                {dayEvents.length > 0 && <span class="sr-only">{eventTitles}</span>}
+              </div>
+            );
+          })}
+        </div>
+
+        {group.events.length > 0 ? (
+          <ul class="mt-3 space-y-1.5 border-t border-bord pt-3">
+            {group.events.map((event) => (
+              <li class="flex gap-2 text-xs text-muted">
+                <time class="shrink-0 font-mono font-bold text-jaune" datetime={new Date(event.date).toISOString()}>
+                  {new Date(event.date).toLocaleDateString(locale, { day: "2-digit", month: "short" })}
+                </time>
+                <span class="line-clamp-1 text-text">{event.titre}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="mt-3 border-t border-bord pt-3 text-xs text-muted">
+            {lang === "fr" ? "Aucune date future annoncée." : "No future date announced."}
+          </p>
+        )}
+      </section>
+    ))}
   </div>
 </div>

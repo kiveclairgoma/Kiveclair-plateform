@@ -1,6 +1,10 @@
 import postgres from "postgres";
 
-const DATABASE_URL = process.env.DATABASE_URL || "postgres://kiveclair:kiveclair@localhost:5432/kiveclair";
+const DATABASE_URL = process.env.DATABASE_URL?.trim() || (process.env.NODE_ENV === "production" ? "" : "postgres://localhost:5432/kiveclair");
+if (!DATABASE_URL) {
+  console.error("FATAL: DATABASE_URL is required.");
+  process.exit(1);
+}
 
 async function main() {
   const sql = postgres(DATABASE_URL, { max: 1 });

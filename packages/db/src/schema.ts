@@ -221,6 +221,7 @@ export const article = pgTable("article", {
   slug: varchar("slug", { length: 260 }).notNull().unique(),
   contenu: text("contenu").notNull(),
   categorie: varchar("categorie", { length: 80 }),
+  coverImage: text("cover_image").notNull(),
   auteurId: integer("auteur_id").references(() => membre.id),
   datePub: timestamp("date_pub").defaultNow(),
   statut: statutModeration("statut").default("pending").notNull(),

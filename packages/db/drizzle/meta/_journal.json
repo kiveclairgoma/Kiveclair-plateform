@@ -71,6 +71,13 @@
       "when": 1784812177681,
       "tag": "0009_swift_cyclops",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1785352938948,
+      "tag": "0010_peaceful_champions",
+      "breakpoints": true
     }
   ]
 }

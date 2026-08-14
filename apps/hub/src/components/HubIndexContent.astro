@@ -110,84 +110,119 @@ function destinationLabel(url: string | null) {
 }
 
 function typeBadgeClass(type: Outil["type"]) {
-  if (type === "agent") return "border-jaune/40 bg-jaune/20 text-jaune";
-  if (type === "skill") return "border-white/20 bg-white/10 text-white/75";
-  return "border-jaune/25 bg-jaune/10 text-jaune";
+  if (type === "agent") return "border-amber-300 bg-amber-50 text-amber-900";
+  if (type === "skill") return "border-sky-300 bg-sky-50 text-sky-900";
+  return "border-emerald-300 bg-emerald-50 text-emerald-900";
 }
 
 function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
-  if (source === "anthropic" || source === "openai") return "border-white/20 bg-white/10 text-white/70";
-  if (source === "hermes") return "border-jaune/30 bg-jaune/10 text-jaune";
-  return "border-white/10 bg-white/5 text-white/50";
+  if (source === "hermes") return "border-amber-300 bg-amber-100/70 text-amber-950 font-bold";
+  if (source === "anthropic") return "border-orange-200 bg-orange-50 text-orange-900";
+  if (source === "openai") return "border-emerald-200 bg-emerald-50 text-emerald-900";
+  if (source === "vercel") return "border-slate-300 bg-slate-100 text-slate-800";
+  if (source === "kiveclair") return "border-amber-300 bg-amber-50 text-amber-900";
+  return "border-slate-200 bg-slate-50 text-slate-600";
 }
 ---
 
 <Base lang={lang}>
-  <section class="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-amber-50/50 via-white to-white px-4 pb-16 pt-12 md:pt-20">
+  <!-- ======= HERO SECTION ======= -->
+  <section class="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-amber-50/50 via-white to-slate-50/60 px-4 pb-16 pt-12 md:pt-20">
     <div class="relative z-10 mx-auto max-w-6xl text-center">
-      <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-100/60 px-3.5 py-1.5 text-xs font-bold text-amber-900" data-reveal>
+      <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-100/80 px-4 py-1.5 text-xs font-bold text-amber-900 shadow-sm" data-reveal>
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-amber-600"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>
-        {total} {label("hero.depots")}
+        <span>{total} {label("hero.depots")} {lang === "en" ? "verified & open source" : "vérifiés & libres"}</span>
       </div>
-      <h1 class="mb-6 font-title text-4xl font-extrabold tracking-tight text-slate-900 md:text-5xl lg:text-6xl" data-reveal style="--reveal-delay:100ms">
-        Kiveclair Open Hub
+
+      <h1 class="mb-5 font-title text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl" data-reveal style="--reveal-delay:100ms">
+        Kiveclair <span class="bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">Open Hub</span>
       </h1>
-      <p class="mx-auto mb-10 max-w-2xl text-lg font-medium text-slate-600" data-reveal style="--reveal-delay:200ms">
+
+      <p class="mx-auto mb-10 max-w-2xl text-base font-normal leading-relaxed text-slate-600 sm:text-lg" data-reveal style="--reveal-delay:200ms">
         {label("hero.subtitle")}
       </p>
 
+      <!-- SEARCH BAR -->
       <form class="mx-auto max-w-2xl" data-reveal style="--reveal-delay:300ms" onsubmit="return false">
-        <div class="relative">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-          <input id="recherche-outils" type="search" autocomplete="off" placeholder={label("catalogue.searchPlaceholder")} aria-label={label("catalogue.searchPlaceholder")} class="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-12 pr-20 text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-200" />
-          <kbd class="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] text-slate-400 sm:block">/</kbd>
+        <div class="relative flex items-center">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-4 h-5 w-5 text-slate-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input
+            id="recherche-outils"
+            type="search"
+            autocomplete="off"
+            placeholder={label("catalogue.searchPlaceholder")}
+            aria-label={label("catalogue.searchPlaceholder")}
+            class="w-full rounded-2xl border border-slate-300 bg-white py-4 pl-12 pr-20 text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-slate-400 focus:border-amber-500 focus:outline-none focus:ring-4 focus:ring-amber-100"
+          />
+          <kbd class="pointer-events-none absolute right-4 hidden rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-500 sm:block shadow-2xs">/</kbd>
         </div>
       </form>
 
-      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-4 sm:grid-cols-4" data-reveal style="--reveal-delay:400ms">
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-4 text-center shadow-sm">
-          <div class="mb-1 text-2xl font-extrabold text-slate-900">{total}</div>
-          <div class="text-xs font-semibold text-slate-500">{lang === "en" ? "Verified sources" : "Sources vérifiées"}</div>
+      <!-- METRIC STATS -->
+      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3.5 sm:grid-cols-4" data-reveal style="--reveal-delay:400ms">
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
+          <div class="text-2xl font-extrabold text-slate-900">{total}</div>
+          <div class="mt-1 text-xs font-semibold text-slate-500">{lang === "en" ? "Verified sources" : "Sources vérifiées"}</div>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-4 text-center shadow-sm">
-          <div class="mb-1 text-2xl font-extrabold text-slate-900">{totalAgents}</div>
-          <div class="text-xs font-semibold text-slate-500">{label("filters.agent")}</div>
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
+          <div class="text-2xl font-extrabold text-amber-600">{totalAgents}</div>
+          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.agent")}</div>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-4 text-center shadow-sm">
-          <div class="mb-1 text-2xl font-extrabold text-amber-600">{totalOutils}</div>
-          <div class="text-xs font-semibold text-slate-500">{label("filters.outil")}</div>
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
+          <div class="text-2xl font-extrabold text-emerald-600">{totalOutils}</div>
+          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.outil")}</div>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-white px-4 py-4 text-center shadow-sm">
-          <div class="mb-1 text-2xl font-extrabold text-amber-600">{totalSkills}</div>
-          <div class="text-xs font-semibold text-slate-500">{label("filters.skill")}</div>
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
+          <div class="text-2xl font-extrabold text-sky-600">{totalSkills}</div>
+          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.skill")}</div>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- ======= FEATURED / À LA UNE SECTION ======= -->
   {featuredTools.length > 0 && (
-    <section class="bg-slate-50 px-4 py-16">
+    <section class="border-b border-slate-200 bg-slate-50 px-4 py-14">
       <div class="mx-auto max-w-6xl">
         <div class="mb-8" data-reveal>
-          <div class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-jaune">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051 1.051-5.558z"></path></svg>
-            {lang === "en" ? "Featured" : "À la une"}
+          <div class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051 1.051-5.558z"></path></svg>
+            {lang === "en" ? "Featured Selection" : "Sélection à la une"}
           </div>
-          <h2 class="mb-2 font-title text-2xl font-bold text-slate-900">{lang === "en" ? "Useful selection" : "Sélection utile"}</h2>
-          <p class="text-slate-600">{lang === "en" ? "Concrete projects to create, automate, design and publish." : "Des projets concrets pour créer, automatiser, concevoir et diffuser."}</p>
+          <h2 class="font-title text-2xl font-bold text-slate-900 sm:text-3xl">{lang === "en" ? "Essential Open Solutions" : "Outils phares vérifiés"}</h2>
+          <p class="mt-1.5 text-sm text-slate-600">{lang === "en" ? "Concrete projects to build, automate, design and publish freely." : "Des projets fiables pour créer, automatiser, concevoir et diffuser sans dépendance."}</p>
         </div>
+
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {featuredTools.map((outil, i) => (
-            <a href={outil.githubUrl ?? "#"} target="_blank" rel="noopener noreferrer" class="group relative flex flex-col overflow-hidden rounded-xl border border-jaune/20 bg-gradient-to-b from-[#1F2937] to-[#111827] p-5 transition-colors hover:border-jaune/50" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-              <div class="absolute left-0 right-0 top-0 h-0.5 bg-gradient-to-r from-jaune/60 via-white/40 to-jaune/60"></div>
-              <div class="mb-3 flex items-center gap-3">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/50 font-bold uppercase text-jaune">{outil.nom.charAt(0)}</span>
-                <h3 class="truncate text-sm font-bold text-white transition-colors group-hover:text-jaune">{outil.nom}</h3>
+            <a
+              href={outil.githubUrl ?? "#"}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+              data-reveal
+              style={`--reveal-delay:${i * 80}ms`}
+            >
+              <div>
+                <div class="mb-3.5 flex items-center justify-between gap-2">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 font-title text-base font-extrabold text-amber-700 border border-amber-200/60">
+                    {outil.nom.charAt(0)}
+                  </span>
+                  <span class={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(outil.type)}`}>
+                    {typeLabel(outil.type, lang)}
+                  </span>
+                </div>
+                <h3 class="font-title text-base font-bold text-slate-900 transition group-hover:text-amber-600">
+                  {outil.nom}
+                </h3>
+                <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                  {outil.description}
+                </p>
               </div>
-              <p class="mb-3 line-clamp-2 flex-1 text-xs text-white/60">{outil.description}</p>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-jaune">{outil.licence ?? outil.langage ?? "Source vérifiée"}</span>
-                <span class={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(outil.type)}`}>{typeLabel(outil.type, lang)}</span>
+
+              <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                <span class="font-mono text-[11px] font-medium text-slate-500">{outil.licence ?? outil.langage ?? "Libre"}</span>
+                <span class="font-bold text-amber-600 group-hover:translate-x-0.5 transition-transform">{destinationLabel(outil.githubUrl)} ↗</span>
               </div>
             </a>
           ))}
@@ -196,32 +231,58 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
     </section>
   )}
 
+  <!-- ======= POPULAR / ESSENTIELS SECTION ======= -->
   {popularTools.length > 0 && (
-    <section class="bg-[#0B0F19] px-4 py-16">
+    <section class="border-b border-slate-200 bg-white px-4 py-14">
       <div class="mx-auto max-w-6xl">
-        <div class="mb-8 flex items-end justify-between gap-4" data-reveal>
+        <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
           <div>
-            <h2 class="mb-2 font-title text-2xl font-bold text-white">{lang === "en" ? "Kiveclair essentials" : "Essentiels Kiveclair"}</h2>
-            <p class="text-white/50">{lang === "en" ? "Solid foundations for designing, working, building and sharing." : "Quatre bases solides pour concevoir, travailler, entreprendre et partager."}</p>
+            <div class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              {lang === "en" ? "Productivity & Creation" : "Essentiels Kiveclair"}
+            </div>
+            <h2 class="font-title text-2xl font-bold text-slate-900 sm:text-3xl">{lang === "en" ? "Solid bases for daily work" : "Quatre piliers logiciels solides"}</h2>
+            <p class="mt-1.5 text-sm text-slate-600">{lang === "en" ? "Zero subscription foundations for designing, working, and sharing securely." : "Des alternatives libres et gratuites pour remplacer les suites propriétaires coûteuses."}</p>
           </div>
-          <a href="#catalogue" class="hidden items-center gap-1.5 text-sm font-bold text-jaune transition-colors hover:text-jaune/80 sm:inline-flex">
-            {lang === "en" ? "See all" : "Voir tout"}
+          <a href="#catalogue" class="inline-flex items-center gap-1.5 text-sm font-bold text-amber-600 transition hover:text-amber-700">
+            {lang === "en" ? "Explore full catalogue" : "Explorer tout le catalogue"}
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
           </a>
         </div>
+
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {popularTools.map((outil, i) => (
-            <a href={outil.githubUrl ?? "#"} target="_blank" rel="noopener noreferrer" class="group flex flex-col rounded-xl border border-white/10 bg-[#111827] p-5 transition-all hover:border-white/30 hover:bg-[#1F2937]/50" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-              <div class="mb-3 flex items-center gap-3">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-jaune/30 bg-gradient-to-br from-jaune/20 to-transparent font-bold uppercase text-white">{outil.nom.charAt(0)}</span>
-                <div class="min-w-0 flex-1">
-                  <h3 class="truncate text-sm font-bold text-white transition-colors group-hover:text-jaune">{outil.nom}</h3>
-                  <span class="font-mono text-[10px] text-white/40">{outil.langage || "Source officielle"}</span>
+            <a
+              href={outil.githubUrl ?? "#"}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/50 p-5.5 transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:bg-white hover:shadow-md"
+              data-reveal
+              style={`--reveal-delay:${i * 80}ms`}
+            >
+              <div>
+                <div class="mb-3.5 flex items-center justify-between gap-3">
+                  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 font-title text-lg font-bold text-amber-400 shadow-xs">
+                    {outil.nom.charAt(0)}
+                  </span>
+                  <div class="text-right">
+                    <span class="rounded bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">{outil.langage || "Source officielle"}</span>
+                  </div>
                 </div>
+                <h3 class="font-title text-lg font-bold text-slate-900 transition group-hover:text-amber-600">
+                  {outil.nom}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-3">
+                  {outil.description}
+                </p>
               </div>
-              <p class="mb-4 flex-1 text-sm leading-relaxed text-white/60">{outil.description}</p>
-              <div class="flex flex-wrap items-center gap-2">
-                {outil.tags.slice(0, 2).map((tag) => <span class="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-xs text-white/70">#{tag}</span>)}
+
+              <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-slate-200/60 pt-3.5">
+                {outil.tags.slice(0, 2).map((tag) => (
+                  <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600">
+                    #{tag}
+                  </span>
+                ))}
               </div>
             </a>
           ))}
@@ -230,59 +291,92 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
     </section>
   )}
 
-  <section id="catalogue" class="scroll-mt-24 w-full min-w-0 bg-[#111827] px-4 py-16">
+  <!-- ======= CATALOGUE & FILTERS SECTION ======= -->
+  <section id="catalogue" class="scroll-mt-20 w-full min-w-0 bg-slate-50 px-4 py-16">
     <div class="mx-auto w-full min-w-0 max-w-6xl">
       <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
         <div>
-          <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-jaune">{label("catalogue.eyebrow")}</p>
-          <h2 class="font-title text-3xl font-bold text-white">{label("catalogue.title")}</h2>
-          <p class="mt-2 max-w-2xl text-white/55">{label("catalogue.description")}</p>
+          <p class="mb-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-600">{label("catalogue.eyebrow")}</p>
+          <h2 class="font-title text-3xl font-extrabold text-slate-900">{label("catalogue.title")}</h2>
+          <p class="mt-2 max-w-2xl text-sm text-slate-600">{label("catalogue.description")}</p>
         </div>
-        <button id="reset-filtres" type="button" class="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-white/60 transition hover:border-jaune/50 hover:text-jaune">{label("filters.reset")}</button>
+        <button
+          id="reset-filtres"
+          type="button"
+          class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:border-amber-400 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-200"
+        >
+          {label("filters.reset")}
+        </button>
       </div>
 
-      <div class="grid items-start gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside class="order-2 lg:order-1 lg:sticky lg:top-28" aria-label={label("filters.title")}>
-          <div class="hidden rounded-xl border border-white/10 bg-[#0B0F19]/80 p-4 lg:block" id="panneau-filtres">
-            <div class="mb-4 flex items-center justify-between lg:hidden">
-              <h3 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-white/80">{label("filters.title")}</h3>
-              <button id="fermer-filtres-mobile" type="button" class="rounded-lg p-2 text-white/60 hover:bg-white/5" aria-label={label("filters.close")}>
+      <div class="grid items-start gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <!-- SIDEBAR FILTERS -->
+        <aside class="order-2 lg:order-1 lg:sticky lg:top-24" aria-label={label("filters.title")}>
+          <div class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:block" id="panneau-filtres">
+            <div class="mb-4 flex items-center justify-between lg:hidden border-b border-slate-200 pb-3">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-900">{label("filters.title")}</h3>
+              <button id="fermer-filtres-mobile" type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label={label("filters.close")}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
-            <div class="mb-4 hidden items-center justify-between border-b border-white/10 pb-3 lg:flex">
-              <h3 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-white/80">{label("filters.title")}</h3>
-              <span class="rounded-full bg-jaune/10 px-2 py-0.5 font-mono text-[10px] text-jaune">{total}</span>
+
+            <div class="mb-4 hidden items-center justify-between border-b border-slate-100 pb-3 lg:flex">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-900">{label("filters.title")}</h3>
+              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-900">{total}</span>
             </div>
 
+            <!-- TYPE FILTER -->
             <div class="filter-group">
-              <p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">{label("filters.type")}</p>
+              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.type")}</p>
               <div class="space-y-1">
                 {typeFilters.map((filter) => (
-                  <button type="button" data-filter-group="type" data-filter-value={filter.value} aria-pressed={filter.value === "all"} class="filter-option flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 text-left text-xs font-semibold text-white/60 transition hover:bg-white/5 hover:text-white">
-                    <span>{filter.label}</span><span class="font-mono text-[10px] text-white/35">{filter.count}</span>
+                  <button
+                    type="button"
+                    data-filter-group="type"
+                    data-filter-value={filter.value}
+                    aria-pressed={filter.value === "all"}
+                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <span>{filter.label}</span>
+                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div class="filter-group mt-6 border-t border-white/10 pt-5">
-              <p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">{label("filters.source")}</p>
+            <!-- SOURCE FILTER -->
+            <div class="filter-group mt-6 border-t border-slate-100 pt-5">
+              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.source")}</p>
               <div class="space-y-1">
                 {sourceFilters.map((filter) => (
-                  <button type="button" data-filter-group="source" data-filter-value={filter.value} aria-pressed={filter.value === "all"} class="filter-option flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 text-left text-xs font-semibold text-white/60 transition hover:bg-white/5 hover:text-white">
-                    <span>{filter.label}</span><span class="font-mono text-[10px] text-white/35">{filter.count}</span>
+                  <button
+                    type="button"
+                    data-filter-group="source"
+                    data-filter-value={filter.value}
+                    aria-pressed={filter.value === "all"}
+                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <span>{filter.label}</span>
+                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div class="filter-group mt-6 border-t border-white/10 pt-5">
-              <p class="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">{label("filters.domains")}</p>
-              <div class="space-y-1">
+            <!-- DOMAINS FILTER -->
+            <div class="filter-group mt-6 border-t border-slate-100 pt-5">
+              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.domains")}</p>
+              <div class="space-y-1 max-h-72 overflow-y-auto pr-1">
                 {domainFilters.map((filter) => (
-                  <button type="button" data-filter-group="domain" data-filter-value={filter.value} aria-pressed={filter.value === "all"} class="filter-option flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-2.5 py-2 text-left text-xs font-semibold text-white/60 transition hover:bg-white/5 hover:text-white">
-                    <span>{filter.label}</span><span class="font-mono text-[10px] text-white/35">{filter.count}</span>
+                  <button
+                    type="button"
+                    data-filter-group="domain"
+                    data-filter-value={filter.value}
+                    aria-pressed={filter.value === "all"}
+                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <span class="truncate">{filter.label}</span>
+                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
                   </button>
                 ))}
               </div>
@@ -290,18 +384,29 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
           </div>
         </aside>
 
+        <!-- CARDS GRID AREA -->
         <div class="order-1 min-w-0 lg:order-2">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
-              <button id="ouvrir-filtres-mobile" type="button" class="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0B0F19]/60 px-3 py-2 text-xs font-semibold text-white/80 lg:hidden" aria-label={label("filters.open")}>
+              <button
+                id="ouvrir-filtres-mobile"
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-xs lg:hidden hover:border-amber-400"
+                aria-label={label("filters.open")}
+              >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20a1 1 0 0 0 .553.895l2 .89a1 1 0 0 0 .894 0l2-.89A1 1 0 0 0 14 20v-9.111"/><path d="M14 10V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1Z"/><path d="M20 4v13a1 1 0 0 1-1 1h-9"/><path d="M14 20h7a1 1 0 0 0 1-1v-5"/></svg>
                 {label("filters.open")}
               </button>
-              <p id="resultats-outils" data-singular={label("catalogue.resultsOne")} data-plural={label("catalogue.resultsMany")} class="font-mono text-sm text-white/50">{total} {total === 1 ? label("catalogue.resultsOne") : label("catalogue.resultsMany")}</p>
+              <p id="resultats-outils" data-singular={label("catalogue.resultsOne")} data-plural={label("catalogue.resultsMany")} class="font-mono text-sm font-semibold text-slate-600">
+                {total} {total === 1 ? label("catalogue.resultsOne") : label("catalogue.resultsMany")}
+              </p>
             </div>
-            <p class="font-mono text-[10px] uppercase tracking-[0.16em] text-white/30">{lang === "en" ? "Official destinations" : "Destinations officielles"}</p>
+            <p class="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+              {lang === "en" ? "Official links only" : "Destinations officielles"}
+            </p>
           </div>
 
+          <!-- GRID -->
           <div class="grid w-full min-w-0 gap-4 sm:grid-cols-2" id="grille-outils">
             {entries.map(({ outil, meta }, i) => (
               <a
@@ -313,34 +418,65 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
                 data-outil-type={meta.type}
                 data-outil-source={meta.source}
                 data-outil-domains={meta.domains.join(" ")}
-                class="group flex min-h-56 min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#172033] p-5 transition hover:-translate-y-0.5 hover:border-jaune/60 hover:bg-[#1d2940]"
+                class="group flex min-h-[14rem] min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
                 data-reveal
-                style={`--reveal-delay:${Math.min(i * 25, 300)}ms`}
+                style={`--reveal-delay:${Math.min(i * 20, 250)}ms`}
               >
-                <div class="flex items-start justify-between gap-3">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-jaune/25 bg-jaune/10 font-bold uppercase text-jaune">{outil.nom.charAt(0)}</span>
-                  <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
-                    <span class={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(meta.type)}`}>{typeLabel(meta.type, lang)}</span>
-                    <span class={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${sourceBadgeClass(meta.source)}`}>{label(sourceLabels[meta.source])}</span>
+                <div>
+                  <div class="flex items-start justify-between gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 font-title text-base font-extrabold text-amber-800">
+                      {outil.nom.charAt(0)}
+                    </span>
+                    <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
+                      <span class={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(meta.type)}`}>
+                        {typeLabel(meta.type, lang)}
+                      </span>
+                      <span class={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${sourceBadgeClass(meta.source)}`}>
+                        {label(sourceLabels[meta.source])}
+                      </span>
+                    </div>
                   </div>
+
+                  <h3 class="mt-3.5 break-words font-title text-lg font-bold text-slate-900 transition group-hover:text-amber-600">
+                    {outil.nom}
+                  </h3>
+
+                  <p class="mt-1.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                    {outil.description ?? label("hero.aucuneDescription")}
+                  </p>
                 </div>
-                <h3 class="mt-4 break-words font-title text-lg font-bold text-white transition group-hover:text-jaune">{outil.nom}</h3>
-                <p class="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-white/60">{outil.description ?? label("hero.aucuneDescription")}</p>
-                <div class="mt-5 flex min-w-0 items-center justify-between gap-3 border-t border-white/10 pt-4">
-                  <div class="flex min-w-0 gap-2 overflow-hidden">
-                    {outil.tags.slice(0, 2).map((tag) => <span class="truncate rounded bg-white/5 px-2 py-1 font-mono text-[10px] text-white/50">#{tag}</span>)}
+
+                <div class="mt-5 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
+                  <div class="flex min-w-0 gap-1.5 overflow-hidden">
+                    {outil.tags.slice(0, 2).map((tag) => (
+                      <span class="truncate rounded-md border border-slate-100 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+                        #{tag}
+                      </span>
+                    ))}
                   </div>
-                  <span class="shrink-0 text-right text-xs font-semibold text-jaune">{destinationLabel(outil.githubUrl)} ↗</span>
+                  <span class="shrink-0 text-right text-xs font-bold text-amber-600 transition group-hover:translate-x-0.5">
+                    {destinationLabel(outil.githubUrl)} ↗
+                  </span>
                 </div>
               </a>
             ))}
           </div>
-          <p id="aucun-resultat" class="hidden rounded-xl border border-dashed border-white/15 px-6 py-12 text-center text-white/60">{label("catalogue.noResult")}</p>
+
+          <!-- EMPTY STATE -->
+          <div id="aucun-resultat" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto h-10 w-10 text-slate-300"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <p class="mt-3 font-title text-lg font-bold text-slate-800">{label("catalogue.noResult")}</p>
+            <p class="mt-1 text-sm text-slate-500">{lang === "en" ? "Try adjusting your search or clearing active filters." : "Essaie d'ajuster ta recherche ou de réinitialiser les filtres."}</p>
+            <button type="button" onclick="document.getElementById('reset-filtres')?.click()" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-xs hover:bg-amber-400">
+              {label("filters.reset")}
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- ======= CLIENT-SIDE SCRIPT ======= -->
   <script>
     const recherche = document.querySelector<HTMLInputElement>("#recherche-outils");
     const cartes = Array.from(document.querySelectorAll<HTMLElement>("[data-outil]"));
@@ -429,17 +565,19 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
 
   <style is:global>
     .filter-option[aria-pressed="true"] {
-      border-color: rgba(242, 191, 48, 0.35);
-      background: rgba(242, 191, 48, 0.12);
-      color: #f2bf30;
+      border-color: #fcd34d !important;
+      background-color: #fef3c7 !important;
+      color: #92400e !important;
+      font-weight: 700 !important;
     }
 
     .filter-option[aria-pressed="true"] span:last-child {
-      color: rgba(242, 191, 48, 0.85);
+      color: #b45309 !important;
+      font-weight: 700 !important;
     }
 
     [data-outil][hidden] {
-      display: none;
+      display: none !important;
     }
 
     @media (max-width: 1023px) {
@@ -453,12 +591,12 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
         z-index: 50;
         border-radius: 0;
         overflow-y: auto;
-        background: rgba(11, 15, 25, 0.98);
-        backdrop-filter: blur(8px);
+        background: #ffffff;
+        padding: 1.5rem;
       }
 
       #panneau-filtres.hidden {
-        display: none;
+        display: none !important;
       }
 
       #panneau-filtres .filter-group {

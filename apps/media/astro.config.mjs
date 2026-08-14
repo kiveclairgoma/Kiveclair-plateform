@@ -17,6 +17,7 @@ export default defineConfig({
         "@kiveclair/design-system",
         "drizzle-orm",
         "postgres",
+        "sanitize-html",
       ],
     },
   },

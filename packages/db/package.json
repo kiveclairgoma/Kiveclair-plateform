@@ -16,6 +16,7 @@
     "automation": "node scripts/automation-worker.mjs",
     "automation:health": "node scripts/automation-worker.mjs health",
     "teem:import": "node scripts/import-from-supabase.mjs",
+    "ghost:migrate": "node scripts/ghost-article-migration.mjs",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit --module esnext --moduleResolution bundler --target es2022 --skipLibCheck --allowImportingTsExtensions src/schema_teem.ts"
   },

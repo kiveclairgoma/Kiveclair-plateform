@@ -20,8 +20,10 @@ import {
   dispatchPublicationWebhook,
   type PublicationApprovedEvent,
 } from "./publication-webhook";
+import { articlePublicationErrors } from "./article-publication.mjs";
 
 export type PendingKind =
+  | "evenement"
   | "outil"
   | "partenaire"
   | "candidatureEvt"
@@ -40,6 +42,7 @@ export type PendingKind =
   | "eventOpportunity";
 
 export const KIND_LABELS: Record<PendingKind, string> = {
+  evenement: "Événements publiés",
   outil: "Outils & Skills (Open Hub)",
   partenaire: "Partenaires",
   candidatureEvt: "Événements proposés",
@@ -59,6 +62,7 @@ export const KIND_LABELS: Record<PendingKind, string> = {
 };
 
 const TABLE_MAP: Record<PendingKind, any> = {
+  evenement: schema.evenement,
   outil: schema.outil,
   partenaire: schema.partenaire,
   candidatureEvt: schema.candidatureEvt,
@@ -78,6 +82,7 @@ const TABLE_MAP: Record<PendingKind, any> = {
 };
 
 const KIND_SCOPES: Record<PendingKind, string> = {
+  evenement: "events",
   outil: "hub",
   partenaire: "community",
   candidatureEvt: "events",
@@ -104,7 +109,12 @@ export interface QueuedPublication {
 }
 
 export interface ModerationResult {
+  row?: Record<string, unknown>;
   publication?: QueuedPublication;
+}
+
+export function moderationTable(kind: PendingKind): any {
+  return TABLE_MAP[kind];
 }
 
 function publicationActorRole(role: string): "lead" | "admin" | "hq" {
@@ -181,15 +191,16 @@ export async function countPending(kinds: PendingKind[]): Promise<Record<string,
 
 export async function listPendingPage(
   kind: PendingKind,
-  options: { limit?: number; cursor?: number } = {},
+  options: { limit?: number; cursor?: number; status?: "pending" | "approved" | "rejected" } = {},
 ): Promise<CursorPage<any>> {
   const pageSize = clampPageSize(options.limit, 50, 100);
+  const status = options.status ?? "pending";
   if (!(await isDbUp())) return { rows: [] };
   try {
     const table = TABLE_MAP[kind];
     const where = options.cursor
-      ? and(eq(table.statut, "pending"), lt(table.id, options.cursor))
-      : eq(table.statut, "pending");
+      ? and(eq(table.statut, status), lt(table.id, options.cursor))
+      : eq(table.statut, status);
     const rows = (await db
       .select()
       .from(table)
@@ -221,6 +232,7 @@ export async function setStatus(
       const table = TABLE_MAP[kind];
       const before = await tx.select().from(table).where(eq(table.id, id)).limit(1);
       if (before.length !== 1 || before[0].statut !== "pending") return null;
+      if (kind === "article" && statut === "approved" && articlePublicationErrors(before[0]).length > 0) return null;
 
       const payload: Record<string, unknown> = { statut };
       if (motif && "motif" in table) payload.motif = motif;
@@ -321,7 +333,7 @@ export async function setStatus(
           } : {}),
         },
       } as any);
-      return { publication };
+      return { row: updated[0], publication };
     });
   } catch (error) {
     console.error("[moderation] décision non appliquée", {

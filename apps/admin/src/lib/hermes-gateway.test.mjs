@@ -3,9 +3,11 @@ import test from "node:test";
 import {
   gatewayToolsForAudience,
   formatTaskSnapshotResponse,
+  requiredGatewayReadTarget,
   requiredGatewayTools,
   routeGatewayIntent,
   sanitizeGatewayToolCalls,
+  summarizeFinances,
   summarizeTasks,
 } from "./hermes-gateway-policy.ts";
 import { parseAiCompletionPayload } from "./ai-provider.ts";
@@ -37,6 +39,25 @@ test("les questions sur les tâches imposent une lecture PostgreSQL temps réel"
   assert.deepEqual(requiredGatewayTools("Quelles sont nos priorités cette semaine ?", allowed), ["read"]);
   assert.deepEqual(requiredGatewayTools("Rédige un article SEO", allowed), []);
   assert.deepEqual(requiredGatewayTools("Combien de tâches ?", []), []);
+});
+
+test("une question de budget impose la lecture finances et produit un solde déterministe", () => {
+  const allowed = gatewayToolsForAudience("telegram", "hq");
+  assert.equal(requiredGatewayReadTarget("Je voulais vérifier notre budget", allowed), "finances");
+  const result = summarizeFinances([
+    { montant: "100", type: "income" },
+    { montant: "30", type: "expense" },
+  ], [{ btcAmount: "0.01", usdtAmount: "650" }]);
+  assert.equal(result.income, 100);
+  assert.equal(result.expense, 30);
+  assert.equal(result.balance, 70);
+  assert.equal(result.swapCount, 1);
+  assert.match(result.formatted, /solde.*70/i);
+});
+
+test("une question de suivi éditorial impose la lecture des brouillons", () => {
+  const allowed = gatewayToolsForAudience("telegram", "admin");
+  assert.equal(requiredGatewayReadTarget("On en est où avec le post sur Tether ?", allowed), "article_drafts");
 });
 
 test("tasks_snapshot compte les statuts et isole les priorités du membre connecté", () => {

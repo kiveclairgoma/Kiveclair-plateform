@@ -45,7 +45,7 @@ export const ui = {
     home: {
       badge: `Événements & Activités — Kiveclair`,
       title: `On se retrouve. On construit. On avance — ensemble.`,
-      subtitle: `Activités en ligne chaque semaine, meetups, conférences et hackathons autour de nos quatre piliers : Bitcoin, Intelligence Artificielle, Logiciel Libre et Entrepreneuriat.`,
+      subtitle: `Retrouve les activités, rencontres et formations réellement organisées par Kiveclair autour de nos quatre piliers : Bitcoin, Intelligence Artificielle, Logiciel Libre et Entrepreneuriat.`,
       proposeLink: `Partage ton expertise avec la communauté.`,
       cta: `Devenir Speaker →`,
       seed: `Aperçu illustratif — la base est indisponible, contenu de démonstration affiché.`,
@@ -53,8 +53,8 @@ export const ui = {
     chapitres: {
       title: `Nos chapitres locaux`,
       intro: `Où la communauté bouge — chaque ville est un point de rencontre.`,
-      eventsSingular: `événement au programme`,
-      eventsPlural: `événements au programme`,
+      eventsSingular: `activité recensée`,
+      eventsPlural: `activités recensées`,
     },
     filtres: {
       label: `Filtrer :`,
@@ -70,7 +70,7 @@ export const ui = {
     },
     financement: {
       title: `Partage ton expertise`,
-      body: `Nous organisons chaque semaine des activités en ligne. Tu as une expertise sur Bitcoin, l'IA, l'Open Source ou l'Entrepreneuriat ? Propose ton intervention et deviens speaker pour Kiveclair.`,
+      body: `Tu as une expertise sur Bitcoin, l'IA, le logiciel libre ou l'entrepreneuriat ? Propose une intervention pour une prochaine activité Kiveclair.`,
       cta: `Devenir Speaker`,
     },
 
@@ -89,7 +89,7 @@ export const ui = {
       bientot: `Inscriptions bientôt ouvertes — reste connecté·e.`,
       seed: `Aperçu illustratif (base indisponible).`,
       prochainTitle: `Envie d'intervenir au prochain ?`,
-      prochainBody: `Propose ton sujet d'intervention pour l'une de nos sessions en ligne organisées chaque semaine.`,
+      prochainBody: `Propose ton sujet d'intervention pour une prochaine session Kiveclair.`,
       prochainCta: `Devenir Speaker`,
     },
 
@@ -98,7 +98,7 @@ export const ui = {
       badge: `Ouvert à tous`,
       title: `Devenir Speaker`,
       intro: `Tu as une expertise à partager autour de Bitcoin, de l'IA, du logiciel libre ou de l'entrepreneuriat ? Propose ton intervention pour l'une de nos `,
-      introStrong: `sessions en ligne hebdomadaires`,
+      introStrong: `prochaines activités`,
       introSuite: `.`,
       commentTitle: `Comment ça marche :`,
       commentBody: `tu remplis ce formulaire avec ton idée de présentation. L'équipe Kiveclair étudie ta proposition et te contacte pour planifier ton intervention `,
@@ -201,7 +201,7 @@ export const ui = {
     home: {
       badge: `Events & Activities — Kiveclair`,
       title: `We meet. We build. We move forward — together.`,
-      subtitle: `Online activities every week, meetups, conferences and hackathons around our four pillars: Bitcoin, Artificial Intelligence, Open Source and Entrepreneurship.`,
+      subtitle: `Discover the activities, meetups and training sessions actually organized by Kiveclair around Bitcoin, Artificial Intelligence, Open Source and Entrepreneurship.`,
       proposeLink: `Share your expertise with the community.`,
       cta: `Become a speaker →`,
       seed: `Illustrative preview — database unavailable, demo content shown.`,
@@ -209,8 +209,8 @@ export const ui = {
     chapitres: {
       title: `Our local chapters`,
       intro: `Where the community moves — every city is a meeting point.`,
-      eventsSingular: `event on the schedule`,
-      eventsPlural: `events on the schedule`,
+      eventsSingular: `recorded activity`,
+      eventsPlural: `recorded activities`,
     },
     filtres: {
       label: `Filter:`,
@@ -226,7 +226,7 @@ export const ui = {
     },
     financement: {
       title: `Share your expertise`,
-      body: `We organize online activities every week. Do you have expertise in Bitcoin, AI, Open Source or Entrepreneurship? Submit your talk and become a speaker for Kiveclair.`,
+      body: `Do you have expertise in Bitcoin, AI, open source or entrepreneurship? Propose a talk for a future Kiveclair activity.`,
       cta: `Become a speaker`,
     },
 
@@ -244,7 +244,7 @@ export const ui = {
       bientot: `Registration opening soon — stay tuned.`,
       seed: `Illustrative preview (database unavailable).`,
       prochainTitle: `Want to speak at the next one?`,
-      prochainBody: `Propose your talk topic for one of our weekly online sessions.`,
+      prochainBody: `Propose your talk topic for a future Kiveclair session.`,
       prochainCta: `Become a speaker`,
     },
 
@@ -252,7 +252,7 @@ export const ui = {
       badge: `Open to everyone`,
       title: `Become a Speaker`,
       intro: `Do you have expertise to share around Bitcoin, AI, open source or entrepreneurship? Pitch your talk for one of our `,
-      introStrong: `weekly online sessions`,
+      introStrong: `future activities`,
       introSuite: `.`,
       commentTitle: `How it works:`,
       commentBody: `you fill in this form with your presentation idea. The Kiveclair team reviews it and contacts you to schedule your talk `,

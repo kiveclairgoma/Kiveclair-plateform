@@ -80,6 +80,29 @@ export function formatTaskSnapshotResponse(snapshot: ReturnType<typeof summarize
   return `La base PostgreSQL contient **${snapshot.total} tâches** : ${statusLine}.\n\n### Priorités actuelles\n${priorityLines}\n\n### Tâches du membre connecté\n${memberLines}`;
 }
 
+export function summarizeFinances(
+  transactions: ReadonlyArray<{ montant: string | number; type: string }>,
+  swaps: ReadonlyArray<{ btcAmount: string | number; usdtAmount: string | number }>,
+) {
+  const amount = (value: string | number) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const isIncome = (type: string) => /^(income|entree|entrée|recette|depot|dépôt)$/i.test(type.trim());
+  const income = transactions.filter((row) => isIncome(row.type)).reduce((total, row) => total + amount(row.montant), 0);
+  const expense = transactions.filter((row) => !isIncome(row.type)).reduce((total, row) => total + amount(row.montant), 0);
+  const balance = income - expense;
+  const btcSwapped = swaps.reduce((total, row) => total + amount(row.btcAmount), 0);
+  const usdtSwapped = swaps.reduce((total, row) => total + amount(row.usdtAmount), 0);
+  return {
+    transactionCount: transactions.length,
+    income,
+    expense,
+    balance,
+    swapCount: swaps.length,
+    btcSwapped,
+    usdtSwapped,
+    formatted: `Budget Kiveclair en base : ${transactions.length} transaction(s), entrées ${income}, sorties ${expense}, solde ${balance}. Swaps : ${swaps.length}, ${btcSwapped} BTC contre ${usdtSwapped} USDT.`,
+  };
+}
+
 const SPECIALIST_BY_AGENT: Record<string, GatewaySpecialist> = {
   blog: "content",
   "social-producer": "content",
@@ -129,8 +152,18 @@ export function requiredGatewayTools(
   instruction: string,
   allowedTools: readonly GatewayToolName[],
 ): GatewayToolName[] {
-  const asksForTasks = /\b(t[aâ]ches?|tasks?|priorit[eé]s?)\b/i.test(instruction);
-  return asksForTasks && allowedTools.includes("read") ? ["read"] : [];
+  return requiredGatewayReadTarget(instruction, allowedTools) ? ["read"] : [];
+}
+
+export function requiredGatewayReadTarget(
+  instruction: string,
+  allowedTools: readonly GatewayToolName[],
+): "tasks" | "finances" | "article_drafts" | null {
+  if (!allowedTools.includes("read")) return null;
+  if (/\b(budget|finances?|tr[eé]sorerie|solde|transaction|d[eé]pense|recette)\w*/i.test(instruction)) return "finances";
+  if (/\b(o[uù] en est|on en est|statut|suivi)\b[^\n]{0,100}\b(post|article|brouillon)\b/i.test(instruction)) return "article_drafts";
+  if (/\b(t[aâ]ches?|tasks?|priorit[eé]s?)\b/i.test(instruction)) return "tasks";
+  return null;
 }
 
 export function sanitizeGatewayToolCalls(

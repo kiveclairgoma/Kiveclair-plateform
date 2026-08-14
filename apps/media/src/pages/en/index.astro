@@ -1,12 +1,10 @@
 ---
 import Base from "../../layouts/Base.astro";
 import HomeContent from "../../components/HomeContent.astro";
-import {
-  getArticles,
-  getVeille,
-} from "../../lib/data";
+import { getPublicArticles } from "../../lib/content-source";
+import { getVeille } from "../../lib/data";
 
-const { rows: articles, source: srcArticles } = await getArticles();
+const { rows: articles, source: srcArticles } = await getPublicArticles();
 const { rows: veille, source: srcVeille } = await getVeille();
 
 const articlesRecents = articles.slice(0, 5);

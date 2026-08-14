@@ -9,13 +9,15 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/node": "^8.3.0",
+    "@astrojs/tailwind": "^5.1.0",
     "@kiveclair/db": "workspace:*",
     "@kiveclair/design-system": "workspace:*",
-    "@astrojs/node": "^8.3.0",
+    "@types/sanitize-html": "^2.16.0",
     "astro": "^4.15.0",
-    "tailwindcss": "^3.4.0",
-    "@astrojs/tailwind": "^5.1.0",
     "drizzle-orm": "^0.33.0",
-    "postgres": "^3.4.4"
+    "postgres": "^3.4.4",
+    "sanitize-html": "^2.16.0",
+    "tailwindcss": "^3.4.0"
   }
 }

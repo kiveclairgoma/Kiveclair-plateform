@@ -26,83 +26,86 @@ const placeholderGithub = t(lang, "submit.placeholderGithub") as string;
 const placeholderTags = t(lang, "submit.placeholderTags") as string;
 const tagsHint = t(lang, "submit.tagsHint") as string;
 const submitBtn = t(lang, "submit.submitBtn") as string;
-const successMsg = "Tool submitted! Our team will review it in HQ.";
 ---
 
 <Base lang={lang}>
-  <a href="/en" class="font-mono text-sm text-white/50 transition hover:text-jaune">{back}</a>
+  <div class="mx-auto max-w-4xl px-4 py-12">
+    <a href="/en" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-700 hover:text-amber-800 transition mb-6">
+      {back}
+    </a>
 
-  <section class="mt-4 max-w-2xl">
-    <div class="flex items-center gap-2 font-mono text-sm text-white/50">
-      <span class="text-jaune">kiveclair</span><span>/</span><span class="text-jaune">hub</span><span>/</span><span>{badge.split(" / ").pop()}</span>
-    </div>
-    <h1 class="mt-2 font-title text-3xl font-extrabold">{title}</h1>
-    <p class="mt-3 text-white/60">{intro}</p>
-
-    <form id="submit-form" class="mt-6 space-y-5 rounded-carte border border-white/10 bg-anthracite/50 p-6" method="post" action="/api/outil">
-      <div>
-        <label class="block font-mono text-sm text-white/70" for="nom">{labelNom}</label>
-        <input id="nom" name="nom" type="text" required placeholder={placeholderNom}
-          class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune" />
+    <section class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs">
+      <div class="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-xs font-bold text-amber-900">
+        <span>kiveclair</span><span>/</span><span>hub</span><span>/</span><span>submit</span>
       </div>
+      <h1 class="mt-4 font-title text-3xl font-extrabold text-slate-900 sm:text-4xl">{title}</h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-slate-600">{intro}</p>
 
-      <div class="grid gap-5 sm:grid-cols-2">
+      <form id="submit-form" class="mt-8 space-y-6" method="post" action="/api/outil">
         <div>
-          <label class="block font-mono text-sm text-white/70" for="type">{labelType}</label>
-          <select id="type" name="type" required
-            class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white outline-none focus:border-jaune">
-            {types.map((t) => <option value={t}>{t}</option>)}
-          </select>
+          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="nom">{labelNom}</label>
+          <input id="nom" name="nom" type="text" required placeholder={placeholderNom}
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
         </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="type">{labelType}</label>
+            <select id="type" name="type" required
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100">
+              {types.map((t) => <option value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="langage">{labelLangage}</label>
+            <input id="langage" name="langage" type="text" placeholder={placeholderLangage}
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
+          </div>
+        </div>
+
         <div>
-          <label class="block font-mono text-sm text-white/70" for="langage">{labelLangage}</label>
-          <input id="langage" name="langage" type="text" placeholder={placeholderLangage}
-            class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune" />
+          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="description">{labelDescription}</label>
+          <textarea id="description" name="description" rows="3" required placeholder={placeholderDescription}
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100"></textarea>
         </div>
-      </div>
 
-      <div>
-        <label class="block font-mono text-sm text-white/70" for="description">{labelDescription}</label>
-        <textarea id="description" name="description" rows="3" required placeholder={placeholderDescription}
-          class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune"></textarea>
-      </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="licence">{labelLicence}</label>
+            <select id="licence" name="licence"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100">
+              {licences.map((l) => <option value={l}>{l}</option>)}
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="github_url">{labelGithub}</label>
+            <input id="github_url" name="github_url" type="url" placeholder={placeholderGithub}
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
+          </div>
+        </div>
 
-      <div class="grid gap-5 sm:grid-cols-2">
         <div>
-          <label class="block font-mono text-sm text-white/70" for="licence">{labelLicence}</label>
-          <select id="licence" name="licence"
-            class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white outline-none focus:border-jaune">
-            {licences.map((l) => <option value={l}>{l}</option>)}
-          </select>
+          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="auteur_email">{labelEmail}</label>
+          <input id="auteur_email" name="auteur_email" type="email" placeholder="you@exemple.cd"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
         </div>
+
         <div>
-          <label class="block font-mono text-sm text-white/70" for="github_url">{labelGithub}</label>
-          <input id="github_url" name="github_url" type="url" placeholder={placeholderGithub}
-            class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune" />
+          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="tags">{labelTags}</label>
+          <input id="tags" name="tags" type="text" placeholder={placeholderTags}
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
+          <p class="mt-1.5 font-mono text-xs text-slate-400">{tagsHint}</p>
         </div>
-      </div>
 
-      <div>
-        <label class="block font-mono text-sm text-white/70" for="auteur_email">{labelEmail}</label>
-        <input id="auteur_email" name="auteur_email" type="email" placeholder="you@exemple.cd"
-          class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune" />
-      </div>
+        <button type="submit"
+          class="w-full rounded-xl bg-amber-500 px-5 py-3.5 font-title text-sm font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:ring-4 focus:ring-amber-200">
+          {submitBtn}
+        </button>
 
-      <div>
-        <label class="block font-mono text-sm text-white/70" for="tags">{labelTags}</label>
-        <input id="tags" name="tags" type="text" placeholder={placeholderTags}
-          class="mt-1 w-full rounded-composant border border-white/15 bg-navy px-3 py-2 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-jaune" />
-        <p class="mt-1 font-mono text-xs text-white/40">{tagsHint}</p>
-      </div>
-
-      <button type="submit"
-        class="w-full rounded-composant bg-jaune px-4 py-3 font-mono text-sm font-semibold text-navy transition hover:opacity-90">
-        {submitBtn}
-      </button>
-
-      <p id="submit-msg" class="text-center font-mono text-sm text-jaune"></p>
-    </form>
-  </section>
+        <p id="submit-msg" class="text-center font-mono text-sm font-bold text-emerald-700"></p>
+      </form>
+    </section>
+  </div>
 </Base>
 
 <script>
@@ -114,7 +117,7 @@ const successMsg = "Tool submitted! Our team will review it in HQ.";
       const fd = new FormData(form);
       const res = await fetch("/api/outil", { method: "POST", body: fd });
       const data = await res.json();
-      msg.textContent = data.ok ? (window as any).__submitSuccess ?? "OK" : (data.error ?? "Error");
+      msg.textContent = data.ok ? ((window as any).__submitSuccess ?? "Tool submitted successfully!") : (data.error ?? "Error");
       if (data.ok) setTimeout(() => form.reset(), 1200);
     });
   }

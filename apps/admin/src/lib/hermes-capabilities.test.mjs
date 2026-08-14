@@ -28,6 +28,11 @@ test("la lecture web accepte une recherche générale sans créer un outil méti
   });
 });
 
+test("la lecture base autorise la cible finances contrôlée", () => {
+  assert.equal(normalizeReadRequest({ source: "database", target: "finances" }).target, "finances");
+  assert.equal(normalizeReadRequest({ source: "database", target: "article_drafts" }).target, "article_drafts");
+});
+
 test("la lecture code bloque toute sortie du dépôt et les fichiers secrets", () => {
   assert.throws(() => normalizeReadRequest({ source: "code", target: "../../.env" }), /READ_CODE_PATH_FORBIDDEN/);
   assert.throws(() => normalizeReadRequest({ source: "code", target: "apps\/admin\/.env" }), /READ_CODE_SECRET_FORBIDDEN/);

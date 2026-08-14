@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildGhostPost,
+  buildMigrationPlan,
+  renderMarkdownToHtml,
+  toPublicAssetUrl,
+} from "../scripts/ghost-article-migration.mjs";
+
+const validRow = {
+  id: 42,
+  titre: "Une actualité IA vérifiable",
+  slug: "actualite-ia-verifiable",
+  contenu: "Un premier paragraphe documenté.\n\n## En bref\n\n- Un point clé\n- [La source primaire](https://example.org/source)",
+  categorie: "IA",
+  cover_image: "/images/articles/actualite-ia-verifiable.png",
+  auteur_id: 7,
+  date_pub: "2026-08-12T10:00:00.000Z",
+  statut: "approved",
+};
+
+test("le mapping Ghost conserve le slug et produit un brouillon SEO complet", () => {
+  const post = buildGhostPost(validRow);
+
+  assert.equal(post.slug, "actualite-ia-verifiable");
+  assert.equal(post.status, "draft");
+  assert.equal(post.feature_image, "https://media.kiveclair.com/images/articles/actualite-ia-verifiable.png");
+  assert.equal(post.canonical_url, "https://media.kiveclair.com/article/actualite-ia-verifiable");
+  assert.equal(post.meta_title, validRow.titre);
+  assert.equal(post.og_image, post.feature_image);
+  assert.deepEqual(post.tags, [{ name: "IA" }]);
+  assert.match(post.html, /<h2>En bref<\/h2>/);
+  assert.match(post.html, /href="https:\/\/example\.org\/source"/);
+});
+
+test("les chemins d’image locaux deviennent des URLs Media HTTPS sûres", () => {
+  assert.equal(
+    toPublicAssetUrl("/images/articles/couverture.png"),
+    "https://media.kiveclair.com/images/articles/couverture.png",
+  );
+  assert.equal(toPublicAssetUrl("https://cdn.example/couverture.png"), "https://cdn.example/couverture.png");
+  assert.throws(() => toPublicAssetUrl("javascript:alert(1)"), /MIGRATION_IMAGE_URL_INVALID/);
+  assert.throws(() => toPublicAssetUrl("/images/../.env"), /MIGRATION_IMAGE_URL_INVALID/);
+});
+
+test("le plan refuse fail-closed les articles sans couverture ou source HTTPS", () => {
+  const plan = buildMigrationPlan([
+    validRow,
+    { ...validRow, id: 43, slug: "sans-source", contenu: "Texte sans lien HTTPS.", cover_image: "/images/articles/sans-source.png" },
+    { ...validRow, id: 44, slug: "sans-image", cover_image: "" },
+  ]);
+
+  assert.equal(plan.items.length, 1);
+  assert.equal(plan.invalid.length, 2);
+  assert.deepEqual(plan.invalid.map((item) => item.slug), ["sans-source", "sans-image"]);
+  assert.match(plan.invalid[0].errors.join(","), /MIGRATION_SOURCE_REQUIRED/);
+  assert.match(plan.invalid[1].errors.join(","), /MIGRATION_IMAGE_REQUIRED/);
+});
+
+test("le plan refuse les slugs source dupliqués avant tout apply", () => {
+  const plan = buildMigrationPlan([validRow, { ...validRow, id: 43 }]);
+
+  assert.equal(plan.items.length, 1);
+  assert.equal(plan.invalid.length, 1);
+  assert.equal(plan.invalid[0].sourceId, 43);
+  assert.match(plan.invalid[0].errors.join(","), /MIGRATION_SLUG_DUPLICATE/);
+});
+
+test("le rendu Markdown échappe le HTML et neutralise les URLs dangereuses", () => {
+  const html = renderMarkdownToHtml("<script>alert(1)</script> **important** [piège](javascript:alert(1))");
+
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /<strong>important<\/strong>/);
+  assert.doesNotMatch(html, /href="javascript:/);
+});

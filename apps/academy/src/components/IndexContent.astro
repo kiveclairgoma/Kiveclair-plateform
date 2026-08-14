@@ -1,6 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
-import { PILIERS } from "../lib/catalogue";
+import { PILIERS, URLS_FORMATIONS_EXTERNES } from "../lib/catalogue";
 
 interface Props {
   lang: Lang;
@@ -71,7 +71,7 @@ function labelPilier(slug: string): string {
       class="mt-6 text-sm font-medium text-muted"
       id="compteur"
       data-tous={cat.compteur(parcours.length)}
-      data-filtre={cat.compteurFiltre(0, "{filtre}")}
+      data-filtre={cat.compteurFiltre("{n}", "{filtre}")}
     >
       {cat.compteur(parcours.length)}
     </p>
@@ -80,7 +80,9 @@ function labelPilier(slug: string): string {
       {
         parcours.map((p) => (
           <a
-            href={`/${lang === "en" ? "en/" : ""}parcours/${p.slug}`}
+            href={URLS_FORMATIONS_EXTERNES[p.slug] ?? `/${lang === "en" ? "en/" : ""}parcours/${p.slug}`}
+            target={URLS_FORMATIONS_EXTERNES[p.slug] ? "_blank" : undefined}
+            rel={URLS_FORMATIONS_EXTERNES[p.slug] ? "noopener noreferrer" : undefined}
             data-pilier={p.pilier}
             class="carte groupe flex flex-col overflow-hidden rounded-carte border border-border bg-white shadow-sm transition hover:shadow-md hover:border-jaune"
           >
@@ -110,6 +112,9 @@ function labelPilier(slug: string): string {
                 <span class="rounded-full bg-surface px-3 py-1 font-medium text-text uppercase">
                   {p.langue}
                 </span>
+                {URLS_FORMATIONS_EXTERNES[p.slug] && (
+                  <span class="ml-auto font-semibold text-jaune-dark">{cat.siteOfficiel} &nearr;</span>
+                )}
               </div>
             </div>
           </a>
@@ -144,7 +149,7 @@ function labelPilier(slug: string): string {
       const actif = b.dataset.filtre === filtre;
       b.className = actif
         ? "filtre rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-navy"
-        : "filtre rounded-composant border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 transition hover:border-white/40";
+        : "filtre rounded-composant border border-border bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-jaune hover:bg-surface";
     });
   }
 

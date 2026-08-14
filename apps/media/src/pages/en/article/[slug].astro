@@ -5,7 +5,8 @@ import {
   getGhostArticleBySlug,
   isPreviewTokenValid,
 } from "../../../lib/ghost";
-import { getArticleBySlug, type ArticleRow } from "../../../lib/data";
+import { getPublicArticleBySlug } from "../../../lib/content-source";
+import type { ArticleRow } from "../../../lib/data";
 
 export const prerender = false;
 
@@ -42,7 +43,7 @@ if (previewEnabled) {
   }
   source = "ghost";
 } else {
-  const result = await getArticleBySlug(slug);
+  const result = await getPublicArticleBySlug(slug);
   article = result.row;
   source = result.source;
 }
@@ -82,5 +83,5 @@ const canonical = article.seo?.canonicalUrl ?? `https://media.kiveclair.com/arti
       Prévisualisation Ghost isolée. Cette page est non indexable et la source publique PostgreSQL reste inchangée.
     </div>
   )}
-  <ArticleContent lang="en" article={article} source={source} />
+  <ArticleContent lang="en" article={article} source={source} preview={previewEnabled} />
 </Base>

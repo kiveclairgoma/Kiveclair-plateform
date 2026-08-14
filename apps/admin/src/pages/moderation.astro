@@ -12,7 +12,7 @@ const enabled = await dbEnabled();
 const showMembers = canManageMembers(actor.role);
 
 // Compteurs
-const kinds = ["article", "veille", "outil", "partenaire", "candidatureEvt", "projetCommunaute", "speakerApplication", "socialDraft", "articleDraft"] as const;
+const kinds = ["article", "evenement", "veille", "outil", "partenaire", "candidatureEvt", "projetCommunaute", "speakerApplication", "socialDraft", "articleDraft"] as const;
 const pendingCounts = await countPending(kinds as any);
 const totalPending = Object.values(pendingCounts).reduce((s, n) => s + n, 0);
 const nbMembres = showMembers ? await countMembres() : 0;

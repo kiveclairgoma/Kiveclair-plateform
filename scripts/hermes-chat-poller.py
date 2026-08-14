@@ -2,8 +2,12 @@
 """Hermes Chat Poller — poll pending agent-chat runs and respond via DeepSeek."""
 import subprocess, json, hmac, hashlib, time, urllib.request, sys, os
 
-SECRET = b"kiveclair_hmac_secret_key_prod_2026!"
-DEEPSEEK_KEY = "sk-b0569effe3ce47b1ad51585fef0422ee"
+SECRET = os.environ.get("N8N_WEBHOOK_SECRET", "").encode()
+if not SECRET:
+    raise RuntimeError("N8N_WEBHOOK_SECRET missing")
+DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+if not DEEPSEEK_KEY:
+    raise RuntimeError("DEEPSEEK_API_KEY missing")
 ADMIN_URL = "https://admin.kiveclair.com/api/internal/n8n/agent-response"
 DB_CONTAINER = "kiveclair-3n3pks-postgres-1"
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"

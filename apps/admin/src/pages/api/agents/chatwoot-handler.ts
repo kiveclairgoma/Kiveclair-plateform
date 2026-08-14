@@ -43,7 +43,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (webhookSecret && !verifyChatwootWebhook({ rawBody, secret: webhookSecret, querySecret, signature })) {
       return json({ ok: false, error: "Signature refusée" }, 401);
     }
-    if (!webhookSecret && process.env.NODE_ENV === "production") return json({ ok: false, error: "Webhook non configuré" }, 503);
+    if (!webhookSecret) return json({ ok: false, error: "Webhook non configuré" }, 503);
 
     const body = JSON.parse(rawBody);
     if (body.event !== "message_created" || body.message_type !== "incoming") {
@@ -129,7 +129,7 @@ export const POST: APIRoute = async ({ request, url }) => {
         messageId,
         instruction: content,
         audience: gatewayAccess.audience,
-        actorId: gatewayAccess.actor.id,
+        actorId: gatewayAccess.actor.id ?? null,
       },
     }).onConflictDoNothing().returning({ id: schema.automationRun.id });
     if (inserted.length === 0) return json({ ok: true, ignored: true, duplicate: true });

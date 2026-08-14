@@ -20,7 +20,7 @@ const callDeepSeek = node({
       sendHeaders: true,
       headerParameters: {
         parameters: [
-          { name: 'Authorization', value: 'Bearer sk-b0569effe3ce47b1ad51585fef0422ee' },
+          { name: 'Authorization', value: "={{ $env.DEEPSEEK_API_KEY ? 'Bearer ' + $env.DEEPSEEK_API_KEY : '' }}" },
           { name: 'Content-Type', value: 'application/json' },
         ],
       },

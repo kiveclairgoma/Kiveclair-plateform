@@ -106,8 +106,7 @@ const seedVeille: VeilleRow[] = [];
 
 // ───────────────────────── API publique (résiliente) ─────────────────────────
 
-export async function getArticles(): Promise<DataResult<ArticleRow>> {
-  // PostgreSQL est la source de vérité unique du Blog public.
+export async function getPostgresArticles(): Promise<DataResult<ArticleRow>> {
   try {
     const query = db
       .select()
@@ -121,10 +120,9 @@ export async function getArticles(): Promise<DataResult<ArticleRow>> {
   }
 }
 
-export async function getArticleBySlug(
+export async function getPostgresArticleBySlug(
   slug: string,
 ): Promise<{ row: ArticleRow | null; source: "db" | "seed" }> {
-  // PostgreSQL uniquement, avec le même filtre d'approbation que la liste.
   try {
     const found = (await db
       .select()

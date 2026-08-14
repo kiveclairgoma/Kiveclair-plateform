@@ -1,19 +1,16 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import ParcoursContent from "../../../components/ParcoursContent.astro";
-import { getParcours, getParcoursParSlug } from "../../../lib/catalogue";
-
-// getStaticPaths résilient : fonctionne même sans DB (fallback sur le seed).
-export async function getStaticPaths() {
-  const parcours = await getParcours();
-  return parcours.map((p) => ({ params: { slug: p.slug } }));
-}
+import { getParcoursParSlug } from "../../../lib/catalogue";
 
 const { slug } = Astro.params;
 const parcours = await getParcoursParSlug(slug!);
 
 if (!parcours) {
-  return Astro.redirect("/en/");
+  return new Response("Course not found", {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
 }
 ---
 

@@ -1,15 +1,16 @@
 import { count, db, eq, schema } from "@kiveclair/db";
 import { OIP_EXECUTIVE_SYSTEM_PROMPT } from "./agents";
 import {
-  requestAiCompletion,
   type AiChatMessage,
   type AiCompletionMetrics,
   type AiToolDefinition,
 } from "./ai-provider";
+import { requestGatewayCompletion } from "./hermes-completion-router";
 import { ALL_KINDS, allowedKinds, countPending, listPending, type PendingKind } from "./moderation";
 import {
   formatTaskSnapshotResponse,
   gatewayToolsForAudience,
+  requiredGatewayReadTarget,
   requiredGatewayTools,
   routeGatewayIntent,
   summarizeTasks,
@@ -19,8 +20,10 @@ import {
 } from "./hermes-gateway-policy";
 import { groundAgenticContent, runAgenticToolLoop } from "./hermes-capabilities";
 import { createHermesCapabilityRuntime } from "./hermes-capability-runtime";
+import type { CapabilityActor } from "./hermes-capability-runtime";
+import { assertGatewayActor } from "./agentic-actor.mjs";
 
-interface GatewayActor {
+export interface GatewayActor {
   id?: number;
   role: string;
   label?: string;
@@ -337,6 +340,8 @@ function mergeAgenticMetrics(items: AiCompletionMetrics[]): AiCompletionMetrics 
   return {
     provider: last.provider,
     model: last.model,
+    ...(last.runtime ? { runtime: last.runtime } : {}),
+    ...(last.sessionId ? { sessionId: last.sessionId } : {}),
     latencyMs: items.reduce((total, item) => total + item.latencyMs, 0),
     promptTokens: sum("promptTokens"),
     completionTokens: sum("completionTokens"),
@@ -356,12 +361,18 @@ export async function runHermesGateway(params: {
   history?: AiChatMessage[];
   requestedAgentSlug?: string;
   timeoutMs?: number;
+  correlationId?: string;
 }): Promise<OipGatewayResult> {
   const startedAt = performance.now();
+  const validatedActor = assertGatewayActor(params.audience, params.actor);
+  const capabilityActor = params.audience === "public" ? null : validatedActor as CapabilityActor;
   const route = routeGatewayIntent(params.instruction, params.requestedAgentSlug);
-  const allowedTools = gatewayToolsForAudience(params.audience, params.actor.role);
+  const allowedTools = gatewayToolsForAudience(params.audience, validatedActor.role);
   const requiredTools = requiredGatewayTools(params.instruction, allowedTools);
-  const runtime = createHermesCapabilityRuntime({ actor: params.actor, instruction: params.instruction });
+  const requiredReadTarget = requiredGatewayReadTarget(params.instruction, allowedTools);
+  const runtime = params.audience === "public"
+    ? null
+    : createHermesCapabilityRuntime({ actor: capabilityActor as CapabilityActor, instruction: params.instruction });
   const systemPrompt = params.audience === "public"
     ? PUBLIC_PROMPT
     : `${OIP_EXECUTIVE_SYSTEM_PROMPT} ${SPECIALIST_PROMPTS[route.specialist]}
@@ -376,23 +387,24 @@ Enchaine plusieurs appels et plusieurs tours si necessaire. Reutilise les artifa
   ];
   const traces: OipGatewayTrace[] = [];
 
-  if (requiredTools.includes("read")) {
+  if (requiredTools.includes("read") && requiredReadTarget) {
     try {
-      const result = await runtime.execute("read", { source: "database", target: "tasks", limit: 100 });
-      traces.push({ tool: "read", ok: true, summary: "Lecture déterministe de la base de tâches", result });
+      if (!runtime) throw new Error("TOOL_FORBIDDEN");
+      const result = await runtime.execute("read", { source: "database", target: requiredReadTarget, limit: 100 });
+      traces.push({ tool: "read", ok: true, summary: `Lecture déterministe PostgreSQL : ${requiredReadTarget}`, result });
       if (isTaskOnlyInstruction(params.instruction)) {
-        const taskResult = result as { formatted?: string };
+        const deterministicResult = result as { formatted?: string };
         return {
-          content: taskResult.formatted || "Lecture des tâches terminée.",
+          content: deterministicResult.formatted || "Lecture PostgreSQL terminée.",
           specialist: "analytics",
           agentSlug: route.agentSlug,
-          routeReason: "lecture-taches-obligatoire",
+          routeReason: `lecture-${requiredReadTarget}-obligatoire`,
           traces,
-          metrics: { provider: "database", model: "universal-read:tasks", latencyMs: Math.round(performance.now() - startedAt), promptTokens: null, completionTokens: null, totalTokens: null, rounds: 1 },
+          metrics: { provider: "database", model: `universal-read:${requiredReadTarget}`, latencyMs: Math.round(performance.now() - startedAt), promptTokens: null, completionTokens: null, totalTokens: null, rounds: 1 },
         };
       }
-      const callId = "required_read_tasks";
-      messages.push({ role: "assistant", content: null, tool_calls: [{ id: callId, type: "function", function: { name: "read", arguments: JSON.stringify({ source: "database", target: "tasks" }) } }] });
+      const callId = `required_read_${requiredReadTarget}`;
+      messages.push({ role: "assistant", content: null, tool_calls: [{ id: callId, type: "function", function: { name: "read", arguments: JSON.stringify({ source: "database", target: requiredReadTarget }) } }] });
       messages.push({ role: "tool", tool_call_id: callId, content: JSON.stringify({ ok: true, result }) });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "READ_FAILED";
@@ -400,17 +412,31 @@ Enchaine plusieurs appels et plusieurs tours si necessaire. Reutilise les artifa
     }
   }
 
+  let completionRound = 0;
   const loop = await runAgenticToolLoop<AiCompletionMetrics>({
     messages,
     toolNames: allowedTools,
-    maxRounds: 6,
-    complete: async (currentMessages, toolNames) => requestAiCompletion({
-      messages: currentMessages as AiChatMessage[],
-      tools: toolNames.map((name) => TOOL_DEFINITIONS[name as GatewayToolName]),
-      timeoutMs: params.timeoutMs ?? 12_000,
-      maxTokens: 1_600,
-    }),
-    execute: async (name, args) => runtime.execute(name as GatewayToolName, args),
+    maxRounds: params.audience === "telegram" ? 3 : 6,
+    complete: async (currentMessages, toolNames) => {
+      completionRound += 1;
+      return requestGatewayCompletion(params.audience, {
+        messages: currentMessages as AiChatMessage[],
+        tools: toolNames.map((name) => TOOL_DEFINITIONS[name as GatewayToolName]),
+        timeoutMs: params.timeoutMs ?? (params.audience === "telegram" ? 90_000 : 12_000),
+        maxTokens: 1_600,
+        correlationId: params.correlationId ? `${params.correlationId}:round:${completionRound}` : undefined,
+      });
+    },
+    execute: async (name, args) => {
+      if (!runtime) throw new Error("TOOL_FORBIDDEN");
+      const result = await runtime.execute(name as GatewayToolName, args);
+      // Truncate large tool results to prevent context explosion in subsequent rounds
+      const serialized = JSON.stringify(result);
+      if (serialized.length > 8_000) {
+        return { truncated: true, preview: serialized.slice(0, 8_000), fullLength: serialized.length, ...result };
+      }
+      return result;
+    },
   });
   traces.push(...loop.executions.map((execution) => ({
     tool: execution.tool as GatewayToolName,

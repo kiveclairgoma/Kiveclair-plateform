@@ -1,5 +1,8 @@
 import type { APIRoute } from "astro";
 import { db, schema } from "@kiveclair/db";
+import { canModerateKind } from "../../../lib/moderation";
+import { isSameOriginRequest } from "../../../lib/security";
+import { readBoundedForm } from "../../../lib/teem";
 
 /**
  * POST /api/parcours/create — Crée un nouveau parcours Academy (statut pending)
@@ -12,8 +15,10 @@ const NIVEAUX = ["débutant", "intermédiaire", "avancé"] as const;
 export const POST: APIRoute = async ({ request, locals, redirect }) => {
   const membre = locals.membre;
   if (!membre) return new Response("Authentification requise", { status: 401 });
+  if (!isSameOriginRequest(request.url, request.headers.get("origin"))) return new Response("Origine refusée", { status: 403 });
+  if (!(await canModerateKind(membre.id, membre.role ?? "", "parcours"))) return new Response("Permission insuffisante", { status: 403 });
 
-  const form = await request.formData();
+  const form = await readBoundedForm(request, 65_536);
   const titre = String(form.get("titre") ?? "").trim().slice(0, 200);
   const pilier = String(form.get("pilier") ?? "").trim();
   const niveau = String(form.get("niveau") ?? "").trim();

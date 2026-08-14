@@ -18,9 +18,11 @@ const prepareResponse = node({
     name: 'Préparer réponse HMAC',
     parameters: {
       pythonCode: `
-import hmac, hashlib, json, time
+import hmac, hashlib, json, time, os
 
-secret = b'kiveclair_hmac_secret_key_prod_2026!'
+secret = os.environ.get("N8N_WEBHOOK_SECRET", "").encode()
+if not secret:
+    raise RuntimeError("N8N_WEBHOOK_SECRET missing")
 ts = str(int(time.time()))
 body = _input.first().json
 actor = body.get('actor', {})

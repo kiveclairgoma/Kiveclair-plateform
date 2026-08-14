@@ -32,10 +32,18 @@ export function requiresHumanEscalation(content: string): boolean {
 
 export function parseTelegramDeliveryReceipt(payload: unknown): { delivered: boolean; messageId: number | null } {
   const root = asRecord(payload);
-  const messageId = Number(asRecord(root.result).message_id ?? 0);
-  return root.ok === true && Number.isSafeInteger(messageId) && messageId > 0
+  const result = asRecord(root.result);
+  const messageId = result.message_id;
+  return root.ok === true && typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId > 0
     ? { delivered: true, messageId }
     : { delivered: false, messageId: null };
+}
+
+export function telegramRequestSucceeded(method: string, payload: unknown): boolean {
+  const root = asRecord(payload);
+  if (root.ok !== true) return false;
+  if (method === "answerCallbackQuery") return root.result === true;
+  return parseTelegramDeliveryReceipt(payload).delivered;
 }
 
 function safeMatch(actual: string, expected: string): boolean {
@@ -83,6 +91,7 @@ export function resolveChatwootGatewayAccess(
   const email = String(sender.email ?? "").trim().toLowerCase();
   const isVerifiedMember = Boolean(
     member
+    && ["admin", "hq", "lead"].includes(member.role)
     && member.statut === "approved"
     && Number.isSafeInteger(identifier)
     && identifier > 0

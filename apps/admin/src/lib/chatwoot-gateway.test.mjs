@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { buildChatwootIdempotencyKey, extractChatwootSenderIdentity, parseTelegramDeliveryReceipt, requiresHumanEscalation, resolveChatwootGatewayAccess, verifyChatwootWebhook } from "./chatwoot-gateway.ts";
+import { buildChatwootIdempotencyKey, parseTelegramDeliveryReceipt, requiresHumanEscalation, resolveChatwootGatewayAccess, telegramRequestSucceeded, extractChatwootSenderIdentity, verifyChatwootWebhook } from "./chatwoot-gateway.ts";
 
 const member = {
   id: 42,
@@ -67,6 +67,12 @@ test("une alerte Telegram n’est confirmée qu’avec ok=true et message_id", (
   assert.deepEqual(parseTelegramDeliveryReceipt({ ok: true, result: { message_id: 91 } }), { delivered: true, messageId: 91 });
   assert.deepEqual(parseTelegramDeliveryReceipt({ ok: false }), { delivered: false, messageId: null });
   assert.deepEqual(parseTelegramDeliveryReceipt({ ok: true, result: {} }), { delivered: false, messageId: null });
+  assert.equal(telegramRequestSucceeded("sendMessage", { ok: true, result: { message_id: 91 } }), true);
+  assert.equal(telegramRequestSucceeded("sendMessage", { ok: true, result: {} }), false);
+  assert.equal(telegramRequestSucceeded("sendMessage", { ok: true, result: { message_id: "91" } }), false);
+  assert.equal(telegramRequestSucceeded("answerCallbackQuery", { ok: true, result: true }), true);
+  assert.equal(telegramRequestSucceeded("answerCallbackQuery", { ok: true, result: {} }), false);
+  assert.equal(telegramRequestSucceeded("answerCallbackQuery", { ok: true, result: false }), false);
 });
 
 test("le secret query Chatwoot reste distinct d’une signature HMAC hexadécimale", () => {

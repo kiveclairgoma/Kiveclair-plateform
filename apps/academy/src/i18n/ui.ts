@@ -25,11 +25,12 @@ export const ui = {
     catalogue: {
       filtreTous: `Tous les parcours`,
       compteur: (n: number) => `${n} parcours disponibles`,
-      compteurFiltre: (n: number, filtre: string) => `${n} parcours · ${filtre}`,
+      compteurFiltre: (n: number | string, filtre: string) => `${n} parcours · ${filtre}`,
       fallbackDesc: `Un parcours Kiveclair pour avancer concrètement.`,
       gratuit: `Gratuit`,
       niveau: `Niveau`,
       langue: `Langue`,
+      siteOfficiel: `Site officiel`,
     },
     piliers: {
       bitcoin: `Bitcoin`,
@@ -75,11 +76,12 @@ export const ui = {
     catalogue: {
       filtreTous: `All courses`,
       compteur: (n: number) => `${n} courses available`,
-      compteurFiltre: (n: number, filtre: string) => `${n} courses · ${filtre}`,
+      compteurFiltre: (n: number | string, filtre: string) => `${n} courses · ${filtre}`,
       fallbackDesc: `A Kiveclair course to move forward for real.`,
       gratuit: `Free`,
       niveau: `Level`,
       langue: `Language`,
+      siteOfficiel: `Official site`,
     },
     piliers: {
       bitcoin: `Bitcoin`,

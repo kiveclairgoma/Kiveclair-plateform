@@ -4,6 +4,7 @@ import {
   dispatchQueuedPublication,
   canModerateKind,
   ALL_KINDS,
+  KIND_LABELS,
   type PendingKind,
 } from "../../lib/moderation";
 import { isSameOriginRequest } from "../../lib/security";

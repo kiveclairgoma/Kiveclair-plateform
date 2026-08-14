@@ -18,6 +18,7 @@ import {
   type PublicEvenement,
   type PublicProjet,
 } from "./public-data";
+import { toPublicTeemEvent } from "./calendar-data";
 
 export type { EvenementType, Pilier } from "./public-data";
 export type EvenementRow = PublicEvenement;
@@ -27,10 +28,6 @@ export interface DataResult<T> {
   rows: T[];
   source: "db" | "seed";
 }
-
-const day = 86_400_000;
-const inDays = (n: number) => new Date(Date.now() + n * day);
-const agoDays = (n: number) => new Date(Date.now() - n * day);
 
 /** Garde-fou : ne jamais laisser le build bloquer sur une base lente. */
 async function safeQuery<T>(query: Promise<T[]>, fallback: T[]): Promise<DataResult<T>> {
@@ -48,142 +45,49 @@ async function safeQuery<T>(query: Promise<T[]>, fallback: T[]): Promise<DataRes
   return { rows, source: "db" };
 }
 
-// ───────────────────────── Seed de secours (réaliste, 4 piliers) ─────────────────────────
+// Repli hors-ligne fondé uniquement sur les activités réellement saisies dans l'Agenda Admin.
 
 const seedEvenements: EvenementRow[] = [
   {
     id: 101,
-    titre: "Meetup Bitcoin : épargner et s'échanger sans banque",
+    titre: "Intelligence artificielle, l’avenir qui nous attend",
     type: "meetup",
-    pilier: "bitcoin",
+    pilier: "ia",
     region: "Nord-Kivu",
     ville: "Goma",
-    lieu: "Coworking Kiveclair, Av. des Volcans",
-    date: inDays(12),
-    description:
-      "Une soirée pratique pour comprendre les portefeuilles auto-déposés, la Lightning et comment recevoir un paiement en sats le jour même. Apporte ton téléphone, on configure ensemble.",
+    lieu: "Genesis",
+    date: new Date("2026-05-09T12:00:00Z"),
+    description: "Activité Kiveclair consacrée à l’intelligence artificielle.",
     afficheUrl: null,
-    intervenants: ["Jean-Paul M.", "Grace K."],
-    lienInscription: "https://community.kiveclair.com/events",
+    intervenants: ["Gloire", "Fenelon"],
+    lienInscription: null,
   },
   {
     id: 102,
-    titre: "Hackathon Logiciel Libre — 48h de code utile",
-    type: "hackathon",
-    pilier: "open_source",
+    titre: "Entreprendre efficacement à l’ère du numérique avec Mashop",
+    type: "atelier",
+    pilier: "entrepreneuriat",
     region: "Nord-Kivu",
     ville: "Goma",
-    lieu: "Incubateur Kiveclair",
-    date: inDays(34),
-    description:
-      "Quarante-huit heures pour construire un outil open source à impact local : éducation, santé, agriculture. Équipes de 3 à 5, mentors sur place, licences libres obligatoires.",
+    lieu: "Genesis Bar",
+    date: new Date("2026-05-16T12:00:00Z"),
+    description: "Rencontre Kiveclair sur l’entrepreneuriat numérique avec Mashop.",
     afficheUrl: null,
-    intervenants: ["Équipe Open Hub", "Fabrice L."],
-    lienInscription: "https://community.kiveclair.com/events",
+    intervenants: ["Aristide CHIZA"],
+    lienInscription: null,
   },
   {
     id: 103,
-    titre: "Conférence IA : des assistants qu'on maîtrise",
-    type: "conference",
-    pilier: "ia",
-    region: "Kinshasa",
-    ville: "Kinshasa",
-    lieu: "Centre numérique de la Gombe",
-    date: inDays(48),
-    description:
-      "Panorama des outils génératifs utiles au quotidien en RDC : rédaction, traduction, analyse de données. On démystifie le prompt engineering sans jargon et sans dépendance étrangère.",
-    afficheUrl: null,
-    intervenants: ["Dr. Amina T.", "Kiveclair IA Lab"],
-    lienInscription: "https://community.kiveclair.com/events",
-  },
-  {
-    id: 104,
-    titre: "Atelier Entrepreneuriat : de ton skill à ton premier client",
-    type: "atelier",
-    pilier: "entrepreneuriat",
-    region: "Sud-Kivu",
-    ville: "Bukavu",
-    lieu: "Maison des Jeunes, Bukavu",
-    date: inDays(21),
-    description:
-      "Un atelier terrain pour transformer une compétence numérique en activité qui dure : pricing, premier client, et présence en ligne. Retours d'entrepreneurs locaux.",
-    afficheUrl: null,
-    intervenants: ["Sandrine B."],
-    lienInscription: "https://community.kiveclair.com/events",
-  },
-  {
-    id: 105,
-    titre: "Meetup Lightning à Lubumbashi",
-    type: "meetup",
-    pilier: "bitcoin",
-    region: "Haut-Katanga",
-    ville: "Lubumbashi",
-    lieu: "Tech Hub Lubumbashi",
-    date: inDays(63),
-    description:
-      "Démonstration de paiements instantanés et quasi gratuits avec Lightning. On teste un micro-paiement en direct et on discute des cas d'usage au Katanga.",
-    afficheUrl: null,
-    intervenants: ["Kiveclair Bitcoin Club"],
-    lienInscription: "https://community.kiveclair.com/events",
-  },
-  {
-    id: 201,
-    titre: "Conférence 2024 à La Joie Plaza",
-    type: "conference",
-    pilier: "bitcoin",
-    region: "Nord-Kivu",
-    ville: "Goma",
-    lieu: "La Joie Plaza",
-    date: agoDays(28),
-    description:
-      "Rencontre avec les étudiants et professionnels de l'écosystème",
-    afficheUrl: "/images/conference_joie_plaza.png",
-    intervenants: ["Jean-Paul M.", "Grace K."],
-    lienInscription: null,
-  },
-  {
-    id: 202,
-    titre: "École Bitcoin",
-    type: "atelier",
-    pilier: "bitcoin",
-    region: "Nord-Kivu",
-    ville: "Goma",
-    lieu: "Coworking Kiveclair",
-    date: agoDays(55),
-    description:
-      "Session intensive de formation technique",
-    afficheUrl: "/images/ecole_bitcoin.png",
-    intervenants: ["Sandrine B."],
-    lienInscription: null,
-  },
-  {
-    id: 203,
-    titre: "Trezor Academy",
-    type: "atelier",
-    pilier: "open_source",
-    region: "Nord-Kivu",
-    ville: "Goma",
-    lieu: "Incubateur Kiveclair",
-    date: agoDays(92),
-    description:
-      "Sécurité et conservation des clés privées",
-    afficheUrl: "/images/trezor_academy.png",
-    intervenants: ["Équipe Open Hub"],
-    lienInscription: null,
-  },
-  {
-    id: 204,
-    titre: "Meetup Pizza Day",
+    titre: "Pizza Day",
     type: "meetup",
     pilier: "bitcoin",
     region: "Nord-Kivu",
     ville: "Goma",
-    lieu: "Goma",
-    date: agoDays(120),
-    description:
-      "Célébration de la première transaction Bitcoin",
+    lieu: "Genesis",
+    date: new Date("2026-05-23T12:00:00Z"),
+    description: "Célébration communautaire du Bitcoin Pizza Day.",
     afficheUrl: "/images/meetup_pizza_day.png",
-    intervenants: ["Kiveclair Bitcoin Club"],
+    intervenants: [],
     lienInscription: null,
   },
 ];
@@ -239,17 +143,30 @@ const seedProjets: ProjetRow[] = [
 
 export async function getEvenements(): Promise<DataResult<EvenementRow>> {
   try {
-    const query = db
-      .select()
-      .from(schema.evenement)
-      .where(eq(schema.evenement.statut, "approved"))
-      .orderBy(asc(schema.evenement.date))
-      .limit(100);
-    const result = await safeQuery(query, []);
-    if (result.source === "seed" || result.rows.length === 0) {
-      return { rows: seedEvenements, source: "seed" };
+    const [publicResult, agendaResult] = await Promise.all([
+      safeQuery(
+        db.select().from(schema.evenement)
+          .where(eq(schema.evenement.statut, "approved"))
+          .orderBy(asc(schema.evenement.date)).limit(100),
+        [],
+      ),
+      safeQuery(
+        db.select().from(schema.teemEvent)
+          .orderBy(asc(schema.teemEvent.createdAt)).limit(250),
+        [],
+      ),
+    ]);
+    const publics = publicResult.rows.map((row) => toPublicEvenement(row));
+    const agenda = agendaResult.rows
+      .map((row) => toPublicTeemEvent(row as unknown as Record<string, unknown>))
+      .filter((row): row is EvenementRow => row !== null);
+    const uniques = new Map<string, EvenementRow>();
+    for (const row of [...publics, ...agenda]) {
+      uniques.set(`${new Date(row.date).toISOString().slice(0, 10)}:${row.titre.toLocaleLowerCase("fr")}`, row);
     }
-    return { rows: result.rows.map((row) => toPublicEvenement(row)), source: "db" };
+    const rows = [...uniques.values()].sort((a, b) => +new Date(a.date) - +new Date(b.date));
+    if (rows.length === 0) return { rows: seedEvenements, source: "seed" };
+    return { rows, source: "db" };
   } catch {
     return { rows: seedEvenements, source: "seed" };
   }
@@ -269,6 +186,11 @@ export async function getEvenementById(
     if (found && found.length > 0) {
       return { row: toPublicEvenement(found[0]), source: "db" };
     }
+    const agendaRows = await db.select().from(schema.teemEvent).limit(250);
+    const agendaRow = agendaRows
+      .map((row) => toPublicTeemEvent(row as unknown as Record<string, unknown>))
+      .find((row) => row?.id === id) ?? null;
+    if (agendaRow) return { row: agendaRow, source: "db" };
   } catch {
     /* repli seed */
   }

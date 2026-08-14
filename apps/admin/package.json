@@ -14,11 +14,14 @@
     "@kiveclair/auth": "workspace:*",
     "@kiveclair/db": "workspace:*",
     "@kiveclair/design-system": "workspace:*",
+    "@types/sanitize-html": "^2.16.0",
     "astro": "^4.15.0",
     "drizzle-orm": "^0.33.0",
     "highlight.js": "^11.11.1",
+    "ipaddr.js": "2.2.0",
     "marked": "^18.0.7",
     "postgres": "^3.4.4",
+    "sanitize-html": "^2.16.0",
     "tailwindcss": "^3.4.0"
   }
 }

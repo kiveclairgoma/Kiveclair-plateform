@@ -12,6 +12,7 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import sanitizeHtmlLib from "sanitize-html";
 
 export interface GhostTag {
   id?: string;
@@ -96,6 +97,13 @@ export interface GhostArticle {
   ghost: true;
 }
 
+export class GhostSourceUnavailableError extends Error {
+  constructor(code: "GHOST_SOURCE_NOT_CONFIGURED" | "GHOST_SOURCE_UNAVAILABLE") {
+    super(code);
+    this.name = "GhostSourceUnavailableError";
+  }
+}
+
 const runtimeEnv = (globalThis as typeof globalThis & {
   process?: { env?: Record<string, string | undefined> };
 }).process?.env ?? {};
@@ -118,7 +126,9 @@ function base64UrlDecode(value: string): string | null {
 }
 
 function previewPayload(candidate: string): { slug: string; exp: number } | null {
-  const [payload, signature] = candidate.split(".", 2);
+  const parts = candidate.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, signature] = parts;
   if (!payload || !signature || !/^[A-Za-z0-9_-]+$/.test(payload) || !/^[A-Za-z0-9_-]+$/.test(signature)) return null;
   const expected = createHmac("sha256", PREVIEW_KEY as string).update(payload).digest("base64url");
   const expectedBytes = Buffer.from(expected, "utf8");
@@ -169,18 +179,33 @@ function escapeHtml(value: string): string {
 /**
  * Nettoyage défensif minimal avant set:html.
  *
- * Les balises éditoriales Ghost (figure, images, cartes, iframe, tableaux,
+ * Les balises éditoriales explicitement autorisées (figure, images, tableaux,
  * listes, citations et titres) sont conservées. Les scripts, handlers DOM,
  * balises de document et URL javascript/data sont retirés ou neutralisés.
  */
+const GHOST_ALLOWED_TAGS = [
+  "a", "abbr", "b", "blockquote", "br", "caption", "code", "col", "colgroup",
+  "dd", "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4",
+  "h5", "h6", "hr", "i", "img", "li", "mark", "ol", "p", "pre", "q", "s", "small",
+  "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "time",
+  "tr", "u", "ul",
+];
+
+const GHOST_SANITIZE_OPTIONS = {
+  allowedTags: GHOST_ALLOWED_TAGS,
+  allowedAttributes: {
+    "*": ["class"],
+    a: ["href", "title", "target", "rel"],
+    img: ["src", "alt", "title", "width", "height", "loading", "decoding"],
+  },
+  allowedSchemes: ["https"],
+  allowedSchemesByTag: { a: ["https"], img: ["https"] },
+  allowProtocolRelative: false,
+  disallowedTagsMode: "discard" as const,
+};
+
 export function sanitizeGhostHtml(value: string): string {
-  return String(value ?? "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\s*(script|style|object|embed|link|meta)(?:\s[^>]*)?>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|style|object|embed|link|meta)(?:\s[^>]*)?\/?\s*>/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(\s(?:href|src|action|formaction)\s*=\s*)(["'])\s*(?:javascript|data):[^"']*\2/gi, "$1$2#$2")
-    .trim();
+  return sanitizeHtmlLib(String(value ?? ""), GHOST_SANITIZE_OPTIONS).trim();
 }
 
 function textToHtml(value: string): string {
@@ -212,6 +237,9 @@ function publicCanonical(slug: string): string {
 
 /** Normalise un post Ghost vers le contrat de rendu Media. */
 export function normalizeGhostPost(post: GhostPost): GhostArticle {
+  if (!post || typeof post !== "object" || !post.id || !post.slug || !post.title) {
+    throw new Error("GHOST_POST_INVALID");
+  }
   const author = post.authors?.[0];
   const tags = (post.tags ?? []).map((tag) => tag.name?.trim()).filter((name): name is string => Boolean(name));
   const plainText = (post.plaintext ?? "").trim();
@@ -228,14 +256,13 @@ export function normalizeGhostPost(post: GhostPost): GhostArticle {
   if (!candidate) return null;
   try {
     const parsed = new URL(candidate);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.toString() : null;
   } catch {
     return null;
   }
 };
 
 const safeImage = sanitizeHttpUrl(post.feature_image);
-const safeCanonical = sanitizeHttpUrl(post.canonical_url);
 const safeOgImage = sanitizeHttpUrl(post.og_image);
 const safeTwitterImage = sanitizeHttpUrl(post.twitter_image);
 
@@ -264,7 +291,7 @@ const safeTwitterImage = sanitizeHttpUrl(post.twitter_image);
     seo: {
       metaTitle,
       metaDescription,
-      canonicalUrl: safeCanonical ?? publicCanonical(post.slug),
+      canonicalUrl: publicCanonical(post.slug),
       ogImage: safeOgImage ?? safeImage,
       ogTitle: post.og_title?.trim() || metaTitle,
       ogDescription: post.og_description?.trim() || metaDescription,
@@ -302,21 +329,28 @@ const POST_FIELDS = [
 ].join(",");
 
 async function fetchGhost(path: string): Promise<GhostPost[]> {
-  if (!isGhostEnabled()) return [];
+  if (!isGhostEnabled()) throw new GhostSourceUnavailableError("GHOST_SOURCE_NOT_CONFIGURED");
   const url = new URL(`/ghost/api/content/posts/${path}`, GHOST_URL);
   url.searchParams.set("key", GHOST_KEY as string);
   url.searchParams.set("include", "tags,authors");
   url.searchParams.set("fields", POST_FIELDS);
+  url.searchParams.set("filter", "status:published");
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) return [];
+    const response = await fetch(url, { signal: controller.signal, redirect: "manual" });
+    if (response.status >= 300 && response.status < 400) {
+      throw new GhostSourceUnavailableError("GHOST_REDIRECT_BLOCKED");
+    }
+    if (response.status === 404 && path.startsWith("slug/")) return [];
+    if (!response.ok) throw new GhostSourceUnavailableError("GHOST_SOURCE_UNAVAILABLE");
     const json = (await response.json()) as { posts?: GhostPost[] };
-    return json.posts ?? [];
-  } catch {
-    return [];
+    if (!Array.isArray(json.posts)) throw new GhostSourceUnavailableError("GHOST_SOURCE_UNAVAILABLE");
+    return json.posts;
+  } catch (error) {
+    if (error instanceof GhostSourceUnavailableError) throw error;
+    throw new GhostSourceUnavailableError("GHOST_SOURCE_UNAVAILABLE");
   } finally {
     clearTimeout(timer);
   }

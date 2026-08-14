@@ -8,8 +8,7 @@ import * as schemaTeem from "./schema_teem";
 const schema = { ...schemaBase, ...schemaAi, ...schemaGovernance, ...schemaTeem };
 
 const connectionString =
-  process.env.DATABASE_URL ??
-  "postgres://kiveclair:kiveclair_local@localhost:5432/kiveclair";
+  process.env.DATABASE_URL?.trim() || "postgres://localhost:5432/kiveclair";
 
 // Réutilise une seule connexion en dev (HMR Astro).
 const globalForDb = globalThis as unknown as {
@@ -31,4 +30,4 @@ export type { CursorPage } from "./pagination";
 
 // Ré-export des opérateurs Drizzle pour éviter que les apps importent
 // `drizzle-orm` directement (dépendance transitive non liée en pnpm strict).
-export { eq, asc, desc, and, or, gte, lte, lt, inArray, count, isNull } from "drizzle-orm";
+export { eq, asc, desc, and, or, gte, lte, lt, inArray, count, isNull, sql } from "drizzle-orm";

@@ -9,7 +9,7 @@ export interface ReadRequest {
   limit: number;
 }
 
-const DATABASE_TARGETS = new Set(["tasks", "events", "members", "articles", "documents", "ideas", "analytics", "moderation"]);
+const DATABASE_TARGETS = new Set(["tasks", "events", "members", "articles", "article_drafts", "documents", "ideas", "analytics", "moderation", "finances"]);
 const PERSIST_COLLECTIONS = new Set(["task", "event", "idea", "document", "article_draft"]);
 const PRIVATE_HOST = /^(localhost|0\.0\.0\.0|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|169\.254(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|\[?::1\]?)$/i;
 const CODE_SECRET = /(^|\/)(\.env(?:\..*)?|id_[a-z0-9_-]+|[^/]+\.(?:pem|key|p12|pfx))$/i;
@@ -27,9 +27,9 @@ export function normalizeReadRequest(args: Record<string, unknown>): ReadRequest
     let url: URL;
     try { url = new URL(target); } catch { throw new Error("READ_URL_INVALID"); }
     if (url.protocol !== "https:") throw new Error("READ_URL_HTTPS_REQUIRED");
+    if (url.username || url.password) throw new Error("READ_URL_CREDENTIALS_FORBIDDEN");
+    if (url.port && url.port !== "443") throw new Error("READ_URL_PORT_FORBIDDEN");
     if (PRIVATE_HOST.test(url.hostname)) throw new Error("READ_URL_PRIVATE_HOST");
-    url.username = "";
-    url.password = "";
     target = url.toString();
   }
   if (source === "code") {

@@ -9,8 +9,9 @@ interface Props {
   lang: Lang;
   article: ArticleRow;
   source: "db" | "seed" | "ghost";
+  preview?: boolean;
 }
-const { lang, article, source } = Astro.props;
+const { lang, article, source, preview = false } = Astro.props;
 
 const articleUI = (t(lang, "article") as Record<string, string>) ?? {};
 const base = lang === "en" ? "/en" : "";
@@ -186,7 +187,7 @@ const articleLinks = isHtmlArticle ? [] : extractArticleLinks(article.contenu);
       {articleUI.seedNotice ?? "Article de démonstration de la rédaction Kiveclair."}
     </p>
   )}
-  {source === "ghost" && (
+  {preview && (
     <p class="mt-8 text-center text-xs font-semibold text-amber-700">
       Prévisualisation Ghost, non publiée sur la source publique.
     </p>

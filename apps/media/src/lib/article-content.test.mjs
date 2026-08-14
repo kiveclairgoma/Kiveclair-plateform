@@ -9,6 +9,13 @@ test("les extraits retirent les marqueurs Markdown sans perdre le texte des lien
   );
 });
 
+test("les extraits Ghost retirent les balises HTML sans perdre le texte éditorial", () => {
+  assert.equal(
+    stripMarkdown('<p>Un <strong>article</strong> fiable avec <a href="https://example.org">une source</a>.</p>', 120),
+    "Un article fiable avec une source.",
+  );
+});
+
 test("les liens internes restent dans l’onglet et les liens externes sont explicités", () => {
   const html = renderInlineMarkdown("[Academy](https://academy.kiveclair.com) et [Microsoft](https://microsoft.com)");
   assert.match(html, /href="https:\/\/academy\.kiveclair\.com" class="article-link"/);

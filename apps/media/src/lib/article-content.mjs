@@ -82,6 +82,7 @@ export function renderInlineMarkdown(value) {
 
 export function stripMarkdown(value, maxLength = 220) {
   const plain = String(value ?? "")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")

@@ -107,9 +107,14 @@ test("les vues Teem conservent leurs interactions principales", async () => {
   assert.match(tasks, /data-dropzone/);
   assert.match(tasks, /\/api\/teem\/task\.transition/);
   assert.match(tasks, /id="task-modal"/);
+  assert.match(tasks, /id="task-detail-modal"/);
+  assert.match(tasks, /\/api\/teem\/task\.update/);
+  assert.match(tasks, /data-open-task/);
   assert.match(agenda, /id="calendar-grid"/);
   assert.match(agenda, /id="selected-day-events"/);
   assert.match(agenda, /id="event-modal"/);
+  assert.match(agenda, /\/api\/teem\/event\.update/);
+  assert.match(agenda, /events\.kiveclair\.com\/evenement/);
   assert.match(agenda, /:global\(\.calendar-day\)/);
   assert.match(team, /id="invite-modal"/);
   assert.match(team, /rows: members/);

@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { getArticles } from "../lib/data";
+import { getPublicArticles } from "../lib/content-source";
 
 export const GET: APIRoute = async () => {
-  const { rows: articles } = await getArticles();
+  const { rows: articles } = await getPublicArticles();
   const baseUrl = "https://media.kiveclair.com";
 
   const staticPages = [

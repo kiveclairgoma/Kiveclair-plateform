@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 
-const connectionString = process.env.DATABASE_URL ?? "postgres://kiveclair:kiveclair_local@localhost:5432/kiveclair";
+const connectionString = process.env.DATABASE_URL?.trim() || (process.env.NODE_ENV === "production" ? "" : "postgres://localhost:5432/kiveclair");
+if (!connectionString) {
+  console.error("FATAL: DATABASE_URL is required.");
+  process.exit(1);
+}
 const sql = postgres(connectionString, { max: 2, idle_timeout: 10, connect_timeout: 10 });
 
 const REQUIRED_TABLES = [
@@ -73,6 +77,13 @@ const QUEUES = {
     select id, job_name, idempotency_key, input, started_at
     from automation_run
     where statut = 'pending' and job_name like 'n8n:%'
+    order by started_at asc limit 25`,
+  "telegram-reconciliation": () => sql`
+    select id, job_name, idempotency_key, input, output, statut, erreur, started_at
+    from automation_run
+    where statut in ('failed', 'reconciliation')
+      and (job_name like 'telegram:%' or job_name like 'ghost:%')
+      and started_at < now() - interval '5 minutes'
     order by started_at asc limit 25`,
 };
 

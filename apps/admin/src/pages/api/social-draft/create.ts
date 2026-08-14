@@ -1,5 +1,8 @@
 import type { APIRoute } from "astro";
 import { db, schema } from "@kiveclair/db";
+import { canModerateKind } from "../../../lib/moderation";
+import { isSameOriginRequest } from "../../../lib/security";
+import { readBoundedForm } from "../../../lib/teem";
 
 /**
  * POST /api/social-draft/create — Crée un brouillon de post réseau social (statut pending)
@@ -11,8 +14,10 @@ const PLATEFORMES = ["linkedin", "x", "facebook", "instagram"] as const;
 export const POST: APIRoute = async ({ request, locals, redirect }) => {
   const membre = locals.membre;
   if (!membre) return new Response("Authentification requise", { status: 401 });
+  if (!isSameOriginRequest(request.url, request.headers.get("origin"))) return new Response("Origine refusée", { status: 403 });
+  if (!(await canModerateKind(membre.id, membre.role ?? "", "socialDraft"))) return new Response("Permission insuffisante", { status: 403 });
 
-  const form = await request.formData();
+  const form = await readBoundedForm(request, 32_768);
   const plateforme = String(form.get("plateforme") ?? "").toLowerCase().trim();
   const texte = String(form.get("texte") ?? "").trim();
 

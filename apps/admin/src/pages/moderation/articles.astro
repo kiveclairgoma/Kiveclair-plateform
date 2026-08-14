@@ -81,8 +81,13 @@ const fmtDate = (d: any) => {
         </div>
       </div>
       <div>
+        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Image de couverture</label>
+        <input name="coverImage" required placeholder="https://… ou /images/articles/…" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
+        <p class="mt-1 text-[11px] text-gray-500">Une couverture 16:9 cohérente avec le sujet est obligatoire.</p>
+      </div>
+      <div>
         <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Contenu</label>
-        <textarea name="contenu" rows="12" required placeholder="Rédigez votre article ici... (Markdown supporté)" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none font-mono"></textarea>
+        <textarea name="contenu" rows="12" required placeholder="Rédigez votre article ici… Ajoutez au moins un lien [source](https://…)" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none font-mono"></textarea>
       </div>
       <div class="flex justify-end">
         <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-gray-800 transition">Publier l'article (pending)</button>
