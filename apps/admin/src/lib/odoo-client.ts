@@ -8,6 +8,7 @@ const ODOO_URL = process.env.ODOO_URL ?? "";
 const ODOO_DB = process.env.ODOO_DB ?? "";
 const ODOO_USER = process.env.ODOO_USER ?? "";
 const ODOO_PASSWORD = process.env.ODOO_PASSWORD ?? "";
+const ODOO_RUNTIME_CAPABILITY = process.env.ODOO_RUNTIME_CAPABILITY ?? "";
 const ODOO_TIMEOUT_MS = Math.max(1_000, Number.parseInt(process.env.ODOO_TIMEOUT_MS ?? "15000", 10) || 15_000);
 
 interface JsonRpcResponse<T = unknown> {
@@ -17,22 +18,41 @@ interface JsonRpcResponse<T = unknown> {
   error?: unknown;
 }
 
-export type OdooMethod = "create" | "read" | "write" | "unlink" | "search_read" | "fields_get";
+/** Erreur limitée aux indisponibilités de transport/configuration.
+ * Les erreurs métier ou d'intégrité Odoo restent des Error ordinaires afin
+ * que le sélecteur de source ne les transforme jamais en fallback silencieux.
+ */
+export class OdooUnavailableError extends Error {
+  override name = "OdooUnavailableError";
+}
+
+export type OdooMethod = "read" | "search_read" | "fields_get" | "create_runtime_linked" | "update_runtime_linked" | "validate_runtime_link" | "validate_historical_archive";
+const RUNTIME_METHODS = new Set<OdooMethod>(["create_runtime_linked", "update_runtime_linked", "validate_runtime_link", "validate_historical_archive"]);
 
 async function jsonRpc<T = unknown>(service: string, method: string, args: unknown[] = [], kwargs: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch(`${ODOO_URL.replace(/\/$/, "")}/jsonrpc`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(ODOO_TIMEOUT_MS),
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      method: "call",
-      params: { service, method, args, kwargs },
-      id: Math.floor(Math.random() * 1_000_000),
-    }),
-  });
-  if (!res.ok) throw new Error(`Odoo HTTP ${res.status}`);
-  const data = (await res.json()) as JsonRpcResponse<T>;
+  let res: Response;
+  try {
+    res = await fetch(`${ODOO_URL.replace(/\/$/, "")}/jsonrpc`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(ODOO_TIMEOUT_MS),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "call",
+        params: { service, method, args, kwargs },
+        id: Math.floor(Math.random() * 1_000_000),
+      }),
+    });
+  } catch (error) {
+    throw new OdooUnavailableError("Odoo indisponible", { cause: error });
+  }
+  if (!res.ok) throw new OdooUnavailableError(`Odoo HTTP ${res.status}`);
+  let data: JsonRpcResponse<T>;
+  try {
+    data = (await res.json()) as JsonRpcResponse<T>;
+  } catch (error) {
+    throw new OdooUnavailableError("Réponse JSON Odoo invalide", { cause: error });
+  }
   if (data.error) throw new Error(`Odoo error: ${JSON.stringify(data.error)}`);
   if (data.result === undefined) throw new Error("Réponse Odoo sans résultat");
   return data.result;
@@ -43,7 +63,7 @@ let cachedUid: number | null = null;
 async function login(): Promise<number> {
   if (cachedUid) return cachedUid;
   if (!ODOO_URL || !ODOO_DB || !ODOO_USER || !ODOO_PASSWORD) {
-    throw new Error("Variables ODOO_URL, ODOO_DB, ODOO_USER, ODOO_PASSWORD requises");
+    throw new OdooUnavailableError("Variables ODOO_URL, ODOO_DB, ODOO_USER, ODOO_PASSWORD requises");
   }
   const uid = await jsonRpc<number>("common", "login", [ODOO_DB, ODOO_USER, ODOO_PASSWORD]);
   if (typeof uid !== "number" || uid === 0) throw new Error("Authentification Odoo échouée");
@@ -53,12 +73,10 @@ async function login(): Promise<number> {
 
 export async function executeKw(model: string, method: OdooMethod, args: unknown[] = [], kwargs: Record<string, unknown> = {}) {
   const uid = await login();
-  return jsonRpc("object", "execute_kw", [ODOO_DB, uid, ODOO_PASSWORD, model, method, args, kwargs]);
-}
-
-export async function createRecord(model: string, values: Record<string, unknown>) {
-  const ids = (await executeKw(model, "create", [values])) as number[] | number;
-  return Array.isArray(ids) ? ids[0] : ids;
+  const runtimeArgs = RUNTIME_METHODS.has(method)
+    ? [...args, ODOO_RUNTIME_CAPABILITY]
+    : args;
+  return jsonRpc("object", "execute_kw", [ODOO_DB, uid, ODOO_PASSWORD, model, method, runtimeArgs, kwargs]);
 }
 
 export async function readRecord(model: string, id: number, fields?: string[]) {
@@ -69,18 +87,10 @@ export async function searchRead(model: string, domain: unknown[] = [], fields: 
   return executeKw(model, "search_read", [domain, fields], { limit: options.limit ?? 80, order: options.order });
 }
 
-export async function updateRecord(model: string, id: number, values: Record<string, unknown>) {
-  return executeKw(model, "write", [[id], values]);
-}
-
-export async function deleteRecord(model: string, id: number) {
-  return executeKw(model, "unlink", [[id]]);
-}
-
 export async function fieldsGet(model: string) {
   return executeKw(model, "fields_get", [], { attributes: ["string", "type", "required"] });
 }
 
 export function isOdooConfigured(): boolean {
-  return Boolean(ODOO_URL && ODOO_DB && ODOO_USER && ODOO_PASSWORD);
+  return Boolean(ODOO_URL && ODOO_DB && ODOO_USER && ODOO_PASSWORD && ODOO_RUNTIME_CAPABILITY);
 }

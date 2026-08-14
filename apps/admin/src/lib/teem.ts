@@ -57,6 +57,7 @@ export function validateTeemPayload(operation: TeemOperation, form: FormValues):
   if (operation === "idea.create" && (rawText(form, "description").length < 2 || rawText(form, "description").length > 5000)) return { ok: false, error: "Description invalide" };
   if ((operation === "event.create" || operation === "event.update") && !["ia", "open_source", "entrepreneuriat", "bitcoin"].includes(rawText(form, "pole"))) return { ok: false, error: "Pôle invalide" };
   if ((operation === "event.create" || operation === "event.update") && (rawText(form, "dateStr").length < 2 || rawText(form, "dateStr").length > 80)) return { ok: false, error: "Date invalide" };
+  if (operation === "event.update" && !["planned", "tbd", "done", "cancelled"].includes(rawText(form, "statut"))) return { ok: false, error: "Statut d’événement invalide" };
   if (operation === "event.update" && !validResourceId(rawText(form, "id"))) return { ok: false, error: "Événement invalide" };
   if (operation === "task.transition" && !validResourceId(rawText(form, "id"))) return { ok: false, error: "Tâche invalide" };
   if (operation === "task.transition" && !["todo", "progress", "done"].includes(rawText(form, "statut"))) return { ok: false, error: "Étape invalide" };
@@ -144,23 +145,27 @@ export type TeemRow = Record<string, unknown>;
 async function listLegacyTeemRows(tableName: TeemTableName, limit = 100): Promise<TeemRow[]> {
   const { db, schema } = await import("@kiveclair/db");
   const table = (schema as unknown as Record<string, object | undefined>)[tableName];
-  if (!table) return [];
+  if (!table) throw new Error(`Schéma Teem non déployé: ${tableName}`);
   const rows = await db.select().from(table as never).limit(Math.min(Math.max(limit, 1), 250));
   return rows as unknown as TeemRow[];
 }
 
 /** Odoo est primaire ; la base Teem locale reste un fallback tant que la bascule est validée. */
 export async function listTeemRows(tableName: TeemTableName, limit = 100): Promise<TeemRow[]> {
-  const odooConfigured = Boolean(process.env.ODOO_URL && process.env.ODOO_DB && process.env.ODOO_USER && process.env.ODOO_PASSWORD);
-  if (odooConfigured) {
+  const configured = [process.env.ODOO_URL, process.env.ODOO_DB, process.env.ODOO_USER, process.env.ODOO_PASSWORD, process.env.ODOO_RUNTIME_CAPABILITY]
+    .map((value) => Boolean(value));
+  if (configured.some(Boolean) && !configured.every(Boolean)) throw new Error("Configuration Odoo incomplète");
+  if (configured.every(Boolean)) {
     try {
       const { listOdooTeemRows } = await import("./odoo-teem");
       return await listOdooTeemRows(tableName, limit);
     } catch (error) {
       console.error("[teem] lecture Odoo indisponible", { tableName, error: error instanceof Error ? error.name : "ODOO_ERROR" });
-      if (process.env.TEEM_LEGACY_FALLBACK !== "true") throw error;
+      const { OdooUnavailableError } = await import("./odoo-client");
+      if (!(error instanceof OdooUnavailableError) || process.env.TEEM_LEGACY_FALLBACK !== "true") throw error;
     }
   }
+  if (process.env.TEEM_LEGACY_FALLBACK !== "true") throw new Error("Odoo non configuré");
   return listLegacyTeemRows(tableName, limit);
 }
 

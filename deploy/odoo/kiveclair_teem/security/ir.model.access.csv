@@ -1,18 +1,14 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_kiveclair_teem_archive_admin,kiveclair.teem.archive administrator,model_kiveclair_teem_archive,kiveclair_teem.group_kiveclair_teem_admin,1,0,0,0
-access_kiveclair_teem_archive_api,kiveclair.teem.archive Teem API,model_kiveclair_teem_archive,kiveclair_teem.group_kiveclair_teem_api,1,0,1,0
-access_kiveclair_teem_task_api,project.task Teem API,project.model_project_task,kiveclair_teem.group_kiveclair_teem_api,1,1,1,0
-access_kiveclair_teem_event_api,event.event Teem API,event.model_event_event,kiveclair_teem.group_kiveclair_teem_api,1,1,1,0
-access_kiveclair_teem_move_api,account.move Teem API,account.model_account_move,kiveclair_teem.group_kiveclair_teem_api,1,0,1,0
-access_kiveclair_teem_move_line_api,account.move.line Teem API,account.model_account_move_line,kiveclair_teem.group_kiveclair_teem_api,1,0,1,0
+access_kiveclair_teem_archive_api,kiveclair.teem.archive Teem API,model_kiveclair_teem_archive,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
+access_kiveclair_teem_task_api,project.task Teem API,project.model_project_task,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
+access_kiveclair_teem_event_api,event.event Teem API,event.model_event_event,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
+access_kiveclair_teem_move_api,account.move Teem API,account.model_account_move,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
+access_kiveclair_teem_move_line_api,account.move.line Teem API,account.model_account_move_line,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_user_api,res.users Teem API,base.model_res_users,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_partner_read,res.partner Teem API,base.model_res_partner,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_project_read,project.project Teem API,project.model_project_project,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_stage_read,project.task.type Teem API,project.model_project_task_type,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
-access_kiveclair_teem_event_stage_read,event.stage Teem API,event.model_event_stage,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
-access_kiveclair_teem_event_question_read,event.question Teem API,event.model_event_question,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_journal_read,account.journal Teem API,account.model_account_journal,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_account_read,account.account Teem API,account.model_account_account,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
-access_kiveclair_teem_account_tag_read,account.account.tag Teem API,account.model_account_account_tag,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
-access_kiveclair_teem_tax_read,account.tax Teem API,account.model_account_tax,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0
 access_kiveclair_teem_company_read,res.company Teem API,base.model_res_company,kiveclair_teem.group_kiveclair_teem_api,1,0,0,0

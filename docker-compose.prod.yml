@@ -6,7 +6,14 @@ x-ssr-environment: &ssr-environment
   NODE_ENV: production
   HOST: 0.0.0.0
   PORT: 4321
-  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être définie dans Dokploy}
+  DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be supplied}"
+
+x-media-ghost-environment: &media-ghost-environment
+  <<: *ssr-environment
+  BLOG_SOURCE: "${BLOG_SOURCE:?BLOG_SOURCE must be supplied}"
+  GHOST_URL: "${GHOST_URL:?GHOST_URL must be supplied}"
+  GHOST_CONTENT_API_KEY: "${GHOST_CONTENT_API_KEY:?GHOST_CONTENT_API_KEY must be supplied}"
+  PREVIEW_KEY: "${PREVIEW_KEY:?PREVIEW_KEY must be supplied}"
 
 x-ssr-healthcheck: &ssr-healthcheck
   test:
@@ -31,12 +38,12 @@ x-nginx-healthcheck: &nginx-healthcheck
 
 x-chatwoot-environment: &chatwoot-environment
   FRONTEND_URL: https://support.kiveclair.com
-  SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE:?CHATWOOT_SECRET_KEY_BASE doit être défini}
+  SECRET_KEY_BASE: "${SECRET_KEY_BASE:?SECRET_KEY_BASE must be supplied}"
   NODE_ENV: production
   RAILS_ENV: production
   RAILS_LOG_TO_STDOUT: "true"
   LOG_LEVEL: info
-  DATABASE_URL: postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini}@postgres:5432/chatwoot
+  DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be supplied}"
   REDIS_URL: redis://postiz-redis:6379/1
   DEFAULT_LOCALE: fr
   FORCE_SSL: "true"
@@ -49,7 +56,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-kiveclair}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini dans Dokploy}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be supplied}"
       POSTGRES_DB: ${POSTGRES_DB:-kiveclair}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -67,7 +74,7 @@ services:
       dockerfile: packages/db/Dockerfile
     restart: "no"
     environment:
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL doit être définie dans Dokploy}
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be supplied}"
     networks:
       - dokploy-network
     depends_on:
@@ -101,7 +108,7 @@ services:
       dockerfile: apps/vitrine/Dockerfile
       args:
         PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
-        PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
+        PUBLIC_CHATWOOT_WEBSITE_TOKEN: "${PUBLIC_CHATWOOT_WEBSITE_TOKEN:?PUBLIC_CHATWOOT_WEBSITE_TOKEN must be supplied}"
     restart: always
     environment: *ssr-environment
     expose: ["80"]
@@ -134,9 +141,9 @@ services:
     environment:
       <<: *ssr-environment
       N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL: ${N8N_ACADEMY_SUBSCRIBE_WEBHOOK_URL:-}
-      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?N8N_WEBHOOK_SECRET doit être défini}
+      N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:?N8N_WEBHOOK_SECRET must be supplied}"
       PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
-      PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
+      PUBLIC_CHATWOOT_WEBSITE_TOKEN: "${PUBLIC_CHATWOOT_WEBSITE_TOKEN:?PUBLIC_CHATWOOT_WEBSITE_TOKEN must be supplied}"
       CHATWOOT_IDENTITY_VALIDATION_KEY: ${CHATWOOT_IDENTITY_VALIDATION_KEY:-}
     expose: ["4321"]
     networks:
@@ -239,7 +246,7 @@ services:
     restart: always
     environment:
       <<: *ssr-environment
-      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:?N8N_WEBHOOK_SECRET doit être défini}
+      N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:?N8N_WEBHOOK_SECRET must be supplied}"
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-chat}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
@@ -251,24 +258,27 @@ services:
       HERMES_API_TIMEOUT_MS: ${HERMES_API_TIMEOUT_MS:-60000}
       VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:-}
       VAULT_ENCRYPTION_KEY_FILE: /run/vault/vault.key
-      ODOO_URL: ${ODOO_URL:-http://kiveclair-odoo:8069}
-      ODOO_DB: ${ODOO_DB:-kiveclair_db}
-      ODOO_USER: ${ODOO_USER:-api@kiveclair.com}
-      ODOO_PASSWORD: ${ODOO_PASSWORD:-}
+      ODOO_URL: "${ODOO_URL:?ODOO_URL must be supplied}"
+      ODOO_DB: "${ODOO_DB:?ODOO_DB must be supplied}"
+      ODOO_USER: "${ODOO_USER:?ODOO_USER must be supplied}"
+      ODOO_PASSWORD: "${ODOO_PASSWORD:?ODOO_PASSWORD must be supplied}"
+      ODOO_RUNTIME_CAPABILITY: "${ODOO_RUNTIME_CAPABILITY:?ODOO_RUNTIME_CAPABILITY must be supplied}"
       ODOO_TIMEOUT_MS: ${ODOO_TIMEOUT_MS:-15000}
       TEEM_LEGACY_FALLBACK: ${TEEM_LEGACY_FALLBACK:-false}
       N8N_PUBLICATION_WEBHOOK_URL: ${N8N_PUBLICATION_WEBHOOK_URL:-https://n8n.kiveclair.com/webhook/social-draft-approved}
-      GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET doit être défini}
+      GHOST_URL: "${GHOST_URL:?GHOST_URL must be supplied}"
+      GHOST_ADMIN_API_KEY: "${GHOST_ADMIN_API_KEY:?GHOST_ADMIN_API_KEY must be supplied}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID must be supplied}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET must be supplied}"
       PUBLIC_CHATWOOT_URL: ${PUBLIC_CHATWOOT_URL:-https://support.kiveclair.com}
-      PUBLIC_CHATWOOT_WEBSITE_TOKEN: ${PUBLIC_CHATWOOT_WEBSITE_TOKEN:-}
+      PUBLIC_CHATWOOT_WEBSITE_TOKEN: "${PUBLIC_CHATWOOT_WEBSITE_TOKEN:?PUBLIC_CHATWOOT_WEBSITE_TOKEN must be supplied}"
       CHATWOOT_IDENTITY_VALIDATION_KEY: ${CHATWOOT_IDENTITY_VALIDATION_KEY:-}
-      CHATWOOT_WEBHOOK_SECRET: ${CHATWOOT_WEBHOOK_SECRET:-}
-      CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN:-}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-711510345}
-      TELEGRAM_ADMIN_MEMBER_ID: ${TELEGRAM_ADMIN_MEMBER_ID:-1}
-      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:?TELEGRAM_WEBHOOK_SECRET doit être défini}
+      CHATWOOT_WEBHOOK_SECRET: "${CHATWOOT_WEBHOOK_SECRET:?CHATWOOT_WEBHOOK_SECRET must be supplied}"
+      CHATWOOT_BOT_TOKEN: "${CHATWOOT_BOT_TOKEN:?CHATWOOT_BOT_TOKEN must be supplied}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN must be supplied}"
+      TELEGRAM_ADMIN_CHAT_ID: "${TELEGRAM_ADMIN_CHAT_ID:?TELEGRAM_ADMIN_CHAT_ID must be supplied}"
+      TELEGRAM_ADMIN_MEMBER_ID: "${TELEGRAM_ADMIN_MEMBER_ID:?TELEGRAM_ADMIN_MEMBER_ID must be supplied}"
+      TELEGRAM_WEBHOOK_SECRET: "${TELEGRAM_WEBHOOK_SECRET:?TELEGRAM_WEBHOOK_SECRET must be supplied}"
     volumes:
       - admin_secrets:/run/vault:ro
     expose: ["4321"]
@@ -299,7 +309,7 @@ services:
       context: .
       dockerfile: apps/media/Dockerfile
     restart: always
-    environment: *ssr-environment
+    environment: *media-ghost-environment
     expose: ["4321"]
     networks:
       - dokploy-network
@@ -323,8 +333,8 @@ services:
     image: ghcr.io/umami-software/umami:postgresql-latest
     restart: always
     environment:
-      DATABASE_URL: ${UMAMI_DATABASE_URL:-postgresql://${POSTGRES_USER:-kiveclair}:${POSTGRES_PASSWORD}@postgres:5432/umami}
-      APP_SECRET: ${UMAMI_APP_SECRET:-umami-secret-change-me-in-production-2026}
+      DATABASE_URL: "${UMAMI_DATABASE_URL:?UMAMI_DATABASE_URL must be supplied}"
+      APP_SECRET: "${APP_SECRET:?APP_SECRET must be supplied}"
       HOSTNAME: 0.0.0.0
       PORT: 3000
     expose: ["3000"]
@@ -368,26 +378,26 @@ services:
       NEXT_PUBLIC_BACKEND_URL: https://postiz.kiveclair.com/api
       BACKEND_INTERNAL_URL: http://postiz:3000
       NODE_ENV: production
-      JWT_SECRET: ${POSTIZ_JWT_SECRET:-C875EgCgyumI7l1jn2115wyEhknskEBZMgOD4t1yADS8p9dvnGYHZrNL1iqFWI}
-      DATABASE_URL: postgresql://postiz:${POSTIZ_POSTGRES_PASSWORD:-4STbvisGY3LHFPuvtT2R2mMWwIHp98lL}@postiz-postgres:5432/postiz
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be supplied}"
+      DATABASE_URL: "postgresql://postiz:${POSTIZ_POSTGRES_PASSWORD:?POSTIZ_POSTGRES_PASSWORD must be supplied}@postiz-postgres:5432/postiz"
       REDIS_URL: redis://postiz-redis:6379
       TEMPORAL_ADDRESS: temporal:7233
       STORAGE_PROVIDER: local
       UPLOAD_DIRECTORY: /uploads
       IS_GENERAL: "true"
-      DISABLE_REGISTRATION: "false"
+      DISABLE_REGISTRATION: "true"
       # Social Network OAuth API Credentials
-      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-Q0U3V2NCekRzeWl2MG9mQTAyTkg6MTpjaQ}
-      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-uhDt4aaPFaa27JXaRDZb_qb_mXp0grsyTeEue6OkI5ltFyOdYe}
-      TWITTER_CLIENT_ID: ${TWITTER_CLIENT_ID:-ghHMAknPrbTTXnAvPcEYlF8C0}
-      TWITTER_CLIENT_SECRET: ${TWITTER_CLIENT_SECRET:-pySLpaZTnpoTOhu3fSTNaC73CO7aH9IwXIHEbC5s0ZdQJJqDRb}
-      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-1732065424659563}
-      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-8e1c2d01df9b198f58980d652b760d54}
+      LINKEDIN_CLIENT_ID: "${LINKEDIN_CLIENT_ID:?LINKEDIN_CLIENT_ID must be supplied}"
+      LINKEDIN_CLIENT_SECRET: "${LINKEDIN_CLIENT_SECRET:?LINKEDIN_CLIENT_SECRET must be supplied}"
+      TWITTER_CLIENT_ID: "${TWITTER_CLIENT_ID:?TWITTER_CLIENT_ID must be supplied}"
+      TWITTER_CLIENT_SECRET: "${TWITTER_CLIENT_SECRET:?TWITTER_CLIENT_SECRET must be supplied}"
+      FACEBOOK_APP_ID: "${FACEBOOK_APP_ID:?FACEBOOK_APP_ID must be supplied}"
+      FACEBOOK_APP_SECRET: "${FACEBOOK_APP_SECRET:?FACEBOOK_APP_SECRET must be supplied}"
       # Auth providers
-      GOOGLE_CLIENT_ID: 298367781604-l16aau6deb9c43v46p0iu5jlgmc39lf6.apps.googleusercontent.com
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET doit être défini}
-      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
-      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID must be supplied}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET must be supplied}"
+      YOUTUBE_CLIENT_ID: "${YOUTUBE_CLIENT_ID:?YOUTUBE_CLIENT_ID must be supplied}"
+      YOUTUBE_CLIENT_SECRET: "${YOUTUBE_CLIENT_SECRET:?YOUTUBE_CLIENT_SECRET must be supplied}"
     volumes:
       - postiz_uploads:/uploads
     networks:
@@ -414,7 +424,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: postiz
-      POSTGRES_PASSWORD: ${POSTIZ_POSTGRES_PASSWORD:-4STbvisGY3LHFPuvtT2R2mMWwIHp98lL}
+      POSTGRES_PASSWORD: "${POSTIZ_POSTGRES_PASSWORD:?POSTIZ_POSTGRES_PASSWORD must be supplied}"
       POSTGRES_DB: postiz
     volumes:
       - postiz_pgdata:/var/lib/postgresql/data
@@ -463,7 +473,7 @@ services:
     image: postgres:16
     restart: always
     environment:
-      POSTGRES_PASSWORD: temporal
+      POSTGRES_PASSWORD: "${TEMPORAL_POSTGRES_PASSWORD:?TEMPORAL_POSTGRES_PASSWORD must be supplied}"
       POSTGRES_USER: temporal
     networks:
       - dokploy-network
@@ -487,7 +497,7 @@ services:
       - DB=postgres12
       - DB_PORT=5432
       - POSTGRES_USER=temporal
-      - POSTGRES_PWD=temporal
+      - POSTGRES_PWD=${TEMPORAL_POSTGRES_PASSWORD:?TEMPORAL_POSTGRES_PASSWORD must be supplied}
       - POSTGRES_SEEDS=temporal-postgresql
       - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
       - ENABLE_ES=true
