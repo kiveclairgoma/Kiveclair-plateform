@@ -619,6 +619,7 @@ for (const group of monthlyGroups) {
       </div>
 
       <form method="post" action="/api/teem/transaction.create" class="space-y-3.5">
+        <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
         <div>
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Description</label>
           <input name="description" maxlength="500" required placeholder="ex: VPS KVM4, Achat tokens OpenRouter, etc." class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
@@ -667,6 +668,7 @@ for (const group of monthlyGroups) {
       </div>
 
       <form method="post" action="/api/teem/swap.create" class="space-y-3.5">
+        <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
         <div>
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1">BTC retiré (₿)</label>
           <input name="btcAmount" type="number" min="0.00000001" step="0.00000001" required placeholder="0.005" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm focus:border-jaune focus:outline-none" />
