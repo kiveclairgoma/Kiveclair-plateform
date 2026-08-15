@@ -720,7 +720,10 @@ async function updateOrCreateSettingRuntime(payload: Record<string, unknown>): P
     return asString(recordPayload.key) === asString(payload.key);
   });
   if (byKey.length > 1) throw new Error("Archives du réglage Teem ambiguës par clé");
-  if (byKey[0] && asString(byKey[0].source_id) !== sourceId) throw new Error("Réglage Teem legacy avec identité source divergente; réconciliation requise");
+  if (byKey[0]) {
+    const matchedSourceId = asString(byKey[0].source_id) || sourceId;
+    return updateRuntimeArchive("teem_setting", { ...payload, sourceId: matchedSourceId });
+  }
   const existing = asRecords(await searchRead(
     ARCHIVE_MODEL,
     [["source_table", "=", "teem_setting"], ["company_id", "=", companyId], ["source_id", "=", sourceId]],

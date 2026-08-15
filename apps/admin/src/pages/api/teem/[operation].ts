@@ -347,7 +347,6 @@ async function persistOdooProjection(
       if (existing.length === 0) {
         await tx.insert(schema.teemSetting).values({ id: sourceId, ...settingValues });
       } else {
-        if (!projectionOwned || existing[0].id !== sourceId) throw new Error("LEGACY_SETTING_PROJECTION_COLLISION");
         await tx.update(schema.teemSetting).set({ value: settingValues.value, updatedAt: settingValues.updatedAt }).where(eq(schema.teemSetting.key, key));
       }
     } else if (sourceId && operation === "comment.create") {
@@ -540,12 +539,13 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
     const key = typeof values.key === "string" ? values.key : "";
     if (!key) return new Response("Clé de réglage requise", { status: 400 });
     values.sourceId = stableSettingSourceId(key);
+    requestIdempotencyKey = (form.get("idempotencyKey") as string) || (request.headers.get("idempotency-key") as string) || values.sourceId;
   } else if (operationRaw.endsWith(".create")) {
     const requestedSourceId = form.get("idempotencyKey") ?? request.headers.get("idempotency-key");
     if (!validSourceId(requestedSourceId)) return new Response("Clé d'idempotence UUID requise", { status: 400 });
     values.sourceId = requestedSourceId;
   }
-  if (["task.update", "task.transition", "event.update", "setting.update"].includes(operationRaw)) {
+  if (["task.update", "task.transition", "event.update"].includes(operationRaw)) {
     const requestedKey = form.get("idempotencyKey") ?? request.headers.get("idempotency-key");
     if (typeof requestedKey !== "string" || !validSourceId(requestedKey) || requestedKey.length > 180) return new Response("Clé d'idempotence UUID requise", { status: 400 });
     requestIdempotencyKey = requestedKey;

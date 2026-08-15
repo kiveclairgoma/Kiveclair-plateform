@@ -13,13 +13,14 @@ const [transactions, swaps, settings] = await Promise.all([
   listTeemRows("teemSetting", 100)
 ]);
 
-const setting = (key: string, fallback: string = "0") =>
+const setting = (key: string, fallback: string = "") =>
   field(settings.find((row) => field(row, "key") === key) ?? {}, "value") || fallback;
 
-const rawBudget = setting("budget_annuel", "10000");
-const budgetTotal = Number(rawBudget) || 10000;
-const btcWallet = setting("tresorerie_btc", "0.04634");
-const usdtFonds = setting("fonds_operationnel", "240");
+// Valeur réelle du budget de subvention / grant (3 600 $)
+const rawBudget = setting("budget_annuel") || setting("budget") || "3600";
+const budgetTotal = Number(rawBudget) || 3600;
+const btcWallet = setting("tresorerie_btc") || "0";
+const usdtFonds = setting("fonds_operationnel") || "0";
 
 const debitTotal = transactions
   .filter((row) => field(row, "type") === "debit")
@@ -221,6 +222,7 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
         <!-- Form Budget Annuel -->
         <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
           <input type="hidden" name="key" value="budget_annuel" />
+          <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
           <label class="block text-xs font-bold uppercase text-gray-600">Budget Global ($ USD)</label>
           <input name="value" type="number" step="1" required value={rawBudget} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
           <button type="submit" class="w-full rounded-lg bg-gray-900 py-2 text-xs font-bold text-white hover:bg-gray-800 transition cursor-pointer">Mettre à jour le Budget</button>
@@ -229,6 +231,7 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
         <!-- Form Cold Wallet BTC -->
         <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
           <input type="hidden" name="key" value="tresorerie_btc" />
+          <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
           <label class="block text-xs font-bold uppercase text-gray-600">Trésorerie Cold Wallet (₿ BTC)</label>
           <input name="value" type="text" required value={btcWallet} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
           <button type="submit" class="w-full rounded-lg bg-[#111827] py-2 text-xs font-bold text-white hover:bg-gray-800 transition cursor-pointer">Mettre à jour Réserve BTC</button>
@@ -237,6 +240,7 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
         <!-- Form Fonds Opérationnel USDT -->
         <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
           <input type="hidden" name="key" value="fonds_operationnel" />
+          <input type="hidden" name="idempotencyKey" value={crypto.randomUUID()} />
           <label class="block text-xs font-bold uppercase text-gray-600">Fonds Opérationnel ($ USDT)</label>
           <input name="value" type="number" step="0.01" required value={usdtFonds} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
           <button type="submit" class="w-full rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer">Mettre à jour Fonds USDT</button>
