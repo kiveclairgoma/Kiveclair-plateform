@@ -16,14 +16,21 @@ const [transactions, swaps, settings] = await Promise.all([
 const setting = (key: string, fallback: string = "0") =>
   field(settings.find((row) => field(row, "key") === key) ?? {}, "value") || fallback;
 
+const rawBudget = setting("budget_annuel", "10000");
+const budgetTotal = Number(rawBudget) || 10000;
 const btcWallet = setting("tresorerie_btc", "0.04634");
 const usdtFonds = setting("fonds_operationnel", "240");
+
 const debitTotal = transactions
   .filter((row) => field(row, "type") === "debit")
   .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+
 const creditTotal = transactions
   .filter((row) => field(row, "type") === "credit")
   .reduce((sum, row) => sum + (Number(field(row, "montant", "amount")) || 0), 0);
+
+const budgetRestant = Math.max(0, budgetTotal - debitTotal);
+const budgetConsommePct = budgetTotal > 0 ? Math.min(100, Math.round((debitTotal / budgetTotal) * 100)) : 0;
 
 const MONTH_NAMES_FR = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -97,59 +104,143 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
 
 <Admin title="Finances & Trésorerie — Kiveclair Admin" active="finances">
   <div class="space-y-8">
-    <!-- Header avec titre et bouton d'action -->
+    <!-- Header avec titre et boutons d'action -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <h1 class="font-title text-3xl font-extrabold text-gray-900 tracking-tight">Finances & Trésorerie</h1>
-        <p class="text-sm text-gray-500 font-medium mt-1">Gestion du portefeuille, dépenses mensuelles et fonds opérationnels</p>
+        <p class="text-sm text-gray-500 font-medium mt-1">Budget global, gestion du portefeuille et dépenses mensuelles</p>
       </div>
-      <button
-        id="toggle-tx-modal"
-        class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-bold text-white shadow-md hover:bg-gray-800 transition-all cursor-pointer"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        Saisir une transaction
-      </button>
+      <div class="flex items-center gap-3">
+        <button
+          id="toggle-settings-modal"
+          class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-bold text-gray-700 shadow-xs hover:bg-gray-50 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Réglages Budget
+        </button>
+        <button
+          id="toggle-tx-modal"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-gray-800 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Saisir une transaction
+        </button>
+      </div>
     </div>
 
-    <!-- 3 Cartes Métriques Principales -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Carte 1: Cold Wallet BTC -->
-      <div class="relative overflow-hidden rounded-2xl bg-[#111827] p-6 text-white shadow-xl border border-gray-800">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Trésorerie Principale (Cold Wallet)</span>
-          <span class="inline-flex items-center gap-1 rounded-full bg-[#F7931A]/20 px-3 py-1 text-xs font-bold text-[#F7931A] border border-[#F7931A]/30">
-            Bitcoin
-          </span>
+    <!-- 4 Cartes Métriques Principales (Budget Global + Portefeuilles + Dépenses) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- Carte 1: Budget Global du Projet -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Budget Global</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-100">
+              Grant
+            </span>
+          </div>
+          <p class="mt-3 font-title text-2xl sm:text-3xl font-extrabold text-gray-900">${budgetTotal.toLocaleString("fr-FR")}</p>
+          <p class="mt-1 text-xs text-gray-500 font-medium">Montant global alloué au projet</p>
         </div>
-        <div class="mt-4">
-          <p class="font-title text-3xl font-extrabold tracking-tight text-white">{btcWallet} <span class="text-jaune">₿</span></p>
-          <p class="mt-1 text-xs text-gray-400 font-medium">Fonds sécurisés en réserve Bitcoin Kiveclair</p>
+        <div class="mt-4 pt-3 border-t border-gray-100">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-gray-500 font-medium">Reste : <strong class="text-gray-900 font-bold">${budgetRestant.toLocaleString("fr-FR", { maximumFractionDigits: 0 })}</strong></span>
+            <span class="font-bold text-blue-600">{budgetConsommePct}% consommé</span>
+          </div>
+          <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style={`width: ${budgetConsommePct}%`}></div>
+          </div>
         </div>
       </div>
 
-      <!-- Carte 2: Fonds Opérationnel USDT -->
-      <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Fonds Opérationnel</span>
-          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-            USDT
-          </span>
+      <!-- Carte 2: Cold Wallet BTC -->
+      <div class="relative overflow-hidden rounded-2xl bg-[#111827] p-5 text-white shadow-xl border border-gray-800 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Trésorerie BTC</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-[#F7931A]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#F7931A] border border-[#F7931A]/30">
+              Cold Wallet
+            </span>
+          </div>
+          <p class="mt-3 font-title text-2xl sm:text-3xl font-extrabold tracking-tight text-white">{btcWallet} <span class="text-jaune">₿</span></p>
+          <p class="mt-1 text-xs text-gray-400 font-medium">Réserve Bitcoin sécurisée</p>
         </div>
-        <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${usdtFonds}</p>
-        <p class="mt-1 text-xs text-gray-500 font-medium">Réserve de couverture opérationnelle (2 mois)</p>
+        <div class="mt-4 pt-3 border-t border-gray-800/80 text-xs text-gray-400 font-medium flex items-center justify-between">
+          <span>Actif de réserve</span>
+          <span class="text-emerald-400 font-bold">Sécurisé</span>
+        </div>
       </div>
 
-      <!-- Carte 3: Dépenses Totales & Entrées -->
-      <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-200">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold uppercase tracking-wider text-red-600">Dépenses Cumulées</span>
-          {creditTotal > 0 && (
-            <span class="text-xs font-bold text-emerald-600">+${creditTotal.toFixed(1)} entrées</span>
-          )}
+      <!-- Carte 3: Fonds Opérationnel USDT -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Fonds Opérationnel</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-100">
+              USDT
+            </span>
+          </div>
+          <p class="mt-3 font-title text-2xl sm:text-3xl font-extrabold text-gray-900">${usdtFonds}</p>
+          <p class="mt-1 text-xs text-gray-500 font-medium">Couverture d'avance (2 mois)</p>
         </div>
-        <p class="mt-4 font-title text-3xl font-extrabold text-gray-900">${debitTotal.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</p>
-        <p class="mt-1 text-xs text-gray-500 font-medium">{transactions.length} transactions enregistrées au total</p>
+        <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-500 font-medium flex items-center justify-between">
+          <span>Opérations locales</span>
+          <span class="text-emerald-600 font-bold">Actif</span>
+        </div>
+      </div>
+
+      <!-- Carte 4: Dépenses Totales Cumulées -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-600">Dépenses Cumulées</span>
+            {creditTotal > 0 && (
+              <span class="text-[11px] font-bold text-emerald-600">+${creditTotal.toFixed(0)} entrées</span>
+            )}
+          </div>
+          <p class="mt-3 font-title text-2xl sm:text-3xl font-extrabold text-gray-900">${debitTotal.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}</p>
+          <p class="mt-1 text-xs text-gray-500 font-medium">{transactions.length} opération{transactions.length > 1 ? "s" : ""} au registre</p>
+        </div>
+        <div class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-500 font-medium flex items-center justify-between">
+          <span>Total débits USDT</span>
+          <span class="text-red-500 font-bold">Sorties nettes</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Réglages Budget & Soldes -->
+    <div id="settings-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-300 shadow-lg">
+      <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-200">
+        <div>
+          <h2 class="font-title text-lg font-bold text-gray-900">Réglages du Budget & Paramètres de Trésorerie</h2>
+          <p class="text-xs text-gray-500">Mettez à jour les valeurs de référence de la trésorerie et du projet.</p>
+        </div>
+        <button id="close-settings-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold cursor-pointer">Fermer ✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Form Budget Annuel -->
+        <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
+          <input type="hidden" name="key" value="budget_annuel" />
+          <label class="block text-xs font-bold uppercase text-gray-600">Budget Global ($ USD)</label>
+          <input name="value" type="number" step="1" required value={rawBudget} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+          <button type="submit" class="w-full rounded-lg bg-gray-900 py-2 text-xs font-bold text-white hover:bg-gray-800 transition cursor-pointer">Mettre à jour le Budget</button>
+        </form>
+
+        <!-- Form Cold Wallet BTC -->
+        <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
+          <input type="hidden" name="key" value="tresorerie_btc" />
+          <label class="block text-xs font-bold uppercase text-gray-600">Trésorerie Cold Wallet (₿ BTC)</label>
+          <input name="value" type="text" required value={btcWallet} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+          <button type="submit" class="w-full rounded-lg bg-[#111827] py-2 text-xs font-bold text-white hover:bg-gray-800 transition cursor-pointer">Mettre à jour Réserve BTC</button>
+        </form>
+
+        <!-- Form Fonds Opérationnel USDT -->
+        <form method="post" action="/api/teem/setting.update" class="bg-white p-4 rounded-xl border border-gray-200 space-y-2">
+          <input type="hidden" name="key" value="fonds_operationnel" />
+          <label class="block text-xs font-bold uppercase text-gray-600">Fonds Opérationnel ($ USDT)</label>
+          <input name="value" type="number" step="0.01" required value={usdtFonds} class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-jaune focus:outline-none" />
+          <button type="submit" class="w-full rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition cursor-pointer">Mettre à jour Fonds USDT</button>
+        </form>
       </div>
     </div>
 
@@ -157,7 +248,7 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
     <div id="tx-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
       <div class="flex items-center justify-between mb-4">
         <h2 class="font-title text-lg font-bold text-gray-900">Nouvelle transaction</h2>
-        <button id="close-tx-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold">Fermer ✕</button>
+        <button id="close-tx-modal" class="text-gray-400 hover:text-gray-600 text-sm font-bold cursor-pointer">Fermer ✕</button>
       </div>
       <form method="post" action="/api/teem/transaction.create" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
@@ -361,6 +452,21 @@ const monthlyGroups = Array.from(groupsMap.values()).sort((a, b) => b.key.locale
 
   <script is:inline>
     (function () {
+      // Modal Réglages Budget
+      var settingsBtn = document.getElementById("toggle-settings-modal");
+      var settingsModal = document.getElementById("settings-modal");
+      var closeSettingsBtn = document.getElementById("close-settings-modal");
+      if (settingsBtn && settingsModal) {
+        settingsBtn.addEventListener("click", function () {
+          settingsModal.classList.toggle("hidden");
+        });
+      }
+      if (closeSettingsBtn && settingsModal) {
+        closeSettingsBtn.addEventListener("click", function () {
+          settingsModal.classList.add("hidden");
+        });
+      }
+
       // Modal Transaction
       var btn = document.getElementById("toggle-tx-modal");
       var modal = document.getElementById("tx-modal");
