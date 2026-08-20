@@ -123,6 +123,11 @@ def runtime_transaction_narration(payload):
     return "\n".join(parts)
 
 
+def runtime_narration_text(value):
+    normalized = html.unescape(re.sub(r"<[^>]+>", "\n", str(value or "")))
+    return "\n".join(line.strip() for line in normalized.splitlines() if line.strip())
+
+
 def historical_html_description(title, body, metadata):
     safe_title = html.escape(str(title or ""))
     safe_body = html.escape(str(body or "")).replace("\n", "<br/>")
@@ -156,6 +161,10 @@ def historical_payload_hash(payload):
 
 
 def _assert_no_secret_values(value, allow_encrypted=False):
+    if isinstance(value, dict) and "_migration" in value:
+        value = {k: v for k, v in value.items() if k != "_migration"}
+        if not value:
+            return
     if isinstance(value, dict):
         for key, child in value.items():
             key_text = str(key)
@@ -429,7 +438,7 @@ class KiveclairTeemArchive(models.Model):
                 raise AccessError("La tâche historique Teem est hors projet ou société.")
             if (
                 runtime_text(record.name) != runtime_text(expected_title)
-                or runtime_text(record.description) != expected_description
+                or html.unescape(runtime_text(record.description)) != html.unescape(expected_description)
                 or runtime_text(record.date_deadline) != runtime_text(migration.get("date_deadline"))
                 or runtime_text(record.priority or "0") != ("1" if payload.get("urgent") else "0")
                 or not record.stage_id
@@ -459,7 +468,7 @@ class KiveclairTeemArchive(models.Model):
                 or runtime_text(record.name) != runtime_text(payload.get("sujet") or f"Événement Teem {source_id}")
                 or runtime_text(record.date_begin) != runtime_text(migration.get("date_begin"))
                 or runtime_text(record.date_end) != runtime_text(migration.get("date_end"))
-                or runtime_text(record.description) != expected_description
+                or html.unescape(runtime_text(record.description)) != html.unescape(expected_description)
                 or set(metadata) != {"pole", "intervenant", "lieu", "statut", "source_id"}
                 or any(metadata.get(key, "") != runtime_text(payload.get(key_map)) for key, key_map in (("pole", "pole"), ("intervenant", "intervenant"), ("lieu", "lieu"), ("statut", "statut")))
             ):
@@ -488,7 +497,7 @@ class KiveclairTeemArchive(models.Model):
         if transaction_type not in {"debit", "credit"} or not expected_amount.is_finite() or expected_amount <= 0 or expected_amount > Decimal("1000000000"):
             raise AccessError("Le payload de l'écriture archivée est invalide.")
         native_metadata = record.kiveclair_teem_metadata if isinstance(record.kiveclair_teem_metadata, dict) else {}
-        if native_metadata.get("type") != transaction_type or native_metadata.get("categorie", "") != runtime_text(payload.get("categorie")) or native_metadata.get("par", "") != runtime_text(payload.get("par")) or record.narration != runtime_transaction_narration(payload):
+        if native_metadata.get("type") != transaction_type or native_metadata.get("categorie", "") != runtime_text(payload.get("categorie")) or native_metadata.get("par", "") != runtime_text(payload.get("par")) or runtime_narration_text(record.narration) != runtime_narration_text(runtime_transaction_narration(payload)):
             raise AccessError("Les métadonnées ou la narration de l'écriture archivée divergent du payload.")
         lines = record.line_ids
         if len(lines) != 2:
@@ -842,7 +851,9 @@ class KiveclairTeemArchive(models.Model):
         else:
             if native_values.get("move_type") != "entry" or native_values.get("ref") != f"TEEM/{source_id}":
                 raise AccessError("L'écriture runtime Teem doit porter une référence TEEM exacte.")
-            if runtime_text(native_values.get("date")) != runtime_date(archive_payload.get("dateStr")) or runtime_text(native_values.get("narration")) != runtime_transaction_narration(archive_payload):
+            native_narration = runtime_narration_text(native_values.get("narration"))
+            expected_narration = runtime_narration_text(runtime_transaction_narration(archive_payload))
+            if runtime_text(native_values.get("date")) != runtime_date(archive_payload.get("dateStr")) or native_narration != expected_narration:
                 raise AccessError("Les valeurs générales de l'écriture divergent du payload runtime.")
             transaction_type = metadata.get("type")
             if transaction_type not in {"debit", "credit"}:
@@ -1014,7 +1025,13 @@ class KiveclairTeemArchive(models.Model):
         if orphan_matches:
             raise AccessError("Un record natif Teem porte déjà cette identité sans archive exacte.")
         with runtime_mutation_guard(self.env.user.company_id.id), runtime_archive_create_guard(RUNTIME_ARCHIVE_CREATE_TOKEN):
-            record = scoped.env[expected_model].create(native_values)
+            if expected_model == "account.move":
+                create_values = dict(native_values)
+                create_values["kiveclair_teem_managed"] = False
+                record = scoped.env[expected_model].create(create_values)
+                record.write({"kiveclair_teem_managed": True})
+            else:
+                record = scoped.env[expected_model].create(native_values)
             archive_values.update(
                 {
                     "odoo_model": expected_model,

@@ -8,6 +8,7 @@ import type { TeemOperation, TeemRow, TeemTableName } from "./teem";
 type OdooRecord = Record<string, unknown>;
 
 const ARCHIVE_MODEL = "kiveclair.teem.archive";
+const RUNTIME_CAPABILITY = process.env.ODOO_RUNTIME_CAPABILITY ?? "";
 const PROJECT_NAME = "Kiveclair — Teem historique";
 const ARCHIVE_FIELDS = [
   "id", "company_id", "source_table", "source_id", "kind", "payload", "payload_sha256",
@@ -92,10 +93,6 @@ function runtimePayloadSha(payload: Record<string, unknown>): string {
   return createHash("sha256").update(canonicalJson(stablePayload)).digest("hex");
 }
 
-function historicalPayloadSha(payload: Record<string, unknown>): string {
-  return createHash("sha256").update(canonicalJson(payload)).digest("hex");
-}
-
 function expectedRuntimePayloadSha(archive: OdooRecord): string {
   const stored = asString(archive.payload_sha256);
   if (/^[0-9a-f]{64}$/.test(stored)) return stored;
@@ -174,40 +171,39 @@ async function archiveRows(table: string, limit: number): Promise<TeemRow[]> {
       if (asString(record.secret_status) !== "not_secret" || asString(record.odoo_model) !== nativeModel || !positiveId(record.odoo_res_id)) {
         throw new Error("Archive native Teem hors périmètre");
       }
-      const expectedHash = payload._migration && typeof payload._migration === "object"
-        ? historicalPayloadSha(payload)
-        : runtimePayloadSha(payload);
-      if (asString(record.payload_sha256) !== expectedHash) throw new Error("Empreinte archive native invalide");
-      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId]);
+      const historical = payload._migration && typeof payload._migration === "object";
+      // Python preserves numeric float identity (for example 135.0) while JSON-RPC/JavaScript does not.
+      // Historical hashes are therefore verified authoritatively by Odoo under the runtime capability.
+      if (!historical && asString(record.payload_sha256) !== runtimePayloadSha(payload)) {
+        throw new Error("Empreinte archive runtime native invalide");
+      }
+      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId, RUNTIME_CAPABILITY]);
     } else if (RUNTIME_ARCHIVE_TABLES.has(table) && payload._migration && typeof payload._migration === "object") {
       if (asString(record.secret_status) !== "not_secret" || asString(record.odoo_model) || positiveId(record.odoo_res_id)) {
         throw new Error("Archive historique archive-only hors périmètre");
       }
-      if (asString(record.payload_sha256) !== historicalPayloadSha(payload)) throw new Error("Empreinte archive historique invalide");
       const payloadIdentity = asString(payload.sourceId ?? payload.source_id ?? payload.id);
       if (payloadIdentity !== sourceId) throw new Error("Identité payload/archive incohérente");
-      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId]);
+      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId, RUNTIME_CAPABILITY]);
     } else if (RUNTIME_ARCHIVE_TABLES.has(table)) {
       if (asString(record.secret_status) !== "not_secret" || asString(record.odoo_model) || positiveId(record.odoo_res_id)) {
         throw new Error("Archive runtime archive-only hors périmètre");
       }
       if (asString(record.payload_sha256) !== runtimePayloadSha(payload)) throw new Error("Empreinte archive runtime invalide");
-      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId]);
+      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId, RUNTIME_CAPABILITY]);
     } else if (table === "teem_vault_entry") {
       if (asString(record.secret_status) !== "encrypted" || asString(record.odoo_model) || positiveId(record.odoo_res_id)) {
         throw new Error("Archive coffre Teem hors périmètre");
       }
-      if (asString(record.payload_sha256) !== historicalPayloadSha(payload)) throw new Error("Empreinte archive coffre invalide");
       if (asString(payload.id ?? payload.sourceId ?? payload.source_id) !== sourceId) throw new Error("Identité coffre/archive incohérente");
-      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId]);
+      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId, RUNTIME_CAPABILITY]);
     } else {
       if (asString(record.secret_status) !== "not_secret" || asString(record.odoo_model) || positiveId(record.odoo_res_id)) {
         throw new Error("Archive historique archive-only hors périmètre");
       }
-      if (asString(record.payload_sha256) !== historicalPayloadSha(payload)) throw new Error("Empreinte archive historique invalide");
       const payloadIdentity = asString(payload.sourceId ?? payload.source_id ?? payload.id);
       if (payloadIdentity !== sourceId) throw new Error("Identité payload/archive incohérente");
-      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId]);
+      await executeKw(ARCHIVE_MODEL, "validate_historical_archive", [table, sourceId, RUNTIME_CAPABILITY]);
     }
   }
   const rows = raw.map((record) => {
@@ -254,7 +250,7 @@ async function validatedNativeArchives(
       throw new Error("Archive Teem avec identité source invalide");
     }
     try {
-      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId]);
+      await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId, RUNTIME_CAPABILITY]);
       return true;
     } catch (error) {
       throw new Error(`Archive Teem invalide: ${error instanceof Error ? error.name : "VALIDATION_ERROR"}`);
@@ -468,7 +464,7 @@ async function resolveNativeId(table: string, value: unknown): Promise<{ id: num
   const id = positiveId(archive?.odoo_res_id);
   if (!archive || !id || archives.length > 1) throw new Error("Ressource Odoo Teem introuvable");
   if (many2oneId(archive.company_id) !== companyId) throw new Error("Archive Odoo Teem d'une autre société");
-  await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, asString(archive.source_id)]);
+  await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, asString(archive.source_id), RUNTIME_CAPABILITY]);
   if (table === "teem_task") {
     if (!archive || asString(archive.odoo_model) !== "project.task") throw new Error("Tâche Odoo non archivée par Teem");
     const project = await projectId();
@@ -519,7 +515,7 @@ async function assertNativeArchiveLink(
   if (rows.length !== 1 || asString(metadata(rows[0].kiveclair_teem_metadata).source_id) !== sourceId) {
     throw new Error("Archive Teem liée à un record natif hors périmètre");
   }
-  await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId]);
+  await executeKw(ARCHIVE_MODEL, "validate_runtime_link", [table, sourceId, RUNTIME_CAPABILITY]);
   return id;
 }
 
@@ -655,6 +651,7 @@ async function updateRuntimeArchive(
       expected_payload_sha256: expectedRuntimePayloadSha(archive),
       secret_status: "not_secret",
     },
+    RUNTIME_CAPABILITY,
   ]) as OdooRecord;
   const id = positiveId(result?.archive_id) ?? positiveId(archive.id);
   if (!id) throw new Error("Odoo n'a pas retourné l'archive runtime mise à jour");
@@ -696,6 +693,7 @@ async function createArchiveRuntime(
         secret_status: "not_secret",
         source_created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
       },
+      RUNTIME_CAPABILITY,
     ]) as OdooRecord;
     const id = positiveId(result?.archive_id);
     if (!id) throw new Error("Odoo n'a pas retourné l'archive runtime");
@@ -770,6 +768,7 @@ async function createRuntimeNative(
         secret_status: "not_secret",
         source_created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
       },
+      RUNTIME_CAPABILITY,
     ]) as OdooRecord;
   } catch (error) {
     const raced = asRecords(await searchRead(ARCHIVE_MODEL, [["source_table", "=", table], ["company_id", "=", companyId], ["source_id", "=", sourceId]], ["company_id", "source_id", "odoo_model", "odoo_res_id", "payload_sha256", "secret_status"], { limit: 1 }));
@@ -801,6 +800,7 @@ async function updateRuntimeNative(
       expected_payload_sha256: expectedPayloadSha256,
       secret_status: "not_secret",
     },
+    RUNTIME_CAPABILITY,
   ]) as OdooRecord;
   const id = positiveId(result?.odoo_res_id);
   if (!id) throw new Error("Odoo n'a pas retourné le record natif runtime mis à jour");

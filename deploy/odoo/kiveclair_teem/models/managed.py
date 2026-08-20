@@ -121,6 +121,8 @@ def _mutation_blocked(recordset, vals=None):
 
 def _move_line_mutation_blocked(recordset, vals=None):
     _assert_company_anchor(recordset)
+    if runtime_mutation_allowed():
+        return False
     if _mutation_blocked(recordset, vals):
         return True
     move_ids = []
