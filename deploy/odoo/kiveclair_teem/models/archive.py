@@ -123,9 +123,13 @@ def runtime_transaction_narration(payload):
     return "\n".join(parts)
 
 
-def runtime_narration_text(value):
+def runtime_html_text(value):
     normalized = html.unescape(re.sub(r"<[^>]+>", "\n", str(value or "")))
     return "\n".join(line.strip() for line in normalized.splitlines() if line.strip())
+
+
+def runtime_narration_text(value):
+    return runtime_html_text(value)
 
 
 def historical_html_description(title, body, metadata):
@@ -398,7 +402,7 @@ class KiveclairTeemArchive(models.Model):
             if (
                 runtime_text(record.name) != runtime_text(expected_name)
                 or runtime_text(record.email).strip().lower() != expected_email
-                or runtime_text(record.comment) != historical_profile_comment(payload)
+                or runtime_html_text(record.comment) != runtime_html_text(historical_profile_comment(payload))
                 or record.company_id != self.env.company
                 or record.company_type != "person"
                 or record.is_company

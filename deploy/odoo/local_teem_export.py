@@ -93,10 +93,12 @@ TABLE_COLUMNS = OrderedDict(
                 "created_at",
             ],
         ),
-        ("role_assignment", ["id", "membre_id", "scope", "role", "active", "created_at"]),
     ]
 )
-EXCLUDED_TABLES = {"session": "sessions incompatibles non migrées"}
+EXCLUDED_TABLES = {
+    "session": "sessions incompatibles non migrées",
+    "role_assignment": "RBAC local à identifiants entiers, conservé dans PostgreSQL",
+}
 
 
 def run_psql(sql: str) -> list[dict]:

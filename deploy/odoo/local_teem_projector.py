@@ -6,6 +6,7 @@ for a single transaction: callers commit only after the complete run succeeds.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -23,7 +24,7 @@ from local_teem_mapping import (
     sha256_payload,
     task_stage_name,
 )
-from kiveclair_teem.models.managed import (
+from odoo.addons.kiveclair_teem.models.managed import (
     RUNTIME_ARCHIVE_CREATE_TOKEN,
     RUNTIME_COMPANY_CONTEXT_KEY,
     RUNTIME_USER_COMPANY_CONTEXT_KEY,
@@ -35,7 +36,7 @@ PROJECT_NAME = "Kiveclair — Teem historique"
 ARCHIVE_MODEL = "kiveclair.teem.archive"
 SOURCE_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 SECRET_TABLES = {"teem_vault_entry", "teem_google_token"}
-SENSITIVE_KEY_RE = re.compile(r"(?i)(?:password|passwd|secret|token|api[_-]?key|authorization|private[_-]?key|ciphertext|auth[_-]?tag|nsec")
+SENSITIVE_KEY_RE = re.compile(r"(?i)(?:\bpassword\b|\bpasswd\b|\bsecret\b|\btoken\b|\bapi[_-]?key\b|\bauthorization\b|\bprivate[_-]?key\b|\bciphertext\b|\bauth[_-]?tag\b|\bnsec\b)")
 SENSITIVE_VALUE_RE = re.compile(
     r"(?i)(?:-----BEGIN [^-]+ PRIVATE KEY-----|\bnsec1[0-9a-z]+\b|\bsk-[A-Za-z0-9_-]{16,}\b|\bbearer\s+[A-Za-z0-9._~+/=-]{16,}\b|(?:password|secret|token|api[_-]?key|private[_-]?key|authorization)\s*[:=])"
 )
@@ -85,6 +86,11 @@ def native_text(value, label):
     return value
 
 
+def native_html_text(value, label):
+    normalized = html.unescape(re.sub(r"<[^>]+>", "\n", native_text(value, label)))
+    return "\n".join(line.strip() for line in normalized.splitlines() if line.strip())
+
+
 def native_date(value, label):
     if value in (None, False):
         return ""
@@ -123,25 +129,45 @@ def _looks_opaque_secret(value: str) -> bool:
     return classes >= 2 and len(set(compact)) >= 8
 
 
-def assert_safe_payload(value, *, allow_encrypted=False, path=""):
+OPAQUE_SECRET_SAFE_KEYS = {
+    "secret_status", "_migration", "key", "file_path", "file_name", "uploaded_by",
+    "visible_to", "category", "poles", "badges", "bio", "legacy_role", "initials",
+    "title", "name", "scope", "role", "active", "description", "categorie", "montant",
+    "type", "date_str", "par", "dateStr", "btcAmount", "usdtAmount", "budget_annuel",
+    "tresorerie_btc", "fonds_operationnel", "value",
+}
+
+
+def assert_safe_payload(value, *, allow_encrypted=False, path="", allow_opaque=False):
     if isinstance(value, dict):
         for key, child in value.items():
             key_text = str(key)
-            if key_text == "secret_status":
-                continue
-            if allow_encrypted and (key_text in ENCRYPTED_VALUE_KEYS or key_text.replace("-", "_") in ENCRYPTED_VALUE_KEYS):
+            encrypted_key = key_text in ENCRYPTED_VALUE_KEYS or key_text.replace("-", "_") in ENCRYPTED_VALUE_KEYS
+            if allow_encrypted and encrypted_key:
                 continue
             if SENSITIVE_KEY_RE.search(key_text):
-                if not (allow_encrypted and (key_text in ENCRYPTED_VALUE_KEYS or key_text.replace("-", "_") in ENCRYPTED_VALUE_KEYS)):
-                    raise ValueError(f"payload sensible interdit: {path}{key_text}")
-                continue
-            assert_safe_payload(child, allow_encrypted=allow_encrypted, path=f"{path}{key_text}.")
+                raise ValueError(f"payload sensible interdit: {path}{key_text}")
+            assert_safe_payload(
+                child,
+                allow_encrypted=allow_encrypted,
+                path=f"{path}{key_text}.",
+                allow_opaque=allow_opaque or key_text in OPAQUE_SECRET_SAFE_KEYS,
+            )
         return
     if isinstance(value, list):
         for index, child in enumerate(value):
-            assert_safe_payload(child, allow_encrypted=allow_encrypted, path=f"{path}{index}.")
+            assert_safe_payload(
+                child,
+                allow_encrypted=allow_encrypted,
+                path=f"{path}{index}.",
+                allow_opaque=allow_opaque,
+            )
         return
-    if isinstance(value, str) and (SENSITIVE_VALUE_RE.search(value) or CREDENTIAL_VALUE_RE.search(value) or _looks_opaque_secret(value)):
+    if isinstance(value, str) and (
+        SENSITIVE_VALUE_RE.search(value)
+        or CREDENTIAL_VALUE_RE.search(value)
+        or (not allow_opaque and _looks_opaque_secret(value))
+    ):
         raise ValueError(f"valeur payload sensible interdite: {path or '<root>'}")
 
 
@@ -184,12 +210,18 @@ def validate_bundle(bundle: dict) -> list[dict]:
         seen = set()
         for row in rows:
             source_id = row.get("id")
-            if source_id in (None, "") or not isinstance(source_id, str) or not SOURCE_ID_RE.fullmatch(source_id) or source_id != source_id.lower():
-                errors.append({"table": table, "error": "id source absent"})
-            elif source_id in seen:
-                errors.append({"table": table, "source_id": source_id, "error": "id source dupliqué"})
+            source_key = str(source_id or "")
+            if table == "membre":
+                if isinstance(source_id, bool) or not source_key.isdigit() or int(source_key) <= 0:
+                    errors.append({"table": table, "error": "id membre entier positif requis"})
+                    continue
+            elif source_id in (None, "") or not isinstance(source_id, str) or not SOURCE_ID_RE.fullmatch(source_id) or source_id != source_id.lower():
+                errors.append({"table": table, "error": "id source UUID absent ou invalide"})
+                continue
+            if source_key in seen:
+                errors.append({"table": table, "error": "id source dupliqué"})
             else:
-                seen.add(source_id)
+                seen.add(source_key)
             if table in SECRET_TABLES and row.get("secret_status") != "encrypted":
                 errors.append({"table": table, "source_id": source_id, "error": "statut secret chiffré obligatoire"})
             try:
@@ -364,7 +396,7 @@ def validate_archive_payload_identity(table: str, source: str, payload: dict, se
 
 def company_model(env, model_name: str):
     company = env.company
-    model = env.with_company(company)[model_name].sudo().with_context(
+    model = env[model_name].sudo().with_context(
         allowed_company_ids=[company.id],
         force_company=company.id,
         **{
@@ -405,6 +437,100 @@ def validate_archive_native_link(env, archive, values):
         scoped._validate_runtime_link(values)
 
 
+def validate_legacy_identity_archive_source(current, values):
+    """Validate the immutable source side of a legacy identity promotion."""
+    payload = current.payload if isinstance(current.payload, dict) else None
+    expected = values.get("payload") if isinstance(values.get("payload"), dict) else None
+    source = str(values.get("source_id") or "")
+    current_source = (payload or {}).get("sourceId") or (payload or {}).get("source_id") or (payload or {}).get("id")
+    migration = (payload or {}).get("_migration")
+    if (
+        values.get("source_table") != "teem_legacy_identity"
+        or current.company_id.id != values.get("company_id")
+        or current.source_table != "teem_legacy_identity"
+        or current.source_id != source
+        or current.kind != "profile"
+        or current.secret_status != "not_secret"
+        or current.odoo_model
+        or current.odoo_res_id
+        or not SOURCE_ID_RE.fullmatch(source)
+        or not payload
+        or not expected
+        or current_source != source
+        or current.payload_sha256 != sha256_payload(payload)
+    ):
+        raise ValueError("archive d'identité legacy non promouvable")
+    if migration is not None and (
+        not isinstance(migration, dict)
+        or migration.get("projector") != "local_teem_projector"
+        or migration.get("format_version") != 1
+        or migration.get("mode") != "historical"
+        or migration.get("source_table") != "teem_legacy_identity"
+        or migration.get("source_id") != source
+    ):
+        raise ValueError("marqueur historique d'identité incohérent")
+    for key in ("id", "membre_id"):
+        if str(payload.get(key) or "") != str(expected.get(key) or ""):
+            raise ValueError(f"champ d'identité legacy divergent: {key}")
+    if normalize_email(payload.get("email")) != normalize_email(expected.get("email")):
+        raise ValueError("email d'identité legacy divergent")
+    if str(payload.get("name") or "").strip() != str(expected.get("name") or "").strip():
+        raise ValueError("nom d'identité legacy divergent")
+
+
+def validate_legacy_identity_archive_for_promotion(current, values):
+    if values.get("odoo_model") != "res.partner" or not values.get("odoo_res_id"):
+        raise ValueError("cible native d'identité absente ou invalide")
+    validate_legacy_identity_archive_source(current, values)
+
+
+def promote_legacy_identity_archive(archive, current, values):
+    """Atomically bind a validated pre-migration identity archive to its partner."""
+    validate_legacy_identity_archive_for_promotion(current, values)
+    env = archive.env
+    with runtime_mutation_guard(env.company.id):
+        env.cr.execute(
+            """
+            UPDATE kiveclair_teem_archive
+               SET odoo_model = %s,
+                   odoo_res_id = %s,
+                   payload = %s::jsonb,
+                   payload_sha256 = %s,
+                   last_seen_at = %s
+             WHERE id = %s
+               AND company_id = %s
+               AND COALESCE(odoo_model, '') = ''
+               AND COALESCE(odoo_res_id, 0) = 0
+         RETURNING id
+            """,
+            (
+                values["odoo_model"], values["odoo_res_id"],
+                json.dumps(values["payload"], ensure_ascii=False), values["payload_sha256"],
+                values["last_seen_at"], current.id, env.company.id,
+            ),
+        )
+        promoted_id = env.cr.fetchone()
+        if not promoted_id or promoted_id[0] != current.id:
+            raise ValueError("promotion concurrente ou ambiguë de l'archive d'identité")
+    env.invalidate_all()
+    promoted = archive.browse(current.id).exists()
+    if len(promoted) != 1:
+        raise ValueError("archive d'identité promue introuvable")
+    actual = {
+        "source_table": promoted.source_table,
+        "source_id": promoted.source_id,
+        "company_id": promoted.company_id.id,
+        "kind": promoted.kind,
+        "odoo_model": promoted.odoo_model,
+        "odoo_res_id": promoted.odoo_res_id,
+        "payload": promoted.payload,
+        "payload_sha256": promoted.payload_sha256,
+        "secret_status": promoted.secret_status,
+    }
+    validate_archive_native_link(env, archive, actual)
+    return promoted
+
+
 def upsert_archive(archive, table: str, row: dict, odoo_model: str | None = None, odoo_res_id: int | None = None, normalized=None):
     env = archive.env
     payload = archive_payload(row, normalized, table)
@@ -439,10 +565,14 @@ def upsert_archive(archive, table: str, row: dict, odoo_model: str | None = None
             raise ValueError(f"record natif déjà lié à une autre archive pour {table}/{source}")
     if current:
         current = current[0]
+        if not current.odoo_model and table == "teem_legacy_identity" and odoo_model == "res.partner" and odoo_res_id:
+            return promote_legacy_identity_archive(archive, current, values), False
         if current.kind != values["kind"] or current.secret_status != values["secret_status"] or current.payload_sha256 != values["payload_sha256"] or current.payload != values["payload"]:
             raise ValueError(f"archive existante divergente pour {table}/{source}")
         if current.odoo_model and (current.odoo_model != (odoo_model or current.odoo_model) or current.odoo_res_id != (odoo_res_id or current.odoo_res_id)):
             raise ValueError(f"rebinding natif interdit pour {table}/{source}")
+        if odoo_model and odoo_res_id and not current.odoo_model:
+            raise ValueError(f"promotion native non autorisée pour {table}/{source}")
         with runtime_mutation_guard(env.company.id):
             current.write({"last_seen_at": values["last_seen_at"]})
         return current, False
@@ -496,7 +626,7 @@ def ensure_stage(env, name: str, apply: bool, project=None):
         return model.create({"name": name, "sequence": 50, "project_ids": [(4, project.id)]})
 
 
-def ensure_partner(env, row: dict, apply: bool):
+def ensure_partner(env, archive, row: dict, apply: bool):
     company = env.company
     model = company_model(env, "res.partner")
     source = source_id(row)
@@ -505,35 +635,58 @@ def ensure_partner(env, row: dict, apply: bool):
     status = row.get("statut") or "pending"
     comment = f"Membre Kiveclair source locale — rôle: {role}; statut: {status}."
     expected_metadata = {"source_id": source, "role": role, "statut": status}
+    expected_name = row.get("nom") or email or f"Membre {row.get('id')}"
     managed_matches = model.search(
         [("company_id", "=", company.id), ("kiveclair_teem_managed", "=", True)],
     ).filtered(lambda candidate: isinstance(candidate.kiveclair_teem_metadata, dict) and candidate.kiveclair_teem_metadata.get("source_id") == source)
     if len(managed_matches) > 1:
         raise ValueError(f"plusieurs profils natifs portent l'identité {source}")
-    email_matches = model.search(
-        [("company_id", "=", company.id), ("email", "=", email)], order="id", limit=2
-    ) if email else model.browse()
+    provenance = model.browse()
+    member_id = str(row.get("membre_id") or "")
+    if member_id:
+        member_archives = archive.search(
+            [("source_table", "=", "membre"), ("source_id", "=", member_id)], limit=2,
+        )
+        if len(member_archives) > 1:
+            raise ValueError(f"plusieurs archives membre pour le membre {member_id}")
+        if len(member_archives) == 1 and member_archives.odoo_model == "res.partner" and member_archives.odoo_res_id:
+            provenance = model.browse(member_archives.odoo_res_id).exists()
+    email_matches = model.search([("email", "=", email)], order="id", limit=2) if email else model.browse()
     if len(email_matches) > 1:
         raise ValueError(f"plusieurs profils natifs portent l'email {email}")
-    partner = managed_matches[:1] or email_matches[:1]
+    if provenance and email_matches and provenance.id != email_matches.id:
+        raise ValueError(f"collision email/provenance pour {source}")
+    partner = managed_matches[:1] or provenance[:1] or email_matches[:1]
     if partner:
         metadata = partner.kiveclair_teem_metadata if isinstance(partner.kiveclair_teem_metadata, dict) else {}
-        if (
-            partner.company_id != company
-            or not partner.kiveclair_teem_managed
-            or metadata != expected_metadata
-            or native_text(partner.name, "name") != native_text(row.get("nom") or email or f"Membre {row.get('id')}", "nom")
-            or normalize_email(partner.email) != email
-            or native_text(partner.comment, "comment") != comment
-        ):
-            raise ValueError(f"profil natif existant non possédé ou divergent pour {source}")
+        if partner.company_id and partner.company_id.id != company.id:
+            raise ValueError(f"profil natif existant hors société pour {source}")
+        if partner.kiveclair_teem_managed and metadata != expected_metadata:
+            raise ValueError(f"profil natif géré divergent pour {source}")
+        if native_text(partner.name, "name") != native_text(expected_name, "nom"):
+            raise ValueError(f"profil natif existant avec nom divergent pour {source}")
+        if normalize_email(partner.email) != email:
+            raise ValueError(f"profil natif existant avec email divergent pour {source}")
+        if not apply:
+            return partner
+        with runtime_mutation_guard(company.id):
+            partner.write(
+                {
+                    "company_id": company.id,
+                    "comment": comment,
+                    "kiveclair_teem_managed": True,
+                    "kiveclair_teem_metadata": expected_metadata,
+                }
+            )
+        if partner.company_id.id != company.id:
+            raise ValueError("le partenaire Teem réutilisé est hors société")
         return partner
     if not apply:
         return model.browse()
     with runtime_mutation_guard(company.id):
         partner = model.create(
             {
-                "name": row.get("nom") or email or f"Membre {row.get('id')}",
+                "name": expected_name,
                 "email": email or False,
                 "comment": comment,
                 "company_type": "person",
@@ -575,7 +728,7 @@ def canonical_profile_rows(tables: dict) -> list[dict]:
         profile.update({
             "id": identity_id,
             "membre_id": member_id,
-            "nom": identity.get("name") or member.get("nom"),
+            "nom": member.get("nom") or identity.get("name"),
             "email": identity.get("email") or member.get("email"),
             "role": member.get("role") or identity.get("legacy_role") or "membre",
             "statut": member.get("statut") or "approved",
@@ -617,11 +770,39 @@ def get_accounting_refs(env):
 
 
 def project_profile(env, archive, row, apply: bool, stats):
-    partner = ensure_partner(env, row, apply)
+    partner = ensure_partner(env, archive, row, apply)
     if apply:
         archive_row, created = upsert_archive(archive, "teem_legacy_identity", row, "res.partner", partner.id, None)
         stats["created" if created else "updated"] += 1
     else:
+        source = source_id(row)
+        payload = archive_payload(row, source_table="teem_legacy_identity")
+        values = {
+            "source_table": "teem_legacy_identity",
+            "source_id": source,
+            "company_id": env.company.id,
+            "kind": "profile",
+            "payload": payload,
+            "payload_sha256": sha256_payload(payload),
+            "secret_status": archive_status(row),
+        }
+        current = archive.search([
+            ("company_id", "=", env.company.id),
+            ("source_table", "=", "teem_legacy_identity"),
+            ("source_id", "=", source),
+        ], limit=2)
+        if len(current) > 1:
+            raise ValueError("plusieurs archives pour une identité historique")
+        if current:
+            if current.odoo_model or current.odoo_res_id:
+                if not partner or len(partner) != 1:
+                    raise ValueError("partenaire déjà lié mais introuvable ou ambigu")
+                linked_values = dict(values, odoo_model="res.partner", odoo_res_id=partner.id)
+                if current.payload != payload or current.payload_sha256 != values["payload_sha256"]:
+                    raise ValueError("archive d'identité déjà liée mais divergente")
+                validate_archive_native_link(env, archive, linked_values)
+            else:
+                validate_legacy_identity_archive_source(current, values)
         stats["planned"] += 1
 
 

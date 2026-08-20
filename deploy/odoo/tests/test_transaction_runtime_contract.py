@@ -25,8 +25,8 @@ class TransactionRuntimeContractTest(unittest.TestCase):
     def test_runtime_narration_normalizer_handles_html_and_entities(self):
         source = (ROOT / "kiveclair_teem/models/archive.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
-        helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "runtime_narration_text")
-        module = ast.Module(body=[helper], type_ignores=[])
+        helpers = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in {"runtime_html_text", "runtime_narration_text"}]
+        module = ast.Module(body=helpers, type_ignores=[])
         namespace = {"html": html, "re": re}
         exec(compile(module, "archive.py", "exec"), namespace)
         normalize = namespace["runtime_narration_text"]
@@ -40,6 +40,13 @@ class TransactionRuntimeContractTest(unittest.TestCase):
         self.assertIn("runtime_narration_text(record.narration)", source)
         self.assertIn('native_narration = runtime_narration_text(native_values.get("narration"))', source)
         self.assertIn("expected_narration = runtime_narration_text(runtime_transaction_narration(archive_payload))", source)
+
+    def test_historical_partner_comment_uses_html_normalization(self):
+        source = (ROOT / "kiveclair_teem/models/archive.py").read_text(encoding="utf-8")
+        self.assertIn(
+            "runtime_html_text(record.comment) != runtime_html_text(historical_profile_comment(payload))",
+            source,
+        )
 
     def test_historical_migration_metadata_is_not_treated_as_a_secret(self):
         source = (ROOT / "kiveclair_teem/models/archive.py").read_text(encoding="utf-8")

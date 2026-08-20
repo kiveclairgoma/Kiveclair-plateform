@@ -6,7 +6,7 @@ import re
 from datetime import date, datetime
 
 from local_teem_mapping import html_description, normalize_event_dates, normalize_task_deadline, redact_payload, task_stage_name
-from kiveclair_teem.models.managed import runtime_mutation_guard
+from odoo.addons.kiveclair_teem.models.managed import runtime_mutation_guard
 
 
 ARCHIVE_MODEL = "kiveclair.teem.archive"
