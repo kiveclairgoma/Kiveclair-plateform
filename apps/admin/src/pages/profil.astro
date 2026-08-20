@@ -126,44 +126,38 @@ const initials = actor.nom.split(" ").map((p) => p[0]).slice(0, 2).join("").toUp
           <p class="text-xs text-gray-500 mt-0.5">Visible uniquement par la direction (Fénelon et Mosengo)</p>
         </div>
 
-        <form method="post" action="/api/teem/setting.update" class="space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (BTC)</label>
-              <input name="value" defaultValue={setting("tresorerie_btc", "0.04634")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
-              <input type="hidden" name="key" value="tresorerie_btc" />
-              <p class="text-[11px] text-gray-400 mt-1">Solde du Cold Wallet en BTC</p>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form method="post" action="/api/teem/setting.update" class="space-y-3 rounded-xl border border-gray-100 p-4">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (BTC)</label>
+            <input name="value" defaultValue={setting("tresorerie_btc", "0.04634")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            <input type="hidden" name="key" value="tresorerie_btc" />
+            <p class="text-[11px] text-gray-400 mt-1">Solde du Cold Wallet en BTC</p>
+            <button type="submit" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">Enregistrer</button>
+          </form>
 
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (USDT)</label>
-              <input name="tresorerie_usdt" defaultValue={setting("tresorerie_usdt", "3600")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
-              <p class="text-[11px] text-gray-400 mt-1">Montant USDT/USD affiché sur le tableau de bord</p>
-            </div>
+          <form method="post" action="/api/teem/setting.update" class="space-y-3 rounded-xl border border-gray-100 p-4">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Trésorerie Principale (USDT)</label>
+            <input name="value" defaultValue={setting("tresorerie_usdt", "3600")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            <input type="hidden" name="key" value="tresorerie_usdt" />
+            <p class="text-[11px] text-gray-400 mt-1">Montant USDT/USD affiché sur le tableau de bord</p>
+            <button type="submit" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">Enregistrer</button>
+          </form>
 
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fonds Opérationnel (USDT)</label>
-              <input name="fonds_op" defaultValue={setting("fonds_operationnel", "240")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
-              <p class="text-[11px] text-gray-400 mt-1">Solde du Hot Wallet en USDT</p>
-            </div>
+          <form method="post" action="/api/teem/setting.update" class="space-y-3 rounded-xl border border-gray-100 p-4">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fonds Opérationnel (USDT)</label>
+            <input name="value" defaultValue={setting("fonds_operationnel", "240")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            <input type="hidden" name="key" value="fonds_operationnel" />
+            <p class="text-[11px] text-gray-400 mt-1">Solde du Hot Wallet en USDT</p>
+            <button type="submit" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">Enregistrer</button>
+          </form>
 
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Budget Total Annuel (USD)</label>
-              <input name="budget_annuel" defaultValue={setting("budget_annuel", "2880")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fonds de Rémunération Annuel (USD)</label>
-              <input name="remun" defaultValue={setting("fonds_remuneration", "15000")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="pt-2 flex justify-end">
-            <button type="submit" class="rounded-xl bg-gray-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">
-              Enregistrer les paramètres
-            </button>
-          </div>
-        </form>
+          <form method="post" action="/api/teem/setting.update" class="space-y-3 rounded-xl border border-gray-100 p-4">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Budget Total Annuel (USD)</label>
+            <input name="value" defaultValue={setting("budget_annuel", "2880")} class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold focus:border-jaune focus:outline-none" />
+            <input type="hidden" name="key" value="budget_annuel" />
+            <button type="submit" class="rounded-xl bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition shadow-sm">Enregistrer</button>
+          </form>
+        </div>
       </div>
     )}
 

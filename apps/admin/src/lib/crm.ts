@@ -90,7 +90,7 @@ export async function updateMemberAccess(params: {
   scopes: string[];
 }): Promise<boolean> {
   if (!canAssignMemberRole(params.actorRole, params.actorId, params.targetId, params.nextRole)) return false;
-  const allowedScopes = new Set(["media", "events", "hub", "community"]);
+  const allowedScopes = new Set(["media", "events", "hub", "community", "tasks", "ideas", "documents", "comments"]);
   const scopes = Array.from(new Set(params.scopes.filter((scope) => allowedScopes.has(scope)))).sort();
   if (params.nextRole === "lead" && scopes.length === 0) return false;
 

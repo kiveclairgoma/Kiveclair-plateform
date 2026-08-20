@@ -14,9 +14,12 @@ const PUBLIC_PATHS = [
   "/api/telegram",
   "/api/google",
   "/api/agents/chatwoot-handler",
+  // Endpoint interne de reprise des projections Teem : authentifié par son
+  // propre secret HMAC (x-teem-replay-secret), pas par une session humaine.
+  "/api/teem/projection-replay",
 ];
 
-export const onRequest = defineMiddleware(async ({ cookies, locals, url, redirect }, next) => {
+export const onRequest = defineMiddleware(async ({ cookies, locals, url, redirect, request }, next) => {
   locals.membre = null;
   (locals as any).adminMode = cookies.get("kv_admin_mode")?.value ?? "management";
 
@@ -38,7 +41,10 @@ export const onRequest = defineMiddleware(async ({ cookies, locals, url, redirec
   }
 
   // Guard : tout sauf PUBLIC_PATHS exige un membre avec rôle admin.
-  const isPublic = PUBLIC_PATHS.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"));
+  const isPublic = PUBLIC_PATHS.some((p) => {
+    if (p === "/api/teem/projection-replay") return url.pathname === p && request.method === "POST";
+    return url.pathname === p || url.pathname.startsWith(p + "/");
+  });
   if (!isPublic) {
     if (!locals.membre) {
       return redirect("/login", 302);

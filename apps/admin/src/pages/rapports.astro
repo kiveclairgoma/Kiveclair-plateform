@@ -1,6 +1,7 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+import { odooTeemEnabled } from "../lib/odoo-teem";
 import { getTokenInfo } from "../lib/google-auth";
 
 export const prerender = false;
@@ -17,6 +18,7 @@ const [documents, signed, events, tasks, transactions, scopes, googleInfo] = awa
 ]);
 
 const canWrite = canWriteTeem(actor.role, scopes, "documents");
+const odooMode = odooTeemEnabled();
 const googleConnected = googleInfo !== null;
 
 const reports = documents.filter((row) => {
@@ -120,7 +122,7 @@ const successMsg = Astro.url.searchParams.get("google_connected") === "1"
           <p id="ws-status" class="text-xs text-gray-500 mt-0.5">{googleConnected ? `Connecté en tant que ${googleInfo?.email ?? "—"}` : "Connectez votre compte Google pour accéder à vos emails, Drive, Docs et Sheets."}</p>
         </div>
         <div class="flex items-center gap-2">
-          {canWrite && (
+          {canWrite && !odooMode && (
             <a href="/documents" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50 transition">+ Ajouter un rapport</a>
           )}
           <button id="ws-refresh" type="button" class="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-gray-800 transition disabled:opacity-50" disabled={!googleConnected}>
@@ -196,7 +198,7 @@ const successMsg = Astro.url.searchParams.get("google_connected") === "1"
           <!-- Panneau Rapports Kiveclair -->
           <div id="panel-rapports" class="ws-panel p-6 hidden">
             <!-- Formulaire rapide -->
-            {canWrite && (
+            {canWrite && !odooMode && (
               <section class="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 mb-6">
                 <div class="flex items-center justify-between mb-3">
                   <div>
@@ -236,7 +238,7 @@ const successMsg = Astro.url.searchParams.get("google_connected") === "1"
                           {isGoogle ? "Ouvrir" : "Consulter"} ↗
                         </a>
                       )}
-                      {canWrite && (
+                      {canWrite && !odooMode && (
                         <form method="post" action="/api/teem/document.delete" onsubmit="return confirm('Supprimer ce rapport ?');" class="inline">
                           <input type="hidden" name="id" value={id} />
  <button type="submit" class="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-bold text-red-600 transition hover:bg-red-50" title="Supprimer">Supprimer</button>

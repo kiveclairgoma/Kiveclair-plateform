@@ -1,6 +1,7 @@
 ---
 import Admin from "../layouts/Admin.astro";
 import { activeTeemScopes, canWriteTeem, field, listTeemRows } from "../lib/teem";
+import { odooTeemEnabled } from "../lib/odoo-teem";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
@@ -11,6 +12,7 @@ const [documents, scopes] = await Promise.all([
 ]);
 
 const canWrite = canWriteTeem(actor.role, scopes, "documents");
+const odooMode = odooTeemEnabled();
 ---
 
 <Admin title="Gestion Documentaire — Kiveclair Admin" active="documents">
@@ -22,7 +24,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
         <h1 class="font-title text-3xl font-extrabold text-gray-900">Gestion Documentaire</h1>
         <p class="text-sm text-gray-500 font-medium mt-1">Centralisation des statuts, contrats et règlements Kiveclair.</p>
       </div>
-      {canWrite && (
+      {canWrite && !odooMode && (
         <button
           id="toggle-doc-modal"
           type="button"
@@ -34,7 +36,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
     </div>
 
     <!-- Modal Masquable d'ajout de document -->
-    {canWrite && (
+    {canWrite && !odooMode && (
       <div id="doc-modal" class="hidden rounded-2xl bg-gray-50 p-6 border border-gray-200 shadow-inner">
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-title text-lg font-bold text-gray-900">Nouveau document référencé</h2>
@@ -118,7 +120,7 @@ const canWrite = canWriteTeem(actor.role, scopes, "documents");
                   ) : (
                     <span class="text-xs text-slate-400 italic px-2">Aucun lien</span>
                   )}
-                  {canWrite && (
+                  {canWrite && !odooMode && (
                     <form method="post" action="/api/teem/document.delete" class="inline">
                       <input type="hidden" name="id" value={field(doc, "id")} />
                       <button type="submit" class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 transition" title="Supprimer" onclick="return confirm('Supprimer ce document ?');">

@@ -169,6 +169,7 @@ async function persistOdooProjection(
   values: Record<string, unknown>,
   mutation: { id?: number; sourceId?: string; before?: Record<string, unknown> },
   actorId: number,
+  requestIdempotencyKey?: string,
 ): Promise<void> {
   assertSafeDurablePayload(values);
   if (mutation.before) assertSafeDurablePayload(mutation.before);
@@ -365,7 +366,7 @@ async function persistOdooProjection(
         throw new Error("COMMENT_PROJECTION_PAYLOAD_MISMATCH");
       }
     }
-    const idempotencyKey = sourceId;
+    const idempotencyKey = requestIdempotencyKey ?? sourceId;
     if (sourceId && mutation.id && idempotencyHash) {
       const prior = await tx.select({ id: schema.auditLog.id, metadata: schema.auditLog.metadata, after: schema.auditLog.after }).from(schema.auditLog).where(and(
         eq(schema.auditLog.action, `teem.${operation}`),
@@ -393,6 +394,7 @@ async function persistOdooProjection(
       metadata: {
         sourceId: sourceId ?? null,
         odooResId: mutation.id ?? null,
+        ...(requestIdempotencyKey ? { requestIdempotencyKey } : {}),
         ...(idempotencyKey && idempotencyHash ? { idempotencyKey, idempotencyFingerprint: idempotencyHash } : {}),
       },
     });
@@ -412,6 +414,7 @@ async function enqueueProjectionRetry(
   values: Record<string, unknown>,
   mutation: ProjectionMutation,
   actorId: number,
+  requestIdempotencyKey?: string,
 ): Promise<boolean> {
   if (!("automationRun" in schema) || !schema.automationRun) return false;
   const identity = mutation.sourceId ?? (mutation.id ? String(mutation.id) : "");
@@ -424,6 +427,7 @@ async function enqueueProjectionRetry(
     statut: "pending",
     input: {
       operation,
+      ...(requestIdempotencyKey ? { requestIdempotencyKey } : {}),
       values: projectionRetryValues(values),
       mutation: {
         id: mutation.id ?? null,
@@ -459,7 +463,7 @@ function projectionRetryError(code: string, attempts: number, nextAttemptAt?: Da
   return JSON.stringify({ code, attempts, nextAttemptAt: nextAttemptAt?.toISOString() ?? null });
 }
 
-async function replayProjectionRetries(
+export async function replayProjectionRetries(
   db: typeof import("@kiveclair/db").db,
   schema: typeof import("@kiveclair/db").schema,
   operation: string,
@@ -473,7 +477,11 @@ async function replayProjectionRetries(
   ));
   const rows = await db.select({ id: schema.automationRun.id, input: schema.automationRun.input, erreur: schema.automationRun.erreur })
     .from(schema.automationRun)
-    .where(and(eq(schema.automationRun.jobName, "teem:projection"), eq(schema.automationRun.statut, "pending")))
+    .where(and(
+      eq(schema.automationRun.jobName, "teem:projection"),
+      eq(schema.automationRun.statut, "pending"),
+      sql`${schema.automationRun.input}->>'operation' = ${operation}`,
+    ))
     .orderBy(asc(schema.automationRun.startedAt), asc(schema.automationRun.id))
     .limit(10);
   for (const row of rows) {
@@ -490,6 +498,7 @@ async function replayProjectionRetries(
     const values = input.values && typeof input.values === "object" && !Array.isArray(input.values) ? input.values as Record<string, unknown> : null;
     const rawMutation = input.mutation && typeof input.mutation === "object" && !Array.isArray(input.mutation) ? input.mutation as Record<string, unknown> : null;
     const actorId = Number(input.actorId);
+    const replayIdempotencyKey = typeof input.requestIdempotencyKey === "string" ? input.requestIdempotencyKey : undefined;
     if (!values || !rawMutation || !Number.isInteger(actorId) || actorId <= 0) {
       await db.update(schema.automationRun).set({ statut: "failed", erreur: projectionRetryError("PROJECTION_RETRY_PAYLOAD_INVALID", retryState.attempts + 1), finishedAt: new Date() }).where(eq(schema.automationRun.id, row.id));
       continue;
@@ -500,7 +509,7 @@ async function replayProjectionRetries(
       before: rawMutation.before && typeof rawMutation.before === "object" && !Array.isArray(rawMutation.before) ? rawMutation.before as Record<string, unknown> : undefined,
     };
     try {
-      await persistOdooProjection(db, schema, operation, values, mutation, actorId);
+      await persistOdooProjection(db, schema, operation, values, mutation, actorId, replayIdempotencyKey);
       await db.update(schema.automationRun).set({ statut: "completed", output: { projection: "completed" }, erreur: null, finishedAt: new Date() }).where(eq(schema.automationRun.id, row.id));
     } catch (error) {
       const attempts = retryState.attempts + 1;
@@ -579,8 +588,11 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
     const entityId = typeof values.entityId === "string" ? values.entityId : "";
     if (entityType === "task") {
       const tasks = await listTeemRows("teemTask", 250);
-      const exists = tasks.some((t) => String(t.id) === entityId || String(t.sourceId) === entityId);
-      if (!exists) return new Response("Tâche ciblée introuvable", { status: 404 });
+      const target = tasks.find((t) => String(t.id) === entityId || String(t.sourceId) === entityId || String(t.odooResId) === entityId);
+      if (!target) return new Response("Tâche ciblée introuvable", { status: 404 });
+      const canonical = typeof target.sourceId === "string" && target.sourceId ? target.sourceId : String(target.id);
+      if (!validSourceId(canonical)) return new Response("Identité canonique de la tâche invalide", { status: 409 });
+      values.entityId = canonical;
     } else if (entityType === "proposition") {
       const ideas = await listTeemRows("teemProposition", 250);
       const exists = ideas.some((i) => String(i.id) === entityId || String(i.sourceId) === entityId);
@@ -596,10 +608,10 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
       const mutation = await mutateOdooTeem(operationRaw, values);
       if (mutation.handled) {
         try {
-          await persistOdooProjection(db, schema, operationRaw, values, mutation, actor!.id);
+          await persistOdooProjection(db, schema, operationRaw, values, mutation, actor!.id, requestIdempotencyKey);
         } catch (error) {
           try {
-            const queued = await enqueueProjectionRetry(db, schema, operationRaw, values, mutation, actor!.id);
+            const queued = await enqueueProjectionRetry(db, schema, operationRaw, values, mutation, actor!.id, requestIdempotencyKey);
             return queued
               ? new Response("Écriture Odoo appliquée ; projection locale mise en file de reprise", { status: 202 })
               : new Response("État Odoo appliqué mais projection locale non persistée ; réconciliation requise", { status: 503 });

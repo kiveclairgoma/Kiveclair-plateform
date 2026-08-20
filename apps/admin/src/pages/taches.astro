@@ -330,6 +330,7 @@ const groups = statuses.map((status) => ({
           var body = new FormData();
           body.set("id", card.getAttribute("data-task-id") || "");
           body.set("statut", newStatus);
+          body.set("idempotencyKey", crypto.randomUUID());
 
           try {
             var res = await fetch("/api/teem/task.transition", { method: "POST", body: body });

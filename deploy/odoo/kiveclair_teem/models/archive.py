@@ -1100,8 +1100,7 @@ class KiveclairTeemArchive(models.Model):
             return {"archive_id": archive.id}
         if archive.odoo_model != expected_model or not archive.odoo_res_id:
             raise AccessError("L'archive runtime à modifier est absente ou ambiguë.")
-        if isinstance(archive.payload, dict) and isinstance(archive.payload.get("_migration"), dict):
-            raise AccessError("Une archive historique ne peut pas être réécrite par le runtime Teem.")
+        historical = isinstance(archive.payload, dict) and isinstance(archive.payload.get("_migration"), dict)
         current_values = {
             "source_table": source_table,
             "kind": archive.kind,
@@ -1118,9 +1117,26 @@ class KiveclairTeemArchive(models.Model):
         else:
             scoped._validate_runtime_link(current_values)
         record = scoped.env[expected_model].browse(archive.odoo_res_id).exists()
-        new_native_values = scoped._validate_native_runtime_values(source_table, native_values, source_id, archive_values["payload"])
         if len(record) != 1:
             raise AccessError("Le record natif runtime à modifier est introuvable.")
+        if historical:
+            # Conversion contrôlée one-way : l'archive historique devient runtime.
+            # Les métadonnées de création immuables sont préservées depuis le payload historique.
+            new_payload = dict(archive_values["payload"])
+            for key in ("createdAt", "createdBy"):
+                if key not in new_payload and key in archive.payload:
+                    new_payload[key] = archive.payload[key]
+            new_payload_sha = hashlib.sha256(canonical_runtime_payload(new_payload).encode("utf-8")).hexdigest()
+            proposed = dict(archive_values, payload=new_payload, payload_sha256=new_payload_sha)
+            scoped._validate_runtime_payload(proposed)
+            new_native_values = scoped._validate_native_runtime_values(source_table, native_values, source_id, new_payload)
+            with runtime_mutation_guard(self.env.user.company_id.id):
+                record.write(new_native_values)
+                updated_values = dict(proposed, odoo_model=expected_model, odoo_res_id=record.id)
+                scoped._validate_runtime_link(updated_values)
+                archive.write({"payload": new_payload, "payload_sha256": new_payload_sha})
+            return {"odoo_res_id": record.id, "archive_id": archive.id}
+        new_native_values = scoped._validate_native_runtime_values(source_table, native_values, source_id, archive_values["payload"])
         with runtime_mutation_guard(self.env.user.company_id.id):
             record.write(new_native_values)
             updated_values = dict(archive_values, odoo_model=expected_model, odoo_res_id=record.id)
