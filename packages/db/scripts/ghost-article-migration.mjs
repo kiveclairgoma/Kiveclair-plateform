@@ -120,7 +120,15 @@ export function renderMarkdownToHtml(value) {
       return renderInlineImages(first);
     }
     const heading = first.match(/^(#{2,6})\s+(.+)$/);
-    if (heading) return `<h${Math.min(heading[1].length, 3)}>${renderInlineMarkdown(heading[2])}</h${Math.min(heading[1].length, 3)}>`;
+    if (heading) {
+      const h = `<h${Math.min(heading[1].length, 3)}>${renderInlineMarkdown(heading[2])}</h${Math.min(heading[1].length, 3)}>`;
+      const rest = lines.slice(1);
+      if (rest.length > 0 && rest.every((line) => /^[-*]\s+/.test(line))) {
+        // Heading suivi immédiatement de bullets (ex. « ### En bref ») : rendre les deux.
+        return `${h}\n<ul>${rest.map((line) => `<li>${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>`;
+      }
+      return h;
+    }
     if (lines.length > 0 && lines.every((line) => /^[-*]\s+/.test(line))) {
       return `<ul>${lines.map((line) => `<li>${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>`;
     }

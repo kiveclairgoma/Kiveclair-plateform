@@ -86,3 +86,13 @@ test("le rendu Markdown produit des <figure> pour les images autonomes avec alt 
   const unsafe = renderMarkdownToHtml("![piège](javascript:alert(1))");
   assert.doesNotMatch(unsafe, /<img/);
 });
+
+test("le rendu Markdown conserve les bullets d'un heading « En bref » sans ligne vide", () => {
+  const html = renderMarkdownToHtml(
+    "### En bref\n- Point clé un\n- Point clé deux\n\n## Section suivante",
+  );
+
+  assert.match(html, /<h3>En bref<\/h3>/);
+  assert.match(html, /<ul><li>Point clé un<\/li><li>Point clé deux<\/li><\/ul>/);
+  assert.match(html, /<h2>Section suivante<\/h2>/);
+});
