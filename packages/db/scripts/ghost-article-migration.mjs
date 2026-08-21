@@ -9,6 +9,7 @@ const DEFAULT_OUTPUT_ROOT = path.join("reports", "ghost-migration");
 const SAFE_SLUG = /^[a-z0-9][a-z0-9-]{2,250}$/i;
 const MARKDOWN_LINK = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/gi;
 const ANY_MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+const MARKDOWN_IMAGE = /!\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g;
 const SECRET_PATTERNS = [
   /\bnsec1[0-9a-z]+\b/gi,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9_-]{12,}\b/g,
@@ -84,6 +85,26 @@ function renderInlineMarkdown(value) {
   return html;
 }
 
+/** Rendu des images markdown `![alt](url)` en <figure> avec alt text. */
+function renderInlineImages(value) {
+  const raw = text(value);
+  let html = "";
+  let cursor = 0;
+  for (const match of raw.matchAll(MARKDOWN_IMAGE)) {
+    const index = match.index ?? 0;
+    html += raw.slice(cursor, index);
+    const url = match[2];
+    const alt = escapeHtml(text(match[1]) || "Illustration Kiveclair");
+    const attributes = linkAttributes(url);
+    html += attributes
+      ? `<figure><img src="${escapeHtml(attributes.href)}" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>`
+      : "";
+    cursor = index + match[0].length;
+  }
+  html += raw.slice(cursor);
+  return html;
+}
+
 function renderInlineText(value) {
   return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 }
@@ -93,6 +114,11 @@ export function renderMarkdownToHtml(value) {
   return blocks.map((block) => {
     const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
     const first = lines[0] ?? "";
+    // Bloc image autonome : `![alt](url)` sur une ligne.
+    if (lines.length === 1 && MARKDOWN_IMAGE.test(first)) {
+      MARKDOWN_IMAGE.lastIndex = 0;
+      return renderInlineImages(first);
+    }
     const heading = first.match(/^(#{2,6})\s+(.+)$/);
     if (heading) return `<h${Math.min(heading[1].length, 3)}>${renderInlineMarkdown(heading[2])}</h${Math.min(heading[1].length, 3)}>`;
     if (lines.length > 0 && lines.every((line) => /^[-*]\s+/.test(line))) {

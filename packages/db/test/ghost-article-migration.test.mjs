@@ -74,3 +74,15 @@ test("le rendu Markdown échappe le HTML et neutralise les URLs dangereuses", ()
   assert.match(html, /<strong>important<\/strong>/);
   assert.doesNotMatch(html, /href="javascript:/);
 });
+
+test("le rendu Markdown produit des <figure> pour les images autonomes avec alt text", () => {
+  const html = renderMarkdownToHtml(
+    "![Participants en atelier](https://media.kiveclair.com/images/articles/meetup-0808/02.jpg)\n\nUn paragraphe après l'image.",
+  );
+
+  assert.match(html, /<figure><img src="https:\/\/media\.kiveclair\.com\/images\/articles\/meetup-0808\/02\.jpg" alt="Participants en atelier" loading="lazy" \/><figcaption>Participants en atelier<\/figcaption><\/figure>/);
+  assert.match(html, /<p>Un paragraphe après l&#039;image\.<\/p>/);
+  // Une image avec URL dangereuse est ignorée sans HTML injecté.
+  const unsafe = renderMarkdownToHtml("![piège](javascript:alert(1))");
+  assert.doesNotMatch(unsafe, /<img/);
+});
