@@ -1,0 +1,13 @@
+---
+import Base from "../../../layouts/Base.astro";
+import RessourcesContent from "../../../components/RessourcesContent.astro";
+import { getRessources } from "../../../lib/ressources";
+
+export const prerender = false;
+
+const { rows: ressources, source } = await getRessources();
+---
+
+<Base active="ressources" lang="en" title="Meetup resources — Kiveclair Events">
+  <RessourcesContent lang="en" ressources={ressources} source={source} />
+</Base>

@@ -164,6 +164,35 @@ export const inscriptionEvt = pgTable("inscription_evt", {
   eventDateIdx: index("inscription_evt_event_date_idx").on(t.evenementId, t.date, t.id),
 }));
 
+// ───────────────────────── Espace ressources meetups (email gate) ─────────────────────────
+// Ressources (présentations) publiées après chaque meetup : accès après renseignement
+// d'un email (cookie), fichiers servis hors `public/` par les routes API protégées.
+export const ressourceMeetup = pgTable("ressource_meetup", {
+  id: serial("id").primaryKey(),
+  evenementId: integer("evenement_id").references(() => evenement.id),
+  slug: varchar("slug", { length: 160 }).notNull().unique(),
+  titre: varchar("titre", { length: 200 }).notNull(),
+  description: text("description"),
+  htmlPath: text("html_path").notNull(), // relatif au dossier presentations/ (ex: meetup-08-08-2026/presentation.html)
+  pdfPath: text("pdf_path").notNull(), // relatif au dossier presentations/ (ex. meetup-08-08-2026/presentation.pdf)
+  datePub: timestamp("date_pub").defaultNow().notNull(),
+  statut: statutModeration("statut").default("pending").notNull(),
+}, (t) => ({
+  statusDateIdx: index("ressource_meetup_status_date_idx").on(t.statut, t.datePub, t.id),
+}));
+
+// Emails collectés par le gate des ressources — base des futures campagnes emailing.
+export const abonneEmail = pgTable("abonne_email", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 180 }).notNull().unique(),
+  source: varchar("source", { length: 80 }).default("ressources").notNull(),
+  optinNewsletter: boolean("optin_newsletter").default(true).notNull(),
+  jeton: varchar("jeton", { length: 64 }).unique(), // jeton d'accès aux ressources (cookie + lien de rappel)
+  date: timestamp("date").defaultNow().notNull(),
+}, (t) => ({
+  dateIdx: index("abonne_email_date_idx").on(t.date, t.id),
+}));
+
 export const candidatureEvt = pgTable("candidature_evt", {
   id: serial("id").primaryKey(),
   membreId: integer("membre_id").references(() => membre.id), // nullable : soumission publique sans login

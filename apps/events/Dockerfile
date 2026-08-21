@@ -20,8 +20,10 @@ FROM node:20-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=4321
+    PORT=4321 \
+    RESSOURCES_DIR=/app/presentations
 COPY --from=build --chown=node:node /app/apps/events/dist ./dist
+COPY --from=build --chown=node:node /app/apps/events/presentations ./presentations
 USER node
 EXPOSE 4321
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

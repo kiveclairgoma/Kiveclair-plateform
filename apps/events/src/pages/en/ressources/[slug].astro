@@ -1,0 +1,29 @@
+---
+import Base from "../../../layouts/Base.astro";
+import RessourceDetailContent from "../../../components/RessourceDetailContent.astro";
+import { getRessourceBySlug, jetonValide, RESSOURCES_COOKIE } from "../../../lib/ressources";
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const ressource = slug ? await getRessourceBySlug(slug) : null;
+
+if (!ressource) {
+  return Astro.redirect("/en/ressources");
+}
+
+const jetonCookie = Astro.cookies.get(RESSOURCES_COOKIE)?.value ?? "";
+const acces = await jetonValide(jetonCookie);
+const erreur = Astro.url.searchParams.get("erreur") === "1";
+const dejaEnregistre = Astro.url.searchParams.get("ok") === "1";
+---
+
+<Base active="ressources" lang="en" title={`${ressource.titre} — Kiveclair Resources`}>
+  <RessourceDetailContent
+    lang="en"
+    ressource={ressource}
+    acces={acces}
+    erreur={erreur}
+    dejaEnregistre={dejaEnregistre}
+  />
+</Base>

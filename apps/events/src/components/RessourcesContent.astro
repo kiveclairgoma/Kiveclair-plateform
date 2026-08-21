@@ -1,0 +1,53 @@
+---
+import { t, type Lang } from "../i18n/utils";
+import type { RessourceRow } from "../lib/ressources";
+
+interface Props {
+  lang: Lang;
+  ressources: RessourceRow[];
+  source: "db" | "seed";
+}
+
+const { lang, ressources, source } = Astro.props;
+const base = lang === "en" ? "/en" : "";
+const locale = lang === "en" ? "en-GB" : "fr-FR";
+const r = (t(lang, "ressources") as Record<string, string>) ?? {};
+---
+
+<section class="border-b border-bord pb-12 pt-8">
+  <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-jaune">{r.badge}</p>
+  <h1 class="mt-3 font-title text-4xl font-extrabold tracking-tight text-text">{r.title}</h1>
+  <p class="mt-4 max-w-2xl text-muted">{r.intro}</p>
+  {source === "seed" && (
+    <p class="mt-2 text-xs italic text-muted">{r.seed}</p>
+  )}
+</section>
+
+<section class="mt-10 grid gap-6 md:grid-cols-2">
+  {ressources.map((res) => (
+    <a
+      href={`${base}/ressources/${res.slug}`}
+      class="group rounded-carte border border-border bg-card p-6 transition hover:border-jaune/60 hover:shadow-lg"
+    >
+      <div class="flex items-center justify-between gap-4">
+        <span class="rounded-full bg-jaune/15 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-jaune">
+          Meetup
+        </span>
+        <time class="font-mono text-xs text-muted">
+          {new Date(res.datePub).toLocaleDateString(locale, { day: "2-digit", month: "short", year: "numeric" })}
+        </time>
+      </div>
+      <h2 class="mt-4 font-title text-xl font-bold text-text">{res.titre}</h2>
+      <p class="mt-2 line-clamp-3 text-sm text-muted">{res.description}</p>
+      <span class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-jaune">
+        {r.cardCta}
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </span>
+    </a>
+  ))}
+  {ressources.length === 0 && (
+    <p class="col-span-full rounded-carte border border-border bg-card p-8 text-center text-muted">{r.vide}</p>
+  )}
+</section>
