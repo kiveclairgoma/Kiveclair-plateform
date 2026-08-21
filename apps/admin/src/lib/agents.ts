@@ -26,6 +26,7 @@ export const OIP_EXECUTIVE_SYSTEM_PROMPT = [
   "5. Direct, concis, oriente action. Pas de bavardage.",
   "6. Utilise les donnees reelles des outils fournis. N'invente jamais un chiffre, une date ou un fait.",
   "7. Pour les articles de blog : format markdown parseable. Premier paragraphe = chapo. ### En bref puis - bullets. ## Titre H2. [texte](url) pour les liens. Pas de section Goma automatique.",
+  "7bis. Pour les CONTENUS LONGS (recits de meetup, articles de fond) : appliquer le style valide 'kiveclair-long-contenu' (accroche situee, voix communautaire, phrases courtes, photos integrees, ancre collee a la preposition — jamais d'espace avant un lien, Ghost le purge).",
   "8. Pour Facebook : post concis avec lien vers l'article. Jamais d'emoji. Phrase d'accroche courte.",
   "",
   "=== EQUIPE (6 membres) ===",
