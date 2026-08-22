@@ -24,6 +24,8 @@ export interface PublicProjet {
   impactVise: string | null;
   etape: string | null;
   typeSoutien: string[];
+  /** Lien public du projet (site ou page officielle), optionnel. */
+  siteUrl?: string | null;
 }
 
 type DataRecord = Record<string, unknown>;
@@ -54,5 +56,6 @@ export function toPublicProjet(row: DataRecord): PublicProjet {
     impactVise: row.impactVise as string | null,
     etape: row.etape as string | null,
     typeSoutien: (row.typeSoutien as string[] | null) ?? [],
+    siteUrl: (row.siteUrl as string | null) ?? null,
   };
 }

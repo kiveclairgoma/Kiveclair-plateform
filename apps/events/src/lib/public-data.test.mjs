@@ -24,6 +24,17 @@ test("un projet public exclut propriétaire, budget, rapport, analyse et motif",
     email: "secret@example.com", motif: "secret", analyse: "secret",
   });
   assert.deepEqual(Object.keys(publicRow).sort(), [
-    "description", "etape", "id", "impactVise", "thematique", "titre", "typeSoutien",
+    "description", "etape", "id", "impactVise", "siteUrl", "thematique", "titre", "typeSoutien",
   ].sort());
+});
+
+test("un projet public expose le lien du site quand il existe et jamais les données internes", () => {
+  const publicRow = toPublicProjet({
+    id: 3, titre: "Imara Service", thematique: "entrepreneuriat", description: "D",
+    siteUrl: "https://www.facebook.com/profile.php?id=61589163420133",
+    rapportUrl: "https://private.example/rapport.pdf", montantAccorde: 500,
+  });
+  assert.equal(publicRow.siteUrl, "https://www.facebook.com/profile.php?id=61589163420133");
+  assert.equal("rapportUrl" in publicRow, false);
+  assert.equal("montantAccorde" in publicRow, false);
 });

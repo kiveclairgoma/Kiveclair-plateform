@@ -19,6 +19,7 @@ import {
   type PublicProjet,
 } from "./public-data";
 import { toPublicTeemEvent } from "./calendar-data";
+import { projetsCommunaute } from "./projets-seed";
 
 export type { EvenementType, Pilier } from "./public-data";
 export type EvenementRow = PublicEvenement;
@@ -92,53 +93,6 @@ const seedEvenements: EvenementRow[] = [
   },
 ];
 
-const seedProjets: ProjetRow[] = [
-  {
-    id: 301,
-    titre: "Éco-marché Bitcoin à Goma",
-    thematique: "bitcoin",
-    description:
-      "Un réseau de 12 commerçants formés pour accepter les paiements Bitcoin et Lightning, avec un guichet de conversion en franc congolais.",
-    impactVise:
-      "Réduire les frais de transaction et protéger l'épargne contre l'inflation pour les petits commerces.",
-    etape: "Déploiement pilote",
-    typeSoutien: ["Accompagnement", "Matériel"],
-  },
-  {
-    id: 302,
-    titre: "Kit IA pour écoles de Bukavu",
-    thematique: "ia",
-    description:
-      "Un coffre à outils libres (cours, modèles légers, fiches) pour introduire l'IA responsable dans 5 établissements secondaires.",
-    impactVise:
-      "1000 élèves sensibilisés à l'IA maîtrisée d'ici la fin de l'année scolaire.",
-    etape: "Conception",
-    typeSoutien: ["Formation", "Contenu"],
-  },
-  {
-    id: 303,
-    titre: "Miroir de logiciels libres hors-ligne",
-    thematique: "open_source",
-    description:
-      "Un dépôt local reflétant les paquets essentiels (éducation, santé, dev) pour installer sans connexion stable.",
-    impactVise:
-      "Accès aux outils libres même avec une connexion intermittente, dans 3 villes.",
-    etape: "Mise en place serveur",
-    typeSoutien: ["Infrastructure", "Hébergement"],
-  },
-  {
-    id: 304,
-    titre: "Incubateur de micro-entreprises numériques",
-    thematique: "entrepreneuriat",
-    description:
-      "Un parcours de 8 semaines pour lancer une activité numérique : accompagnement, mentorat et premiers clients réels.",
-    impactVise:
-      "20 micro-entreprises lancées et autonomes sur 12 mois.",
-    etape: "Recrutement cohorte 2",
-    typeSoutien: ["Mentorat", "Accompagnement"],
-  },
-];
-
 // ───────────────────────── API publique (résiliente) ─────────────────────────
 
 export async function getEvenements(): Promise<DataResult<EvenementRow>> {
@@ -207,11 +161,13 @@ export async function getProjets(): Promise<DataResult<ProjetRow>> {
       .limit(100);
     const result = await safeQuery(query, []);
     if (result.source === "seed" || result.rows.length === 0) {
-      return { rows: seedProjets, source: "seed" };
+      // Fallback : les vrais projets présentés aux meetups (contenu réel curaté,
+      // pas un aperçu de démonstration) — donc pas de badge "seed".
+      return { rows: projetsCommunaute, source: "db" };
     }
     return { rows: result.rows.map((row) => toPublicProjet(row)), source: "db" };
   } catch {
-    return { rows: seedProjets, source: "seed" };
+    return { rows: projetsCommunaute, source: "db" };
   }
 }
 

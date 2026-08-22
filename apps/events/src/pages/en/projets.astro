@@ -86,6 +86,16 @@ const soutienLabel = (s: string) =>
                   ))}
                 </div>
               )}
+              {p.siteUrl && (
+                <a
+                  href={p.siteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-4 inline-block rounded-composant bg-jaune px-5 py-2 text-sm font-semibold text-navy transition hover:opacity-90"
+                >
+                  {pr.visiter} ↗
+                </a>
+              )}
             </article>
           );
         })

@@ -224,6 +224,7 @@ export const projetCommunaute = pgTable("projet_communaute", {
   statut: statutModeration("statut").default("pending").notNull(),
   montantAccorde: integer("montant_accorde"), // fixé arbitrairement par Kiveclair
   rapportUrl: text("rapport_url"),
+  siteUrl: text("site_url"), // lien public du projet (site ou page officielle)
 }, (t) => ({
   statusIdIdx: index("projet_communaute_status_id_idx").on(t.statut, t.id),
 }));

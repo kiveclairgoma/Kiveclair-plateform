@@ -22,6 +22,13 @@ const chapoBlock = parsedContent?.chapo ?? null;
 const bodyBlocks = parsedContent?.body ?? [];
 const enBrefBlock = parsedContent?.enBref ?? null;
 const articleLinks = isHtmlArticle ? [] : extractArticleLinks(article.contenu);
+
+// Lien vers l'espace ressources des meetups -> mis en avant par un bouton.
+const RESSOURCE_URL_RE = /https:\/\/events\.kiveclair\.com\/ressources\/[a-z0-9-]+/i;
+const ressourceUrl =
+  (isHtmlArticle ? article.contenu.match(RESSOURCE_URL_RE)?.[0] : null) ??
+  articleLinks.find((l) => RESSOURCE_URL_RE.test(l.url))?.url ??
+  null;
 ---
 
 <!-- Breadcrumb -->
@@ -137,6 +144,25 @@ const articleLinks = isHtmlArticle ? [] : extractArticleLinks(article.contenu);
     </div>
   )}
 
+  {ressourceUrl && (
+    <section class="mt-12 rounded-2xl border-2 border-jaune/40 bg-gradient-to-br from-amber-50 to-yellow-50/60 p-6 sm:p-8 text-center">
+      <h2 class="font-title text-xl sm:text-2xl font-extrabold text-slate-900">
+        Ressources du meetup
+      </h2>
+      <p class="mx-auto mt-3 max-w-xl text-base leading-relaxed text-slate-600">
+        Retrouvez la présentation complète : version HTML consultable en ligne et PDF à télécharger. Renseignez simplement votre email pour y accéder.
+      </p>
+      <a
+        href={ressourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-6 inline-block rounded-full bg-jaune px-8 py-4 font-title text-base font-bold text-navy shadow-md transition hover:opacity-90 hover:shadow-lg"
+      >
+        Accéder à la présentation →
+      </a>
+    </section>
+  )}
+
   {articleLinks.length > 0 && (
     <section class="mt-14 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8" aria-labelledby="article-sources-title">
       <h2 id="article-sources-title" class="font-title text-xl font-extrabold text-slate-900">Sources et liens utiles</h2>
@@ -218,7 +244,7 @@ const articleLinks = isHtmlArticle ? [] : extractArticleLinks(article.contenu);
     margin-top: 2.5rem;
     margin-bottom: 2.5rem;
   }
-  .article-body a, .article-link {
+  .article-body :global(a), .article-link {
     color: #9a6a00;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -268,7 +294,7 @@ const articleLinks = isHtmlArticle ? [] : extractArticleLinks(article.contenu);
     padding: 1rem 1.5rem;
     font-style: italic;
   }
-  .article-body a:hover, .article-link:hover {
+  .article-body :global(a:hover), .article-link:hover {
     color: #7a5500;
   }
   @media (max-width: 640px) {

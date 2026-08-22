@@ -1,0 +1,1 @@
+ALTER TABLE "projet_communaute" ADD COLUMN "site_url" text;
