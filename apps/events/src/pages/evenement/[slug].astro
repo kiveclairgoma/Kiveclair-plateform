@@ -6,6 +6,7 @@ import {
   formatDate,
   type EvenementRow,
 } from "../../lib/data";
+import { getRessourceByEvenementId } from "../../lib/ressources";
 import { t } from "../../i18n/utils";
 
 export const prerender = false;
@@ -21,6 +22,7 @@ if (!evt) {
 }
 const pilier = evt.pilier ? PILIERS[evt.pilier] : null;
 const estPasse = new Date(evt.date).getTime() < Date.now();
+const ressource = await getRessourceByEvenementId(id);
 ---
 
 <Base
@@ -28,19 +30,19 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
   description={evt.description ?? evt.titre}
   active="agenda"
 >
-  <a href={`${base}/`} class="text-sm text-white/60 hover:text-jaune">{t(lang, "evt.retour")}</a>
+  <a href={`${base}/`} class="text-sm text-muted hover:text-jaune">{t(lang, "evt.retour")}</a>
 
   <section class="py-8">
     <div class="grid gap-8 lg:grid-cols-3">
-      <div class="lg:col-span-2">
+      <div class="min-w-0 lg:col-span-2">
         <div class="flex flex-wrap items-center gap-3">
-          <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
+          <span class="rounded-full bg-jaune/15 px-3 py-1 text-xs font-semibold text-jaune">
             {t(lang, "types." + evt.type)}
           </span>
           {
             pilier && (
               <span
-                class="rounded-full px-3 py-1 text-xs font-medium text-navy"
+                class="rounded-full px-3 py-1 text-xs font-semibold text-white"
                 style={`background:${pilier.couleur}`}
               >
                 {pilier.label}
@@ -49,27 +51,28 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
           }
           {
             estPasse && (
-              <span class="rounded-full bg-white/5 px-3 py-1 text-xs text-white/50">
+              <span class="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted">
                 {t(lang, "evt.passe")}
               </span>
             )
           }
         </div>
 
-        <h1 class="mt-4 font-title text-3xl font-extrabold leading-tight sm:text-4xl">
+        <h1 class="mt-4 font-title text-3xl font-extrabold leading-tight text-text sm:text-4xl">
           {evt.titre}
         </h1>
 
         <dl class="mt-6 grid gap-4 sm:grid-cols-2">
-          <div class="rounded-carte border border-white/10 bg-anthracite/60 p-4">
-            <dt class="text-xs uppercase tracking-wide text-white/50">{t(lang, "evt.date")}</dt>
-            <dd class="mt-1 font-medium">{formatDate(evt.date)}</dd>
+          <div class="rounded-carte border border-border bg-card p-4">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-muted">{t(lang, "evt.date")}</dt>
+            <dd class="mt-1 font-medium text-text">{formatDate(evt.date)}</dd>
           </div>
-          <div class="rounded-carte border border-white/10 bg-anthracite/60 p-4">
-            <dt class="text-xs uppercase tracking-wide text-white/50">{t(lang, "evt.lieu")}</dt>
-            <dd class="mt-1 font-medium">
-              {evt.ville ?? t(lang, "evt.aDefinir")}{evt.lieu ? ` — ${evt.lieu}` : ""}
-              {evt.region ? ` (${evt.region})` : ""}
+          <div class="rounded-carte border border-border bg-card p-4">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-muted">{t(lang, "evt.lieu")}</dt>
+            <dd class="mt-1 font-medium text-text">
+              {evt.lieu ?? evt.ville ?? t(lang, "evt.aDefinir")}
+              {evt.ville && evt.lieu ? ` — ${evt.ville}` : ""}
+              {evt.region && evt.ville !== evt.region ? ` (${evt.region})` : ""}
             </dd>
           </div>
         </dl>
@@ -77,8 +80,23 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
         {
           evt.description && (
             <div class="mt-8">
-              <h2 class="font-title text-xl font-bold">{t(lang, "evt.programme")}</h2>
-              <p class="mt-3 leading-relaxed text-white/70">{evt.description}</p>
+              <h2 class="font-title text-xl font-bold text-text">{t(lang, "evt.programme")}</h2>
+              <p class="mt-3 leading-relaxed text-muted">{evt.description}</p>
+            </div>
+          )
+        }
+
+        {
+          ressource && (
+            <div class="mt-8 rounded-carte border border-jaune/40 bg-jaune/10 p-5">
+              <h2 class="font-title text-xl font-bold text-text">{t(lang, "evt.ressourceTitle")}</h2>
+              <p class="mt-2 leading-relaxed text-muted">{t(lang, "evt.ressourceBody")}</p>
+              <a
+                href={`${base}/ressources/${ressource.slug}`}
+                class="mt-4 inline-block rounded-composant bg-jaune px-5 py-2.5 font-semibold text-navy transition hover:opacity-90"
+              >
+                {t(lang, "evt.ressourceCta")}
+              </a>
             </div>
           )
         }
@@ -86,10 +104,10 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
         {
           evt.intervenants && evt.intervenants.length > 0 && (
             <div class="mt-8">
-              <h2 class="font-title text-xl font-bold">{t(lang, "evt.intervenants")}</h2>
+              <h2 class="font-title text-xl font-bold text-text">{t(lang, "evt.intervenants")}</h2>
               <ul class="mt-3 flex flex-wrap gap-2">
                 {evt.intervenants.map((i) => (
-                  <li class="rounded-full border border-white/15 px-3 py-1 text-sm text-white/80">
+                  <li class="rounded-full border border-border bg-card px-3 py-1 text-sm text-text">
                     {i}
                   </li>
                 ))}
@@ -100,8 +118,8 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
       </div>
 
       <!-- Sidebar inscription / affiche -->
-      <aside class="lg:col-span-1">
-        <div class="sticky top-24 rounded-carte border border-white/10 bg-anthracite/60 p-6">
+      <aside class="min-w-0 lg:col-span-1">
+        <div class="sticky top-24 rounded-carte border border-border bg-card p-6">
           {
             evt.afficheUrl ? (
               <img
@@ -110,7 +128,7 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
                 class="mb-4 w-full rounded-composant"
               />
             ) : (
-              <div class="mb-4 flex aspect-[3/4] w-full items-center justify-center rounded-composant bg-navy/60 text-center text-sm text-white/40">
+              <div class="mb-4 flex aspect-[3/4] w-full items-center justify-center rounded-composant bg-muted/20 text-center text-sm text-muted">
                 {t(lang, "evt.afficheAVenir")}
               </div>
             )
@@ -118,7 +136,7 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
 
           {
             estPasse ? (
-              <p class="rounded-composant bg-white/5 px-4 py-3 text-center text-sm text-white/60">
+              <p class="rounded-composant border border-border bg-bg px-4 py-3 text-center text-sm text-muted">
                 {t(lang, "evt.termine")}
               </p>
             ) : evt.lienInscription ? (
@@ -129,7 +147,7 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
                 {t(lang, "evt.inscrire")}
               </a>
             ) : (
-              <p class="rounded-composant bg-white/5 px-4 py-3 text-center text-sm text-white/60">
+              <p class="rounded-composant border border-border bg-bg px-4 py-3 text-center text-sm text-muted">
                 {t(lang, "evt.bientot")}
               </p>
             )
@@ -140,7 +158,7 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
 
     {
       source === "seed" && (
-        <p class="mt-6 inline-block rounded bg-white/5 px-3 py-1 text-xs text-white/50">
+        <p class="mt-6 inline-block rounded border border-border bg-card px-3 py-1 text-xs text-muted">
           {t(lang, "evt.seed")}
         </p>
       )
@@ -149,7 +167,7 @@ const estPasse = new Date(evt.date).getTime() < Date.now();
 
   <section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
     <h2 class="font-title text-xl font-bold text-jaune">{t(lang, "evt.prochainTitle")}</h2>
-    <p class="mt-2 max-w-2xl text-white/70">
+    <p class="mt-2 max-w-2xl text-muted">
       {t(lang, "evt.prochainBody")}
     </p>
     <a

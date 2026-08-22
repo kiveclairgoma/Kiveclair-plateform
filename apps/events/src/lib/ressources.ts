@@ -30,6 +30,7 @@ export { RESSOURCES_COOKIE, validerEmail, empreinteJeton, genererJeton };
 
 export interface RessourceRow {
   id: number;
+  evenementId: number | null;
   slug: string;
   titre: string;
   description: string | null;
@@ -46,6 +47,7 @@ export interface DataResult<T> {
 const seedRessources: RessourceRow[] = [
   {
     id: 1,
+    evenementId: 3,
     slug: "creer-son-premier-agent-ia",
     titre: "Créer son premier agent IA qui fonctionne vraiment",
     description:
@@ -75,6 +77,7 @@ export async function getRessources(): Promise<DataResult<RessourceRow>> {
   const query = db
     .select({
       id: ressourceMeetup.id,
+      evenementId: ressourceMeetup.evenementId,
       slug: ressourceMeetup.slug,
       titre: ressourceMeetup.titre,
       description: ressourceMeetup.description,
@@ -92,6 +95,12 @@ export async function getRessources(): Promise<DataResult<RessourceRow>> {
 export async function getRessourceBySlug(slug: string): Promise<RessourceRow | null> {
   const { rows } = await getRessources();
   return rows.find((r) => r.slug === slug) ?? null;
+}
+
+/** Ressource rattachée à un événement (uniquement si approuvée). */
+export async function getRessourceByEvenementId(evenementId: number): Promise<RessourceRow | null> {
+  const { rows } = await getRessources();
+  return rows.find((r) => r.evenementId === evenementId) ?? null;
 }
 
 // ───────────────────────── Gate email / jeton ─────────────────────────

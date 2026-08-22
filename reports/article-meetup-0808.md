@@ -62,3 +62,5 @@ Vous pouvez la retrouver dans l'[espace ressources de Kiveclair](https://events.
 Nous continuerons d'y ajouter progressivement les ressources issues de nos prochains ateliers, masterclass et rencontres.
 
 Et si vous êtes à Goma, gardez surtout un œil sur l'[agenda](https://events.kiveclair.com). Le samedi, il se passe souvent quelque chose chez Kiveclair.
+
+Pour retrouver la présentation complète du Meetup 0808, avec les prompts et les étapes de configuration : [https://events.kiveclair.com/ressources/creer-son-premier-agent-ia](https://events.kiveclair.com/ressources/creer-son-premier-agent-ia)
