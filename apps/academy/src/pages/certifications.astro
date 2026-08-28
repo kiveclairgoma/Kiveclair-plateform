@@ -1,7 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getLang } from "../i18n/utils";
-import { SEED_CERTIFIES } from "../lib/catalogue";
 
 const lang = getLang(Astro.request);
 ---
@@ -31,32 +30,6 @@ const lang = getLang(Astro.request);
             Maîtrisez l'Intelligence Artificielle générative. Obtenez les certifications de complétion des formations officielles de référence (OpenAI, Anthropic).
           </p>
           <a href="/" class="text-jaune font-semibold hover:underline">Découvrir les parcours IA &rarr;</a>
-        </div>
-      </div>
-
-      <div class="mt-24 border-t border-border pt-16">
-        <h2 class="font-title text-3xl font-extrabold text-text mb-4">Tableau d'Honneur</h2>
-        <p class="text-muted max-w-2xl mx-auto mb-12">
-          Félicitations à nos apprenants qui ont brillamment validé leurs parcours et obtenu leurs badges de certification officiels.
-        </p>
-
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {SEED_CERTIFIES.map((cert) => (
-            <div class="rounded-carte border border-border bg-white p-6 shadow-sm flex flex-col items-center">
-              <img src={cert.photoUrl} alt={`Avatar de ${cert.nom}`} class="w-20 h-20 rounded-full mb-4 border-2 border-surface object-cover shadow-sm" />
-              <h3 class="font-title font-bold text-lg text-text mb-3">{cert.nom}</h3>
-              <div class="flex flex-wrap justify-center gap-2 mb-4">
-                {cert.badges.map((badge) => (
-                  <span class="bg-surface text-text text-xs font-medium px-2.5 py-1 rounded-full border border-border">
-                    {badge}
-                  </span>
-                ))}
-              </div>
-              <span class="text-xs text-muted mt-auto font-mono">
-                Depuis {new Date(cert.date).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}
-              </span>
-            </div>
-          ))}
         </div>
       </div>
     </div>

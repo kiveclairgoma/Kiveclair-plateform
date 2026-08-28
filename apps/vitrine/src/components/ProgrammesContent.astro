@@ -6,9 +6,9 @@ interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
+const base = lang === "en" ? "/en" : "";
 
 const p = (t(lang, "programmes") as Record<string, any>) ?? {};
-const upcoming = (p.upcoming as any[]) ?? [];
 const past = (p.past as any[]) ?? [];
 ---
 
@@ -20,37 +20,12 @@ const past = (p.past as any[]) ?? [];
       <div data-reveal>
         <h2 class="font-title text-3xl font-bold lg:text-4xl">{p.meetupsTitle}</h2>
         <p class="mt-5 leading-relaxed text-muted">{p.meetupsText}</p>
-        <a href="https://t.me/kiveclair" target="_blank" rel="noopener noreferrer" class="btn btn-primary mt-8">
+        <a href={`${base}/contact`} class="btn btn-primary mt-8">
           {p.meetupsCta} <Icon name="arrow" class="h-4 w-4" />
         </a>
       </div>
       <div class="aspect-video w-full rounded-xl bg-muted/10 border border-bord/40 overflow-hidden" data-reveal style="--reveal-delay:140ms">
         <img src="/images/generated/meetup.png" alt="Meetup Kiveclair" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
-      </div>
-    </div>
-  </section>
-
-  <!-- Événements à venir -->
-  <section class="border-y border-bord/60 bg-surface/50">
-    <div class="mx-auto w-full max-w-ecran px-6 py-16">
-      <div class="text-center" data-reveal>
-        <h2 class="font-title text-3xl font-bold lg:text-4xl">{p.upcomingTitle}</h2>
-        <p class="mt-3 text-muted">{p.upcomingIntro}</p>
-      </div>
-      <div class="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-3">
-        {upcoming.map((e, i) => (
-          <article class="card-premium flex flex-col p-6" data-reveal style={`--reveal-delay:${i * 110}ms`}>
-            <div class="flex items-center gap-2 text-sm font-semibold text-jaune">
-              <Icon name="calendar" class="h-4 w-4" /> {e.date}
-            </div>
-            <h3 class="mt-3 font-title text-lg font-bold">{e.titre}</h3>
-            <div class="mt-2 flex items-center gap-2 text-sm text-muted">
-              <Icon name="mappin" class="h-4 w-4" /> {e.lieu}
-            </div>
-            <p class="mt-3 flex-grow text-sm text-muted">{e.theme}</p>
-            <a href="https://t.me/kiveclair" target="_blank" rel="noopener noreferrer" class="btn btn-ghost mt-5 justify-center text-sm">{p.register}</a>
-          </article>
-        ))}
       </div>
     </div>
   </section>

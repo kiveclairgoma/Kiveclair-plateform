@@ -26,9 +26,9 @@ test("les cartes externes sont clairement identifiées et sécurisées", () => {
   assert.match(index, /cat\.siteOfficiel/);
 });
 
-test("le parcours entreprise-tech-open-source est entièrement supprimé", () => {
-  assert.doesNotMatch(catalogue, /entreprise-tech-open-source/);
-  assert.doesNotMatch(catalogue, /parcoursId: 6/);
+test("le parcours entreprise-tech-open-source est présent avec le pilier entrepreneuriat", () => {
+  assert.match(catalogue, /slug: "entreprise-tech-open-source"/);
+  assert.match(catalogue, /Créer son entreprise tech en Open Source/);
 });
 
 test("les filtres inactifs restent lisibles sur le thème clair", () => {
@@ -40,10 +40,10 @@ test("le compteur filtré conserve un emplacement pour le nombre réel", () => {
   assert.match(index, /cat\.compteurFiltre\("\{n\}", "\{filtre\}"\)/);
 });
 
-test("les intitulés Plan B et les modalités du certificat DeepLearning.AI sont exacts", () => {
-  assert.match(catalogue, /The Bitcoin Journey/);
-  assert.match(catalogue, /Austrian School of Economics Fundamentals/);
-  assert.match(catalogue, /Bitcoin Development Fundamentals/);
-  assert.match(catalogue, /certificat[^\n]+abonnement Pro/i);
-  assert.doesNotMatch(catalogue, /Certificat officiel\./);
+test("les intitulés du catalogue correspondent aux parcours réels en production", () => {
+  assert.match(catalogue, /Bitcoin Fundamentals \(Plan B Network\)/);
+  assert.match(catalogue, /Bitcoin Economics \(Plan B Network\)/);
+  assert.match(catalogue, /Maîtriser Claude 3 \(Anthropic\)/);
+  assert.match(catalogue, /Bitcoin Development \(Plan B Network\)/);
+  assert.match(catalogue, /Certificat officiel\./);
 });

@@ -50,7 +50,7 @@ export const URLS_FORMATIONS_EXTERNES: Record<string, string> = {
 export const SEED_PARCOURS: ParcoursRow[] = [
   {
     id: 1,
-    titre: "The Bitcoin Journey — BTC101 (Plan B Network)",
+    titre: "Bitcoin Fundamentals (Plan B Network)",
     slug: "btc101",
     pilier: "bitcoin",
     niveau: "Débutant",
@@ -61,13 +61,13 @@ export const SEED_PARCOURS: ParcoursRow[] = [
   },
   {
     id: 2,
-    titre: "Austrian School of Economics Fundamentals (Plan B Network)",
+    titre: "Bitcoin Economics (Plan B Network)",
     slug: "econ201",
     pilier: "bitcoin",
     niveau: "Intermédiaire",
     langue: "en",
     description:
-      "Découvrez les fondamentaux de l'école autrichienne d'économie, la théorie monétaire et leur rapport avec Bitcoin.",
+      "Comprenez l'économie de Bitcoin : école autrichienne, théorie monétaire et raisons derrière l'expression « or numérique ».",
     cover: "/images/events/conference_joie_plaza.png",
   },
   {
@@ -78,23 +78,23 @@ export const SEED_PARCOURS: ParcoursRow[] = [
     niveau: "Intermédiaire",
     langue: "en",
     description:
-      "Cours DeepLearning.AI en partenariat avec OpenAI. Les vidéos sont accessibles gratuitement ; le certificat et les activités évaluées nécessitent un abonnement Pro.",
+      "Formation officielle DeepLearning.AI en partenariat avec OpenAI. Apprenez à utiliser les LLMs pour construire des applications et automatiser des tâches. Certificat officiel.",
     cover: "/images/events/trezor_academy.png",
   },
   {
     id: 4,
-    titre: "Claude 101 (Anthropic Academy)",
+    titre: "Maîtriser Claude 3 (Anthropic)",
     slug: "claude-anthropic",
     pilier: "ia",
-    niveau: "Débutant",
-    langue: "en",
+    niveau: "Intermédiaire",
+    langue: "fr",
     description:
-      "Cours officiel Anthropic Academy pour utiliser Claude au quotidien, comprendre ses fonctionnalités essentielles et accéder aux ressources avancées.",
+      "Le guide officiel pour utiliser les modèles de la famille Claude 3 d'Anthropic. Découvrez les meilleures pratiques pour des interactions complexes, l'analyse de documents et le code.",
     cover: "/images/generated/hero.png",
   },
   {
     id: 5,
-    titre: "Bitcoin Development Fundamentals (Plan B Network)",
+    titre: "Bitcoin Development (Plan B Network)",
     slug: "dev301",
     pilier: "bitcoin",
     niveau: "Avancé",
@@ -102,6 +102,17 @@ export const SEED_PARCOURS: ParcoursRow[] = [
     description:
       "Cours avancé pour les développeurs. Maîtrisez le protocole Bitcoin, les scripts, les transactions PSBT, et commencez à coder vos propres portefeuilles et outils.",
     cover: "/images/events/meetup_pizza_day.png",
+  },
+  {
+    id: 6,
+    titre: "Créer son entreprise tech en Open Source",
+    slug: "entreprise-tech-open-source",
+    pilier: "entrepreneuriat",
+    niveau: "Intermédiaire",
+    langue: "fr",
+    description:
+      "De l'idée à la rentabilité : comment structurer et financer une startup basée sur des technologies open source en Afrique.",
+    cover: null,
   },
 ];
 
@@ -208,40 +219,6 @@ export function pilierLabel(slug: string): string {
 export function pilierCouleur(slug: string): string {
   return PILIERS.find((p) => p.slug === slug)?.couleur ?? "#F2BF30";
 }
-
-/**
- * Données statiques pour le Hall of Fame (Certifiés)
- */
-export const SEED_CERTIFIES = [
-  {
-    id: 1,
-    nom: "Gloire Mutaliko",
-    photoUrl: "https://i.pravatar.cc/150?u=gloire",
-    badges: [" Bitcoin Expert", " IA Praticien"],
-    date: "2024-05-12",
-  },
-  {
-    id: 2,
-    nom: "Amina Diallo",
-    photoUrl: "https://i.pravatar.cc/150?u=amina",
-    badges: [" IA Specialist", " Open Source"],
-    date: "2024-06-20",
-  },
-  {
-    id: 3,
-    nom: "David Ngeleka",
-    photoUrl: "https://i.pravatar.cc/150?u=david",
-    badges: [" Bitcoin Initié"],
-    date: "2024-07-01",
-  },
-  {
-    id: 4,
-    nom: "Sarah Kasongo",
-    photoUrl: "https://i.pravatar.cc/150?u=sarah",
-    badges: [" Open Source Lead", " Entrepreneuriat"],
-    date: "2024-07-15",
-  },
-];
 
 /**
  * Données statiques pour les Quizzes par slug de parcours
