@@ -12,9 +12,35 @@ interface Props {
   title?: string;
   description?: string;
   active?: string;
+  /* --- SEO transmis tel quel à BaseLayout --- */
+  canonical?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article" | "profile";
+  ogTitle?: string;
+  ogDescription?: string;
+  keywords?: string[];
+  breadcrumbs?: { name: string; path: string }[];
+  jsonLd?: unknown;
 }
 
-const { lang = "fr", title, description, active = "" } = Astro.props;
+const {
+  lang = "fr",
+  title,
+  description,
+  active = "",
+  canonical,
+  noindex,
+  ogImage,
+  ogImageAlt,
+  ogType,
+  ogTitle,
+  ogDescription,
+  keywords,
+  breadcrumbs,
+  jsonLd,
+} = Astro.props;
 
 const base = lang === "en" ? "/en" : "";
 
@@ -44,9 +70,20 @@ const metaDesc =
   title={metaTitle}
   description={metaDesc}
   variant="espace"
+  spaceId="hub"
   spaceName="Hub"
   nav={nav}
   active={active}
+  canonical={canonical}
+  noindex={noindex}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  ogType={ogType}
+  ogTitle={ogTitle}
+  ogDescription={ogDescription}
+  keywords={keywords}
+  breadcrumbs={breadcrumbs}
+  jsonLd={jsonLd}
   logoSrc="/images/logo/LOGO KIVECLAIR.png"
   analyticsId="93f133e9-3634-4254-af66-8092cd3b70a1"
 >

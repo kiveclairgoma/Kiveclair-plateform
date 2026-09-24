@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 import { getOutilsApprouves, typeLabel, type Outil } from "../lib/outils";
 import {
   metadataForOutil,
@@ -109,43 +110,59 @@ function destinationLabel(url: string | null) {
   return url?.includes("github.com") ? "GitHub" : "Site officiel";
 }
 
+/** Accent de pilier déduit des données de l'outil (tags, nom, description). */
+type PilierAccent = "bitcoin" | "ia" | "opensource" | "entrepreneuriat";
+function accentForOutil(outil: Outil): PilierAccent {
+  const tags = (outil.tags ?? []).map((tag) => tag.toLowerCase());
+  const text = `${outil.nom} ${outil.description ?? ""}`.toLowerCase();
+  if (tags.some((tag) => /bitcoin|lightning|sats|btcpay/.test(tag)) || /btcpay|lightning/.test(text)) {
+    return "bitcoin";
+  }
+  if (tags.some((tag) => /^(ia|agent|llm|mcp)$/.test(tag)) || /\b(llm|ollama|claude|codex|mcp|agent ia)\b/.test(text)) {
+    return "ia";
+  }
+  if (tags.some((tag) => /entrepreneuriat|marketing|business|seo|crm|erp|e-commerce/.test(tag))) {
+    return "entrepreneuriat";
+  }
+  return "opensource";
+}
+
 function typeBadgeClass(type: Outil["type"]) {
-  if (type === "agent") return "border-amber-300 bg-amber-50 text-amber-900";
-  if (type === "skill") return "border-sky-300 bg-sky-50 text-sky-900";
-  return "border-emerald-300 bg-emerald-50 text-emerald-900";
+  if (type === "agent") return "k-badge k-badge--accent k-accent--ia";
+  if (type === "skill") return "k-badge k-badge--accent k-accent--bitcoin";
+  return "k-badge k-badge--accent k-accent--opensource";
 }
 
 function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
-  if (source === "hermes") return "border-amber-300 bg-amber-100/70 text-amber-950 font-bold";
-  if (source === "anthropic") return "border-orange-200 bg-orange-50 text-orange-900";
-  if (source === "openai") return "border-emerald-200 bg-emerald-50 text-emerald-900";
-  if (source === "vercel") return "border-slate-300 bg-slate-100 text-slate-800";
-  if (source === "kiveclair") return "border-amber-300 bg-amber-50 text-amber-900";
-  return "border-slate-200 bg-slate-50 text-slate-600";
+  if (source === "hermes") return "k-badge k-badge--ink";
+  if (source === "anthropic") return "k-badge k-badge--accent k-accent--entrepreneuriat";
+  if (source === "openai") return "k-badge k-badge--accent k-accent--opensource";
+  if (source === "kiveclair") return "k-badge k-badge--accent k-accent--bitcoin";
+  return "k-badge";
 }
 ---
 
 <Base lang={lang}>
   <!-- ======= HERO SECTION ======= -->
-  <section class="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-amber-50/50 via-white to-slate-50/60 px-4 pb-16 pt-12 md:pt-20">
-    <div class="relative z-10 mx-auto max-w-6xl text-center">
-      <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-100/80 px-4 py-1.5 text-xs font-bold text-amber-900 shadow-sm" data-reveal>
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 text-amber-600"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>
+  <section class="k-band--paper border-b border-bord">
+    <div class="k-container k-section--tight text-center">
+      <span class="k-pill k-accent--bitcoin" data-reveal>
+        <Icon name="database" class="h-3.5 w-3.5" />
         <span>{total} {label("hero.depots")} {lang === "en" ? "verified & open source" : "vérifiés & libres"}</span>
-      </div>
+      </span>
 
-      <h1 class="mb-5 font-title text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl" data-reveal style="--reveal-delay:100ms">
-        Kiveclair <span class="bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">Open Hub</span>
+      <h1 class="mx-auto mt-6 font-title text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl" data-reveal style="--reveal-delay:100ms">
+        Kiveclair <span class="text-jaune-dark">Open Hub</span>
       </h1>
 
-      <p class="mx-auto mb-10 max-w-2xl text-base font-normal leading-relaxed text-slate-600 sm:text-lg" data-reveal style="--reveal-delay:200ms">
+      <p class="mx-auto mt-5 max-w-2xl text-base font-normal leading-relaxed text-slate-600 sm:text-lg" data-reveal style="--reveal-delay:200ms">
         {label("hero.subtitle")}
       </p>
 
       <!-- SEARCH BAR -->
-      <form class="mx-auto max-w-2xl" data-reveal style="--reveal-delay:300ms" onsubmit="return false">
+      <form class="mx-auto mt-10 max-w-2xl" data-reveal style="--reveal-delay:300ms" onsubmit="return false">
         <div class="relative flex items-center">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-4 h-5 w-5 text-slate-400"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <Icon name="search" class="pointer-events-none absolute left-4 h-5 w-5 text-slate-400" />
           <input
             id="recherche-outils"
             type="search"
@@ -159,22 +176,34 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
       </form>
 
       <!-- METRIC STATS -->
-      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3.5 sm:grid-cols-4" data-reveal style="--reveal-delay:400ms">
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
-          <div class="text-2xl font-extrabold text-slate-900">{total}</div>
-          <div class="mt-1 text-xs font-semibold text-slate-500">{lang === "en" ? "Verified sources" : "Sources vérifiées"}</div>
+      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="k-stat" data-reveal style="--reveal-delay:400ms">
+          <div class="k-stat__icon"><Icon name="shieldCheck" /></div>
+          <div>
+            <p class="k-stat__value">{total}</p>
+            <p class="k-stat__label">{lang === "en" ? "Verified sources" : "Sources vérifiées"}</p>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
-          <div class="text-2xl font-extrabold text-amber-600">{totalAgents}</div>
-          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.agent")}</div>
+        <div class="k-stat" data-reveal style="--reveal-delay:460ms">
+          <div class="k-stat__icon"><Icon name="brain" /></div>
+          <div>
+            <p class="k-stat__value">{totalAgents}</p>
+            <p class="k-stat__label">{label("filters.agent")}</p>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
-          <div class="text-2xl font-extrabold text-emerald-600">{totalOutils}</div>
-          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.outil")}</div>
+        <div class="k-stat" data-reveal style="--reveal-delay:520ms">
+          <div class="k-stat__icon"><Icon name="box" /></div>
+          <div>
+            <p class="k-stat__value">{totalOutils}</p>
+            <p class="k-stat__label">{label("filters.outil")}</p>
+          </div>
         </div>
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 text-center shadow-xs">
-          <div class="text-2xl font-extrabold text-sky-600">{totalSkills}</div>
-          <div class="mt-1 text-xs font-semibold text-slate-500">{label("filters.skill")}</div>
+        <div class="k-stat" data-reveal style="--reveal-delay:580ms">
+          <div class="k-stat__icon"><Icon name="layers" /></div>
+          <div>
+            <p class="k-stat__value">{totalSkills}</p>
+            <p class="k-stat__label">{label("filters.skill")}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -182,47 +211,40 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
 
   <!-- ======= FEATURED / À LA UNE SECTION ======= -->
   {featuredTools.length > 0 && (
-    <section class="border-b border-slate-200 bg-slate-50 px-4 py-14">
-      <div class="mx-auto max-w-6xl">
-        <div class="mb-8" data-reveal>
-          <div class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051 1.051-5.558z"></path></svg>
+    <section class="k-band--sunken border-b border-bord">
+      <div class="k-container k-section">
+        <div class="k-section-head mb-8" data-reveal>
+          <span class="k-eyebrow k-eyebrow--bare">
+            <Icon name="sparkles" class="h-4 w-4" />
             {lang === "en" ? "Featured Selection" : "Sélection à la une"}
-          </div>
-          <h2 class="font-title text-2xl font-bold text-slate-900 sm:text-3xl">{lang === "en" ? "Essential Open Solutions" : "Outils phares vérifiés"}</h2>
-          <p class="mt-1.5 text-sm text-slate-600">{lang === "en" ? "Concrete projects to build, automate, design and publish freely." : "Des projets fiables pour créer, automatiser, concevoir et diffuser sans dépendance."}</p>
+          </span>
+          <h2 class="k-section-title">{lang === "en" ? "Essential Open Solutions" : "Outils phares vérifiés"}</h2>
+          <p class="k-section-lead">{lang === "en" ? "Concrete projects to build, automate, design and publish freely." : "Des projets fiables pour créer, automatiser, concevoir et diffuser sans dépendance."}</p>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="k-grid k-grid--4">
           {featuredTools.map((outil, i) => (
             <a
               href={outil.githubUrl ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+              class={`k-card k-card--interactive k-card--accent k-accent--${accentForOutil(outil)}`}
               data-reveal
               style={`--reveal-delay:${i * 80}ms`}
             >
-              <div>
-                <div class="mb-3.5 flex items-center justify-between gap-2">
-                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 font-title text-base font-extrabold text-amber-700 border border-amber-200/60">
-                    {outil.nom.charAt(0)}
-                  </span>
-                  <span class={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(outil.type)}`}>
-                    {typeLabel(outil.type, lang)}
-                  </span>
+              <div class="k-card__body">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="k-card__icon">
+                    <span class="font-title text-base font-extrabold">{outil.nom.charAt(0)}</span>
+                  </div>
+                  <span class={typeBadgeClass(outil.type)}>{typeLabel(outil.type, lang)}</span>
                 </div>
-                <h3 class="font-title text-base font-bold text-slate-900 transition group-hover:text-amber-600">
-                  {outil.nom}
-                </h3>
-                <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
-                  {outil.description}
-                </p>
-              </div>
-
-              <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                <span class="font-mono text-[11px] font-medium text-slate-500">{outil.licence ?? outil.langage ?? "Libre"}</span>
-                <span class="font-bold text-amber-600 group-hover:translate-x-0.5 transition-transform">{destinationLabel(outil.githubUrl)} ↗</span>
+                <h3 class="k-card__title break-words">{outil.nom}</h3>
+                <p class="k-card__text line-clamp-3">{outil.description}</p>
+                <div class="k-card__meta mt-1 border-t border-bord pt-3">
+                  <span class="font-mono text-[11px]">{outil.licence ?? outil.langage ?? "Libre"}</span>
+                  <span class="k-card__more ml-auto shrink-0">{destinationLabel(outil.githubUrl)} ↗</span>
+                </div>
               </div>
             </a>
           ))}
@@ -233,56 +255,47 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
 
   <!-- ======= POPULAR / ESSENTIELS SECTION ======= -->
   {popularTools.length > 0 && (
-    <section class="border-b border-slate-200 bg-white px-4 py-14">
-      <div class="mx-auto max-w-6xl">
+    <section class="k-band--surface border-b border-bord">
+      <div class="k-container k-section">
         <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
-          <div>
-            <div class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <div class="k-section-head">
+            <span class="k-eyebrow k-eyebrow--bare k-accent--opensource">
+              <Icon name="shieldCheck" class="h-4 w-4" />
               {lang === "en" ? "Productivity & Creation" : "Essentiels Kiveclair"}
-            </div>
-            <h2 class="font-title text-2xl font-bold text-slate-900 sm:text-3xl">{lang === "en" ? "Solid bases for daily work" : "Quatre piliers logiciels solides"}</h2>
-            <p class="mt-1.5 text-sm text-slate-600">{lang === "en" ? "Zero subscription foundations for designing, working, and sharing securely." : "Des alternatives libres et gratuites pour remplacer les suites propriétaires coûteuses."}</p>
+            </span>
+            <h2 class="k-section-title">{lang === "en" ? "Solid bases for daily work" : "Quatre piliers logiciels solides"}</h2>
+            <p class="k-section-lead">{lang === "en" ? "Zero subscription foundations for designing, working, and sharing securely." : "Des alternatives libres et gratuites pour remplacer les suites propriétaires coûteuses."}</p>
           </div>
-          <a href="#catalogue" class="inline-flex items-center gap-1.5 text-sm font-bold text-amber-600 transition hover:text-amber-700">
+          <a href="#catalogue" class="btn btn-ghost">
             {lang === "en" ? "Explore full catalogue" : "Explorer tout le catalogue"}
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            <Icon name="arrowRight" />
           </a>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="k-grid k-grid--4">
           {popularTools.map((outil, i) => (
             <a
               href={outil.githubUrl ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/50 p-5.5 transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:bg-white hover:shadow-md"
+              class={`k-card k-card--interactive k-accent--${accentForOutil(outil)}`}
               data-reveal
               style={`--reveal-delay:${i * 80}ms`}
             >
-              <div>
-                <div class="mb-3.5 flex items-center justify-between gap-3">
-                  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 font-title text-lg font-bold text-amber-400 shadow-xs">
-                    {outil.nom.charAt(0)}
-                  </span>
-                  <div class="text-right">
-                    <span class="rounded bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">{outil.langage || "Source officielle"}</span>
+              <div class="k-card__body">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="k-card__icon">
+                    <span class="font-title text-lg font-bold">{outil.nom.charAt(0)}</span>
                   </div>
+                  <span class="k-badge">{outil.langage || "Source officielle"}</span>
                 </div>
-                <h3 class="font-title text-lg font-bold text-slate-900 transition group-hover:text-amber-600">
-                  {outil.nom}
-                </h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-3">
-                  {outil.description}
-                </p>
-              </div>
-
-              <div class="mt-5 flex flex-wrap items-center gap-1.5 border-t border-slate-200/60 pt-3.5">
-                {outil.tags.slice(0, 2).map((tag) => (
-                  <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600">
-                    #{tag}
-                  </span>
-                ))}
+                <h3 class="k-card__title break-words">{outil.nom}</h3>
+                <p class="k-card__text line-clamp-3">{outil.description}</p>
+                <div class="k-card__meta mt-1 border-t border-bord pt-3">
+                  {outil.tags.slice(0, 2).map((tag) => (
+                    <span class="k-badge min-w-0 truncate">#{tag}</span>
+                  ))}
+                </div>
               </div>
             </a>
           ))}
@@ -292,42 +305,40 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
   )}
 
   <!-- ======= CATALOGUE & FILTERS SECTION ======= -->
-  <section id="catalogue" class="scroll-mt-20 w-full min-w-0 bg-slate-50 px-4 py-16">
-    <div class="mx-auto w-full min-w-0 max-w-6xl">
+  <section id="catalogue" class="k-band--sunken scroll-mt-20 w-full min-w-0">
+    <div class="k-container k-section w-full min-w-0">
       <div class="mb-8 flex flex-wrap items-end justify-between gap-4" data-reveal>
-        <div>
-          <p class="mb-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-600">{label("catalogue.eyebrow")}</p>
-          <h2 class="font-title text-3xl font-extrabold text-slate-900">{label("catalogue.title")}</h2>
-          <p class="mt-2 max-w-2xl text-sm text-slate-600">{label("catalogue.description")}</p>
+        <div class="k-section-head">
+          <span class="k-eyebrow k-accent--bitcoin">{label("catalogue.eyebrow")}</span>
+          <h2 class="k-section-title">{label("catalogue.title")}</h2>
+          <p class="k-section-lead">{label("catalogue.description")}</p>
         </div>
-        <button
-          id="reset-filtres"
-          type="button"
-          class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:border-amber-400 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-200"
-        >
-          {label("filters.reset")}
-        </button>
+        <div class="k-actions">
+          <button id="reset-filtres" type="button" class="btn btn-ghost">
+            {label("filters.reset")}
+          </button>
+        </div>
       </div>
 
       <div class="grid items-start gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <!-- SIDEBAR FILTERS -->
         <aside class="order-2 lg:order-1 lg:sticky lg:top-24" aria-label={label("filters.title")}>
-          <div class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:block" id="panneau-filtres">
-            <div class="mb-4 flex items-center justify-between lg:hidden border-b border-slate-200 pb-3">
+          <div class="filter-panel hidden lg:block" id="panneau-filtres">
+            <div class="mb-4 flex items-center justify-between border-b border-bord pb-3 lg:hidden">
               <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-900">{label("filters.title")}</h3>
               <button id="fermer-filtres-mobile" type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label={label("filters.close")}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                <Icon name="close" class="h-5 w-5" />
               </button>
             </div>
 
-            <div class="mb-4 hidden items-center justify-between border-b border-slate-100 pb-3 lg:flex">
+            <div class="mb-4 hidden items-center justify-between border-b border-bord pb-3 lg:flex">
               <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-900">{label("filters.title")}</h3>
-              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-900">{total}</span>
+              <span class="k-badge k-badge--solid k-accent--bitcoin font-mono">{total}</span>
             </div>
 
             <!-- TYPE FILTER -->
             <div class="filter-group">
-              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.type")}</p>
+              <p class="filter-group__label">{label("filters.type")}</p>
               <div class="space-y-1">
                 {typeFilters.map((filter) => (
                   <button
@@ -335,18 +346,18 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
                     data-filter-group="type"
                     data-filter-value={filter.value}
                     aria-pressed={filter.value === "all"}
-                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    class="filter-option flex w-full items-center justify-between gap-2 text-left"
                   >
                     <span>{filter.label}</span>
-                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
+                    <span class="filter-option__count">{filter.count}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <!-- SOURCE FILTER -->
-            <div class="filter-group mt-6 border-t border-slate-100 pt-5">
-              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.source")}</p>
+            <div class="filter-group mt-6 border-t border-bord pt-5">
+              <p class="filter-group__label">{label("filters.source")}</p>
               <div class="space-y-1">
                 {sourceFilters.map((filter) => (
                   <button
@@ -354,29 +365,29 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
                     data-filter-group="source"
                     data-filter-value={filter.value}
                     aria-pressed={filter.value === "all"}
-                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    class="filter-option flex w-full items-center justify-between gap-2 text-left"
                   >
                     <span>{filter.label}</span>
-                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
+                    <span class="filter-option__count">{filter.count}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <!-- DOMAINS FILTER -->
-            <div class="filter-group mt-6 border-t border-slate-100 pt-5">
-              <p class="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">{label("filters.domains")}</p>
-              <div class="space-y-1 max-h-72 overflow-y-auto pr-1">
+            <div class="filter-group mt-6 border-t border-bord pt-5">
+              <p class="filter-group__label">{label("filters.domains")}</p>
+              <div class="max-h-72 space-y-1 overflow-y-auto pr-1">
                 {domainFilters.map((filter) => (
                   <button
                     type="button"
                     data-filter-group="domain"
                     data-filter-value={filter.value}
                     aria-pressed={filter.value === "all"}
-                    class="filter-option flex w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                    class="filter-option flex w-full items-center justify-between gap-2 text-left"
                   >
                     <span class="truncate">{filter.label}</span>
-                    <span class="font-mono text-[11px] text-slate-400">{filter.count}</span>
+                    <span class="filter-option__count">{filter.count}</span>
                   </button>
                 ))}
               </div>
@@ -388,15 +399,17 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
         <div class="order-1 min-w-0 lg:order-2">
           <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
-              <button
-                id="ouvrir-filtres-mobile"
-                type="button"
-                class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-xs lg:hidden hover:border-amber-400"
-                aria-label={label("filters.open")}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20a1 1 0 0 0 .553.895l2 .89a1 1 0 0 0 .894 0l2-.89A1 1 0 0 0 14 20v-9.111"/><path d="M14 10V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1Z"/><path d="M20 4v13a1 1 0 0 1-1 1h-9"/><path d="M14 20h7a1 1 0 0 0 1-1v-5"/></svg>
-                {label("filters.open")}
-              </button>
+              <div class="k-actions">
+                <button
+                  id="ouvrir-filtres-mobile"
+                  type="button"
+                  class="btn btn-ghost lg:hidden"
+                  aria-label={label("filters.open")}
+                >
+                  <Icon name="filter" class="h-4 w-4" />
+                  {label("filters.open")}
+                </button>
+              </div>
               <p id="resultats-outils" data-singular={label("catalogue.resultsOne")} data-plural={label("catalogue.resultsMany")} class="font-mono text-sm font-semibold text-slate-600">
                 {total} {total === 1 ? label("catalogue.resultsOne") : label("catalogue.resultsMany")}
               </p>
@@ -418,45 +431,41 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
                 data-outil-type={meta.type}
                 data-outil-source={meta.source}
                 data-outil-domains={meta.domains.join(" ")}
-                class="group flex min-h-[14rem] min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+                class={`k-card k-card--interactive k-accent--${accentForOutil(outil)} min-h-[14rem] min-w-0 max-w-full`}
                 data-reveal
                 style={`--reveal-delay:${Math.min(i * 20, 250)}ms`}
               >
-                <div>
+                <div class="k-card__body">
                   <div class="flex items-start justify-between gap-3">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 font-title text-base font-extrabold text-amber-800">
-                      {outil.nom.charAt(0)}
-                    </span>
+                    <div class="k-card__icon">
+                      <span class="font-title text-base font-extrabold">{outil.nom.charAt(0)}</span>
+                    </div>
                     <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
-                      <span class={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeBadgeClass(meta.type)}`}>
+                      <span class={typeBadgeClass(meta.type)}>
                         {typeLabel(meta.type, lang)}
                       </span>
-                      <span class={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${sourceBadgeClass(meta.source)}`}>
+                      <span class={sourceBadgeClass(meta.source)}>
                         {label(sourceLabels[meta.source])}
                       </span>
                     </div>
                   </div>
 
-                  <h3 class="mt-3.5 break-words font-title text-lg font-bold text-slate-900 transition group-hover:text-amber-600">
-                    {outil.nom}
-                  </h3>
+                  <h3 class="k-card__title mt-1 break-words">{outil.nom}</h3>
 
-                  <p class="mt-1.5 line-clamp-3 text-sm leading-relaxed text-slate-600">
+                  <p class="k-card__text line-clamp-3">
                     {outil.description ?? label("hero.aucuneDescription")}
                   </p>
-                </div>
 
-                <div class="mt-5 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
-                  <div class="flex min-w-0 gap-1.5 overflow-hidden">
-                    {outil.tags.slice(0, 2).map((tag) => (
-                      <span class="truncate rounded-md border border-slate-100 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500">
-                        #{tag}
-                      </span>
-                    ))}
+                  <div class="k-card__meta mt-auto border-t border-bord pt-3.5">
+                    <div class="flex min-w-0 gap-1.5 overflow-hidden">
+                      {outil.tags.slice(0, 2).map((tag) => (
+                        <span class="k-badge min-w-0 truncate">#{tag}</span>
+                      ))}
+                    </div>
+                    <span class="k-card__more ml-auto shrink-0">
+                      {destinationLabel(outil.githubUrl)} ↗
+                    </span>
                   </div>
-                  <span class="shrink-0 text-right text-xs font-bold text-amber-600 transition group-hover:translate-x-0.5">
-                    {destinationLabel(outil.githubUrl)} ↗
-                  </span>
                 </div>
               </a>
             ))}
@@ -464,10 +473,10 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
 
           <!-- EMPTY STATE -->
           <div id="aucun-resultat" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-xs">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto h-10 w-10 text-slate-300"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <Icon name="search" class="mx-auto h-10 w-10 text-slate-300" />
             <p class="mt-3 font-title text-lg font-bold text-slate-800">{label("catalogue.noResult")}</p>
             <p class="mt-1 text-sm text-slate-500">{lang === "en" ? "Try adjusting your search or clearing active filters." : "Essaie d'ajuster ta recherche ou de réinitialiser les filtres."}</p>
-            <button type="button" onclick="document.getElementById('reset-filtres')?.click()" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-xs hover:bg-amber-400">
+            <button type="button" onclick="document.getElementById('reset-filtres')?.click()" class="btn btn-primary mt-5">
               {label("filters.reset")}
             </button>
           </div>
@@ -564,16 +573,57 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
   </script>
 
   <style is:global>
-    .filter-option[aria-pressed="true"] {
-      border-color: #fcd34d !important;
-      background-color: #fef3c7 !important;
-      color: #92400e !important;
-      font-weight: 700 !important;
+    /* Panneau de filtres — surface du kit */
+    .filter-panel {
+      border: 1px solid rgb(var(--border-strong));
+      border-radius: 16px;
+      background: rgb(var(--card));
+      box-shadow: var(--k-shadow-1);
+      padding: 1.25rem;
     }
 
-    .filter-option[aria-pressed="true"] span:last-child {
-      color: #b45309 !important;
-      font-weight: 700 !important;
+    .filter-group__label {
+      margin-bottom: 0.5rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgb(var(--muted));
+    }
+
+    /* Options de filtre — cible ≥ 44 px, états clairs */
+    .filter-option {
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: rgb(var(--muted));
+      cursor: pointer;
+      transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                  color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .filter-option:hover { background: rgb(var(--sunken)); color: rgb(var(--text)); }
+    .filter-option[aria-pressed="true"] {
+      border-color: rgb(var(--yellow));
+      background: rgb(var(--k-accent-tint) / 0.16);
+      color: rgb(var(--accent-text));
+      font-weight: 700;
+    }
+
+    .filter-option__count {
+      flex-shrink: 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.6875rem;
+      color: rgb(var(--muted));
+    }
+    .filter-option[aria-pressed="true"] .filter-option__count {
+      color: rgb(var(--accent-text));
+      font-weight: 700;
     }
 
     [data-outil][hidden] {
@@ -590,8 +640,9 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
         inset: 0;
         z-index: 50;
         border-radius: 0;
+        border: 0;
         overflow-y: auto;
-        background: #ffffff;
+        background: rgb(var(--surface));
         padding: 1.5rem;
       }
 

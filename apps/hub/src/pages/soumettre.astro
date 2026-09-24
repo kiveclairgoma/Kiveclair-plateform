@@ -29,82 +29,83 @@ const submitBtn = t(lang, "submit.submitBtn") as string;
 ---
 
 <Base lang={lang}>
-  <div class="mx-auto max-w-4xl px-4 py-12">
-    <a href="/" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-700 hover:text-amber-800 transition mb-6">
-      {back}
-    </a>
+  <div class="k-container k-section">
+    <div class="mx-auto max-w-4xl">
+      <a href="/" class="btn btn-ghost mb-6" data-reveal="left">
+        {back}
+      </a>
 
-    <section class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xs">
-      <div class="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-xs font-bold text-amber-900">
-        <span>kiveclair</span><span>/</span><span>hub</span><span>/</span><span>soumettre</span>
-      </div>
-      <h1 class="mt-4 font-title text-3xl font-extrabold text-slate-900 sm:text-4xl">{title}</h1>
-      <p class="mt-2.5 text-sm leading-relaxed text-slate-600">{intro}</p>
+      <section class="k-card k-card--accent k-accent--bitcoin" data-reveal>
+        <div class="k-card__body">
+          <span class="k-badge k-badge--accent k-accent--bitcoin self-start font-mono">
+            <span>kiveclair</span><span>/</span><span>hub</span><span>/</span><span>soumettre</span>
+          </span>
+          <h1 class="k-section-title mt-2">{title}</h1>
+          <p class="k-section-lead">{intro}</p>
 
-      <form id="submit-form" class="mt-8 space-y-6" method="post" action="/api/outil">
-        <div>
-          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="nom">{labelNom}</label>
-          <input id="nom" name="nom" type="text" required placeholder={placeholderNom}
-            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
+          <form id="submit-form" class="mt-8 space-y-6" method="post" action="/api/outil">
+            <div>
+              <label class="form-label" for="nom">{labelNom}</label>
+              <input id="nom" name="nom" type="text" required placeholder={placeholderNom}
+                class="form-field" />
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="form-label" for="type">{labelType}</label>
+                <select id="type" name="type" required class="form-field">
+                  {types.map((t) => <option value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="langage">{labelLangage}</label>
+                <input id="langage" name="langage" type="text" placeholder={placeholderLangage}
+                  class="form-field" />
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label" for="description">{labelDescription}</label>
+              <textarea id="description" name="description" rows="3" required placeholder={placeholderDescription}
+                class="form-field"></textarea>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="form-label" for="licence">{labelLicence}</label>
+                <select id="licence" name="licence" class="form-field">
+                  {licences.map((l) => <option value={l}>{l}</option>)}
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="github_url">{labelGithub}</label>
+                <input id="github_url" name="github_url" type="url" placeholder={placeholderGithub}
+                  class="form-field" />
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label" for="auteur_email">{labelEmail}</label>
+              <input id="auteur_email" name="auteur_email" type="email" placeholder="toi@exemple.cd"
+                class="form-field" />
+            </div>
+
+            <div>
+              <label class="form-label" for="tags">{labelTags}</label>
+              <input id="tags" name="tags" type="text" placeholder={placeholderTags}
+                class="form-field" />
+              <p class="mt-1.5 font-mono text-xs text-muted">{tagsHint}</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full">
+              {submitBtn}
+            </button>
+
+            <p id="submit-msg" class="text-center font-mono text-sm font-bold text-emerald-700"></p>
+          </form>
         </div>
-
-        <div class="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="type">{labelType}</label>
-            <select id="type" name="type" required
-              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100">
-              {types.map((t) => <option value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div>
-            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="langage">{labelLangage}</label>
-            <input id="langage" name="langage" type="text" placeholder={placeholderLangage}
-              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="description">{labelDescription}</label>
-          <textarea id="description" name="description" rows="3" required placeholder={placeholderDescription}
-            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100"></textarea>
-        </div>
-
-        <div class="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="licence">{labelLicence}</label>
-            <select id="licence" name="licence"
-              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100">
-              {licences.map((l) => <option value={l}>{l}</option>)}
-            </select>
-          </div>
-          <div>
-            <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="github_url">{labelGithub}</label>
-            <input id="github_url" name="github_url" type="url" placeholder={placeholderGithub}
-              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="auteur_email">{labelEmail}</label>
-          <input id="auteur_email" name="auteur_email" type="email" placeholder="toi@exemple.cd"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
-        </div>
-
-        <div>
-          <label class="block font-mono text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5" for="tags">{labelTags}</label>
-          <input id="tags" name="tags" type="text" placeholder={placeholderTags}
-            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-100" />
-          <p class="mt-1.5 font-mono text-xs text-slate-400">{tagsHint}</p>
-        </div>
-
-        <button type="submit"
-          class="w-full rounded-xl bg-amber-500 px-5 py-3.5 font-title text-sm font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 focus:ring-4 focus:ring-amber-200">
-          {submitBtn}
-        </button>
-
-        <p id="submit-msg" class="text-center font-mono text-sm font-bold text-emerald-700"></p>
-      </form>
-    </section>
+      </section>
+    </div>
   </div>
 </Base>
 
@@ -122,3 +123,38 @@ const submitBtn = t(lang, "submit.submitBtn") as string;
     });
   }
 </script>
+
+<style>
+  .form-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(var(--text));
+  }
+
+  .form-field {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgb(var(--border-interactive));
+    border-radius: 8px;
+    background: rgb(var(--surface));
+    color: rgb(var(--text));
+    font-size: 0.9rem;
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .form-field::placeholder { color: rgb(var(--muted) / 0.72); }
+  .form-field:hover { border-color: rgb(var(--yellow)); }
+  .form-field:focus {
+    outline: none;
+    border-color: rgb(var(--yellow));
+    background: rgb(var(--surface));
+    box-shadow: 0 0 0 4px rgb(var(--yellow) / 0.2);
+  }
+</style>
