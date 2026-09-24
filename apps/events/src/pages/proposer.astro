@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { PILIERS } from "../lib/data";
 import { t } from "../i18n/utils";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 export const prerender = false;
 
@@ -22,130 +23,135 @@ const f = (t(lang, "proposer.form") as Record<string, any>);
   description={t(lang, "metaDesc") as string}
   active="proposer"
 >
-  <section class="py-8">
-    <p class="mb-4 inline-block rounded-full bg-jaune/15 px-4 py-1 text-sm font-medium text-jaune">
-      {p.badge}
-    </p>
-    <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight sm:text-4xl text-text">
-      {p.title}
-    </h1>
-    <p class="mt-5 max-w-2xl text-lg text-muted">
-      {p.intro}<strong class="text-text">{p.introStrong}</strong>{p.introSuite}
-    </p>
+  <section class="k-band--surface border-b border-bord">
+    <div class="k-container py-10 sm:py-14">
+      <span class="k-pill" data-reveal>
+        {p.badge}
+      </span>
+      <h1 class="mt-4 max-w-3xl font-title text-3xl font-extrabold leading-tight text-text sm:text-4xl" data-reveal style="--reveal-delay:80ms">
+        {p.title}
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-muted" data-reveal style="--reveal-delay:160ms">
+        {p.intro}<strong class="text-text">{p.introStrong}</strong>{p.introSuite}
+      </p>
 
-    <div class="mt-6 rounded-carte border border-jaune/30 bg-jaune/5 p-5 text-sm text-text">
-      <strong class="text-jaune">{p.commentTitle}</strong> {p.commentBody}<strong class="text-text">{p.commentStrong}</strong>{p.commentSuite}
+      <div class="k-note mt-6 text-sm text-text" data-reveal style="--reveal-delay:220ms">
+        <strong class="text-jaune-dark">{p.commentTitle}</strong> {p.commentBody}<strong class="text-text">{p.commentStrong}</strong>{p.commentSuite}
+      </div>
     </div>
   </section>
 
-  <section class="py-4">
-    <form
-      id="proposition-form"
-      class="grid gap-6 rounded-carte border border-bord bg-surface p-8"
-      action="/api/proposition-evenement"
-      method="post"
-      enctype="multipart/form-data"
-    >
-      <div class="grid gap-6 sm:grid-cols-2">
-        <label class="block">
-          <span class="text-sm font-medium text-muted">{f.region}</span>
-          <input
-            type="text"
-            name="region"
-            required
-            placeholder={f.regionPh}
-            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-          />
-        </label>
-        <label class="block">
-          <span class="text-sm font-medium text-muted">{f.ville}</span>
-          <input
-            type="text"
-            name="ville"
-            required
-            placeholder={f.villePh}
-            class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-          />
-        </label>
-      </div>
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">{f.theme}</span>
-        <select
-          name="theme"
-          required
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
-        >
-          <option value="" disabled selected>{f.themePh}</option>
-          {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
-        </select>
-      </label>
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">{f.type}</span>
-        <select
-          name="type_event"
-          required
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
-        >
-          <option value="" disabled selected>{f.typePh}</option>
-          {types.map((ty) => <option value={ty.val}>{ty.label}</option>)}
-        </select>
-      </label>
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">{f.public}</span>
-        <input
-          type="text"
-          name="public_cible"
-          placeholder={f.publicPh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        />
-      </label>
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">{f.date}</span>
-        <input
-          type="date"
-          name="date"
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
-        />
-      </label>
-
-      <!-- Removed budget field -->
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">{f.dossier}</span>
-        <textarea
-          name="dossier"
-          rows="6"
-          required
-          placeholder={f.dossierPh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        ></textarea>
-      </label>
-
-      <label class="block">
-        <span class="text-sm font-medium text-muted">Document attaché (PDF) *</span>
-        <input
-          type="file"
-          name="document_pdf"
-          accept="application/pdf"
-          required
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune hover:file:bg-jaune/30"
-        />
-        <span class="mt-2 block text-xs text-muted">Veuillez joindre votre document de présentation.</span>
-      </label>
-
-      <button
-        type="submit"
-        class="justify-self-start btn btn-primary transition hover:opacity-90"
+  <section class="k-band--paper k-section">
+    <div class="k-container">
+      <form
+        id="proposition-form"
+        class="k-card p-6 sm:p-8"
+        action="/api/proposition-evenement"
+        method="post"
+        enctype="multipart/form-data"
+        data-reveal
       >
-        {f.submit}
-      </button>
-      <p class="text-xs text-muted">{f.demo}</p>
-      <p id="proposition-msg" class="text-sm text-jaune"></p>
-    </form>
+        <div class="grid gap-6 sm:grid-cols-2">
+          <label class="block">
+            <span class="text-sm font-medium text-muted">{f.region}</span>
+            <input
+              type="text"
+              name="region"
+              required
+              placeholder={f.regionPh}
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            />
+          </label>
+          <label class="block">
+            <span class="text-sm font-medium text-muted">{f.ville}</span>
+            <input
+              type="text"
+              name="ville"
+              required
+              placeholder={f.villePh}
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            />
+          </label>
+        </div>
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">{f.theme}</span>
+          <select
+            name="theme"
+            required
+            class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune"
+          >
+            <option value="" disabled selected>{f.themePh}</option>
+            {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
+          </select>
+        </label>
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">{f.type}</span>
+          <select
+            name="type_event"
+            required
+            class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune"
+          >
+            <option value="" disabled selected>{f.typePh}</option>
+            {types.map((ty) => <option value={ty.val}>{ty.label}</option>)}
+          </select>
+        </label>
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">{f.public}</span>
+          <input
+            type="text"
+            name="public_cible"
+            placeholder={f.publicPh}
+            class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+          />
+        </label>
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">{f.date}</span>
+          <input
+            type="date"
+            name="date"
+            class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune"
+          />
+        </label>
+
+        <!-- Removed budget field -->
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">{f.dossier}</span>
+          <textarea
+            name="dossier"
+            rows="6"
+            required
+            placeholder={f.dossierPh}
+            class="mt-2 w-full rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+          ></textarea>
+        </label>
+
+        <label class="mt-6 block">
+          <span class="text-sm font-medium text-muted">Document attaché (PDF) *</span>
+          <input
+            type="file"
+            name="document_pdf"
+            accept="application/pdf"
+            required
+            class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune-dark hover:file:bg-jaune/30"
+          />
+          <span class="mt-2 block text-xs text-muted">Veuillez joindre votre document de présentation.</span>
+        </label>
+
+        <button
+          type="submit"
+          class="btn btn-primary mt-6 self-start"
+        >
+          {f.submit} <Icon name="send" />
+        </button>
+        <p class="mt-3 text-xs text-muted">{f.demo}</p>
+        <p id="proposition-msg" class="mt-1 text-sm text-jaune-dark"></p>
+      </form>
+    </div>
   </section>
 </Base>
 

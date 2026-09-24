@@ -1,6 +1,7 @@
 ---
 import { t, type Lang } from "../i18n/utils";
 import type { RessourceRow } from "../lib/ressources";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 interface Props {
   lang: Lang;
@@ -17,85 +18,79 @@ const r = (t(lang, "ressources") as Record<string, string>) ?? {};
 const fichierBase = `/api/ressources/${ressource.slug}/`;
 ---
 
-<nav class="mb-6">
-  <a href={`${base}/ressources`} class="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-jaune">
-    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-    </svg>
-    {r.retour}
-  </a>
-</nav>
-
-<section class="border-b border-bord pb-10 pt-4">
-  <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-jaune">
-    {r.meetupDu} {new Date(ressource.datePub).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })}
-  </p>
-  <h1 class="mt-3 font-title text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-    {ressource.titre}
-  </h1>
-  {ressource.description && (
-    <p class="mt-4 max-w-3xl text-muted">{ressource.description}</p>
-  )}
-</section>
-
-{acces ? (
-  <section class="mt-10">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h2 class="font-title text-xl font-bold text-text">{r.presentation}</h2>
-      <a
-        href={`${fichierBase}/pdf`}
-        class="inline-flex items-center gap-2 rounded-lg bg-jaune px-5 py-2.5 text-sm font-bold text-navy transition hover:bg-jaune/90"
-      >
-        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        {r.telechargerPdf}
+<div class="k-band--paper k-section">
+  <div class="k-container">
+    <nav class="mb-6">
+      <a href={`${base}/ressources`} class="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-muted transition hover:text-jaune-dark">
+        <Icon name="chevronLeft" class="h-4 w-4" />
+        {r.retour}
       </a>
-    </div>
-    <div class="mt-6 overflow-hidden rounded-carte border border-border bg-white shadow-sm">
-      <iframe
-        src={`${fichierBase}/html`}
-        title={ressource.titre}
-        class="h-[70vh] w-full"
-        loading="lazy"
-      ></iframe>
-    </div>
-    <p class="mt-4 text-xs text-muted">{r.accesNote}</p>
-  </section>
-) : (
-  <section class="mx-auto mt-12 max-w-xl">
-    <div class="rounded-carte border border-border bg-card p-8 text-center">
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-jaune/15">
-        <svg class="h-7 w-7 text-jaune" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
-      </div>
-      <h2 class="mt-5 font-title text-2xl font-bold text-text">{r.gateTitle}</h2>
-      <p class="mt-3 text-sm text-muted">{r.gateIntro}</p>
+    </nav>
 
-      {erreur && (
-        <p class="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{r.erreur}</p>
+    <section class="border-b border-bord pb-10" data-reveal>
+      <span class="k-eyebrow">
+        {r.meetupDu} {new Date(ressource.datePub).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })}
+      </span>
+      <h1 class="mt-3 font-title text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+        {ressource.titre}
+      </h1>
+      {ressource.description && (
+        <p class="k-section-lead mt-4">{ressource.description}</p>
       )}
-      {dejaEnregistre && (
-        <p class="mt-4 rounded-lg bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">{r.dejaEnregistre}</p>
-      )}
+    </section>
 
-      <form method="post" action={`/api/ressources/${ressource.slug}/acces`} class="mt-6 space-y-4">
-        <input
-          type="email"
-          name="email"
-          required
-          placeholder={r.emailPh}
-          class="w-full rounded-lg border border-border bg-white px-4 py-3 text-text outline-none transition focus:border-jaune"
-        />
-        <button
-          type="submit"
-          class="w-full rounded-lg bg-jaune px-6 py-3 font-bold text-navy transition hover:bg-jaune/90"
-        >
-          {r.gateCta}
-        </button>
-        <p class="text-xs text-muted">{r.gateConsent}</p>
-      </form>
-    </div>
-  </section>
-)}
+    {acces ? (
+      <section class="mt-10" data-reveal style="--reveal-delay:100ms">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="k-section-title" style="font-size:clamp(1.4rem,2.6vw,1.85rem)">{r.presentation}</h2>
+          <a href={`${fichierBase}/pdf`} class="btn btn-primary">
+            <Icon name="download" /> {r.telechargerPdf}
+          </a>
+        </div>
+        <div class="mt-6 overflow-hidden rounded-carte border border-bord-strong bg-card shadow-soft-light">
+          <iframe
+            src={`${fichierBase}/html`}
+            title={ressource.titre}
+            class="h-[70vh] w-full"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <p class="mt-4 text-xs text-muted">{r.accesNote}</p>
+      </section>
+    ) : (
+      <section class="mx-auto mt-12 max-w-xl" data-reveal style="--reveal-delay:100ms">
+        <div class="k-card k-card--accent p-8 text-center">
+          <div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-jaune/15 text-jaune-dark">
+            <Icon name="mail" class="h-7 w-7" />
+          </div>
+          <h2 class="mt-5 font-title text-2xl font-bold text-text">{r.gateTitle}</h2>
+          <p class="mt-3 text-sm text-muted">{r.gateIntro}</p>
+
+          {erreur && (
+            <p class="mt-4 rounded-composant bg-red-50 px-4 py-2 text-sm font-medium text-red-700">{r.erreur}</p>
+          )}
+          {dejaEnregistre && (
+            <p class="mt-4 rounded-composant bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700">{r.dejaEnregistre}</p>
+          )}
+
+          <form method="post" action={`/api/ressources/${ressource.slug}/acces`} class="mt-6 space-y-4 text-left">
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder={r.emailPh}
+              class="w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune focus:shadow-[0_0_0_3px_rgba(242,191,48,0.18)]"
+            />
+            <button
+              type="submit"
+              class="btn btn-primary w-full justify-center"
+            >
+              {r.gateCta}
+            </button>
+            <p class="text-xs text-muted">{r.gateConsent}</p>
+          </form>
+        </div>
+      </section>
+    )}
+  </div>
+</div>

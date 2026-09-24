@@ -12,9 +12,35 @@ interface Props {
   title?: string;
   description?: string;
   active?: "agenda" | "proposer" | "projets" | "organiser" | "ressources";
+  /* --- SEO transmis tel quel à BaseLayout --- */
+  canonical?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article" | "profile";
+  ogTitle?: string;
+  ogDescription?: string;
+  keywords?: string[];
+  breadcrumbs?: { name: string; path: string }[];
+  jsonLd?: unknown;
 }
 
-const { lang = "fr", title, description, active = "agenda" } = Astro.props;
+const {
+  lang = "fr",
+  title,
+  description,
+  active = "agenda",
+  canonical,
+  noindex,
+  ogImage,
+  ogImageAlt,
+  ogType,
+  ogTitle,
+  ogDescription,
+  keywords,
+  breadcrumbs,
+  jsonLd,
+} = Astro.props;
 
 const base = lang === "en" ? "/en" : "";
 
@@ -35,9 +61,20 @@ const metaDesc = description ?? (t(lang, "metaDesc") as string);
   title={metaTitle}
   description={metaDesc}
   variant="espace"
+  spaceId="events"
   spaceName="Events"
   nav={nav}
   active={active}
+  canonical={canonical}
+  noindex={noindex}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  ogType={ogType}
+  ogTitle={ogTitle}
+  ogDescription={ogDescription}
+  keywords={keywords}
+  breadcrumbs={breadcrumbs}
+  jsonLd={jsonLd}
   logoSrc="/images/logo/LOGO KIVECLAIR.png"
   analyticsId="b2e9ba42-d226-4ee0-952c-176f645e7917"
 >

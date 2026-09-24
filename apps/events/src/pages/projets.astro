@@ -28,6 +28,14 @@ const typesSoutienOptions: { val: string; label: string }[] = [
 // Map technique -> libellé traduit pour les valeurs stockées (seed).
 const soutienLabel = (s: string) =>
   typesSoutienOptions.find((o) => o.val === s)?.label ?? s;
+/* Accent du design system correspondant au pilier de la donnée. */
+const ACCENTS: Record<string, string> = {
+  bitcoin: "bitcoin",
+  ia: "ia",
+  open_source: "opensource",
+  entrepreneuriat: "entrepreneuriat",
+};
+const accentDe = (pilier: string) => ACCENTS[pilier] ?? "neutral";
 ---
 
 <Base
@@ -35,163 +43,170 @@ const soutienLabel = (s: string) =>
   description={t(lang, "metaDesc") as string}
   active="projets"
 >
-  <section class="py-8">
-    <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight sm:text-4xl text-text">
-      Projets de la communauté
-    </h1>
-    <p class="mt-5 max-w-2xl text-lg text-muted">
-      Découvrez les projets portés par les membres de la communauté Kiveclair. <strong class="text-text">Vous avez un projet ?</strong> Présentez-le lors d'un de nos meetups pour le faire connaître au grand public et l'afficher sur cette plateforme !
-    </p>
-    {
-      source === "seed" && (
-        <p class="mt-4 inline-block rounded bg-surface border border-border px-3 py-1 text-xs text-muted">
-          {pr.seed}
-        </p>
-      )
-    }
-  </section>
-
-  <section class="py-4">
-    <div class="grid gap-4 sm:grid-cols-2">
+  <section class="k-band--surface border-b border-bord">
+    <div class="k-container py-10 sm:py-14">
+      <h1 class="max-w-3xl font-title text-3xl font-extrabold leading-tight text-text sm:text-4xl" data-reveal>
+        Projets de la communauté
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-muted" data-reveal style="--reveal-delay:100ms">
+        Découvrez les projets portés par les membres de la communauté Kiveclair. <strong class="text-text">Vous avez un projet ?</strong> Présentez-le lors d'un de nos meetups pour le faire connaître au grand public et l'afficher sur cette plateforme !
+      </p>
       {
-        projets.map((p: ProjetRow) => {
-          const pilier = PILIERS[p.thematique];
-          return (
-            <article class="rounded-carte border border-bord bg-surface shadow-sm p-6">
-              <div class="flex items-center justify-between gap-2">
-                <span
-                  class="rounded-full px-3 py-1 text-xs font-medium text-navy"
-                  style={`background:${pilier.couleur}`}
-                >
-                  {pilier.label}
-                </span>
-                {p.etape && (
-                  <span class="text-xs text-muted">{p.etape}</span>
-                )}
-              </div>
-              <h2 class="mt-4 font-title text-lg font-bold leading-snug text-text">{p.titre}</h2>
-              <p class="mt-2 text-sm text-muted">{p.description}</p>
-              {p.impactVise && (
-                <p class="mt-3 border-l-2 border-jaune pl-3 text-sm text-muted">
-                  <span class="font-medium text-text">{pr.impact}</span> {p.impactVise}
-                </p>
-              )}
-              {p.typeSoutien && p.typeSoutien.length > 0 && (
-                <div class="mt-4 flex flex-wrap gap-2">
-                  {p.typeSoutien.map((s) => (
-                    <span class="rounded-full border border-bord px-3 py-1 text-xs text-muted">
-                      {soutienLabel(s)}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {p.siteUrl && (
-                <a
-                  href={p.siteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="mt-4 inline-block rounded-composant bg-jaune px-5 py-2 text-sm font-semibold text-navy transition hover:opacity-90"
-                >
-                  {pr.visiter} ↗
-                </a>
-              )}
-            </article>
-          );
-        })
+        source === "seed" && (
+          <p class="mt-4 inline-block rounded-composant border border-bord bg-sunken px-3 py-1 text-xs text-muted" data-reveal style="--reveal-delay:160ms">
+            {pr.seed}
+          </p>
+        )
       }
     </div>
   </section>
 
+  <section class="k-band--paper k-section">
+    <div class="k-container">
+      <div class="k-grid k-grid--2">
+        {
+          projets.map((p: ProjetRow, i: number) => {
+            const pilier = PILIERS[p.thematique];
+            return (
+              <div class="grid" data-reveal style={`--reveal-delay:${Math.min(i * 70, 420)}ms`}>
+                <article class:list={["k-card", "k-card--accent", `k-accent--${accentDe(p.thematique)}`]}>
+                  <div class="k-card__body">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class:list={["k-badge", "k-badge--solid", `k-accent--${accentDe(p.thematique)}`]}>
+                        {pilier.label}
+                      </span>
+                      {p.etape && (
+                        <span class="k-badge">{p.etape}</span>
+                      )}
+                    </div>
+                    <h2 class="k-card__title">{p.titre}</h2>
+                    <p class="k-card__text">{p.description}</p>
+                    {p.impactVise && (
+                      <p class="k-note text-sm">
+                        <span class="font-medium text-text">{pr.impact}</span> {p.impactVise}
+                      </p>
+                    )}
+                    {p.typeSoutien && p.typeSoutien.length > 0 && (
+                      <div class="flex flex-wrap gap-2">
+                        {p.typeSoutien.map((s) => (
+                          <span class="k-badge">{soutienLabel(s)}</span>
+                        ))}
+                      </div>
+                    )}
+                    {p.siteUrl && (
+                      <a
+                        href={p.siteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn btn-primary self-start"
+                      >
+                        {pr.visiter} ↗
+                      </a>
+                    )}
+                  </div>
+                </article>
+              </div>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
   <!-- Formulaire de soumission de projet -->
-  <section class="my-10 rounded-carte border border-jaune/30 bg-jaune/5 p-8">
-    <h2 class="font-title text-2xl font-bold text-jaune">Présenter votre projet</h2>
-    <p class="mt-2 max-w-2xl text-muted">
-      <strong>Procédure :</strong> Vous remplissez ce court formulaire pour présenter votre initiative. Notre équipe étudiera votre proposition et vous contactera rapidement. Si votre projet est retenu, vous serez programmé pour venir présenter votre solution lors de notre prochain meetup dédié à l'entrepreneuriat !
-    </p>
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="k-card k-card--accent p-6 sm:p-8" data-reveal>
+        <h2 class="font-title text-2xl font-bold text-text">Présenter votre projet</h2>
+        <p class="mt-2 max-w-2xl text-muted">
+          <strong>Procédure :</strong> Vous remplissez ce court formulaire pour présenter votre initiative. Notre équipe étudiera votre proposition et vous contactera rapidement. Si votre projet est retenu, vous serez programmé pour venir présenter votre solution lors de notre prochain meetup dédié à l'entrepreneuriat !
+        </p>
 
-    <form
-      id="projet-form"
-      class="mt-6 grid gap-6 rounded-carte border border-bord bg-surface shadow-sm p-8"
-      action="/api/projet"
-      method="post"
-      enctype="multipart/form-data"
-    >
-      <label class="block">
-        <span class="text-sm font-medium text-text">{pf.porteur}</span>
-        <input
-          type="text"
-          name="porteur"
-          required
-          placeholder={pf.porteurPh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        />
-      </label>
-
-      <label class="block">
-        <span class="text-sm font-medium text-text">{pf.thematique}</span>
-        <select
-          name="thematique"
-          required
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune"
+        <form
+          id="projet-form"
+          class="mt-6 grid gap-6"
+          action="/api/projet"
+          method="post"
+          enctype="multipart/form-data"
         >
-          <option value="" disabled selected>{pf.thematiquePh}</option>
-          {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
-        </select>
-      </label>
+          <label class="block">
+            <span class="text-sm font-medium text-text">{pf.porteur}</span>
+            <input
+              type="text"
+              name="porteur"
+              required
+              placeholder={pf.porteurPh}
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            />
+          </label>
 
-      <label class="block">
-        <span class="text-sm font-medium text-text">{pf.titre}</span>
-        <input
-          type="text"
-          name="titre"
-          required
-          placeholder={pf.titrePh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        />
-      </label>
+          <label class="block">
+            <span class="text-sm font-medium text-text">{pf.thematique}</span>
+            <select
+              name="thematique"
+              required
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune"
+            >
+              <option value="" disabled selected>{pf.thematiquePh}</option>
+              {piliers.map(([key, pi]) => <option value={key}>{pi.label}</option>)}
+            </select>
+          </label>
 
-      <label class="block">
-        <span class="text-sm font-medium text-text">{pf.description}</span>
-        <textarea
-          name="description"
-          rows="4"
-          required
-          placeholder={pf.descriptionPh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        ></textarea>
-      </label>
+          <label class="block">
+            <span class="text-sm font-medium text-text">{pf.titre}</span>
+            <input
+              type="text"
+              name="titre"
+              required
+              placeholder={pf.titrePh}
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            />
+          </label>
 
-      <label class="block">
-        <span class="text-sm font-medium text-text">{pf.impact}</span>
-        <textarea
-          name="impact_vise"
-          rows="3"
-          placeholder={pf.impactPh}
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text placeholder-muted outline-none focus:border-jaune"
-        ></textarea>
-      </label>
+          <label class="block">
+            <span class="text-sm font-medium text-text">{pf.description}</span>
+            <textarea
+              name="description"
+              rows="4"
+              required
+              placeholder={pf.descriptionPh}
+              class="mt-2 w-full rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            ></textarea>
+          </label>
 
-      <label class="block">
-        <span class="text-sm font-medium text-text">Dossier du projet (PDF) *</span>
-        <input
-          type="file"
-          name="dossier_pdf"
-          accept="application/pdf"
-          required
-          class="mt-2 w-full rounded-composant border border-bord bg-bg px-4 py-3 text-text outline-none focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune hover:file:bg-jaune/30"
-        />
-        <span class="mt-2 block text-xs text-muted">Veuillez joindre une présentation détaillée de votre projet.</span>
-      </label>
+          <label class="block">
+            <span class="text-sm font-medium text-text">{pf.impact}</span>
+            <textarea
+              name="impact_vise"
+              rows="3"
+              placeholder={pf.impactPh}
+              class="mt-2 w-full rounded-composant border border-bord-strong bg-card px-4 py-3 text-text placeholder-muted outline-none transition focus:border-jaune"
+            ></textarea>
+          </label>
 
-      <button
-        type="submit"
-        class="justify-self-start rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
-      >
-        Proposer mon projet
-      </button>
-      <p class="text-xs text-muted">{pf.demo}</p>
-      <p id="projet-msg" class="text-sm text-jaune"></p>
-    </form>
+          <label class="block">
+            <span class="text-sm font-medium text-text">Dossier du projet (PDF) *</span>
+            <input
+              type="file"
+              name="dossier_pdf"
+              accept="application/pdf"
+              required
+              class="mt-2 w-full min-h-[44px] rounded-composant border border-bord-strong bg-card px-4 py-3 text-text outline-none transition focus:border-jaune file:mr-4 file:rounded-md file:border-0 file:bg-jaune/20 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-jaune-dark hover:file:bg-jaune/30"
+            />
+            <span class="mt-2 block text-xs text-muted">Veuillez joindre une présentation détaillée de votre projet.</span>
+          </label>
+
+          <button
+            type="submit"
+            class="btn btn-primary self-start"
+          >
+            Proposer mon projet
+          </button>
+          <p class="text-xs text-muted">{pf.demo}</p>
+          <p id="projet-msg" class="text-sm text-jaune-dark"></p>
+        </form>
+      </div>
+    </div>
   </section>
 </Base>
 

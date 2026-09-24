@@ -1,10 +1,16 @@
 ---
 /* Hallmark · macrostructure: Index éditorial · tone: utilitaire · anchor hue: jaune Kiveclair
  * critique: philosophie 5 · hiérarchie 5 · exécution 4 · spécificité 5 · retenue 5 · variété 4
+ *
+ * Refonte v2 (design system premium) : bandes alternées, cartes du kit,
+ * badges de pilier, méta datées/lieu, révélations échelonnées. Le contenu
+ * rédactionnel et la logique de filtrage restent strictement inchangés.
  */
 import Calendar from "./Calendar.astro";
 import { t, type Lang } from "../i18n/utils";
 import type { EvenementRow } from "../lib/data";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import Badge from "../../../../packages/design-system/src/components/Badge.astro";
 
 interface Props {
   lang: Lang;
@@ -77,134 +83,178 @@ const formatShort = (date: Date) => new Intl.DateTimeFormat(locale, {
   year: "numeric",
 }).format(date);
 const eventHref = (id: number) => `${base}/evenement/${id}`;
+
+/* Accent du design system correspondant au pilier de la donnée. */
+const ACCENTS: Record<string, string> = {
+  bitcoin: "bitcoin",
+  ia: "ia",
+  open_source: "opensource",
+  entrepreneuriat: "entrepreneuriat",
+};
+const accentDe = (pilier: string | null) => (pilier && ACCENTS[pilier]) || "neutral";
+/* Icône du jeu design-system associée au type d'activité. */
+const ICONES_TYPE: Record<string, string> = {
+  meetup: "users",
+  conference: "mic",
+  hackathon: "code",
+  atelier: "presentation",
+};
+const iconeDe = (type: string) => ICONES_TYPE[type] ?? "calendar";
 ---
 
-<section data-events-hero class="border-b border-bord pb-14 pt-10 sm:pb-20 sm:pt-14">
-  <div class="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,.65fr)] lg:items-end">
-    <div class="min-w-0">
-      <p class="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-jaune">
-        {t(lang, "home.badge")}
-      </p>
-      <h1 class="mt-4 max-w-4xl min-w-0 [overflow-wrap:anywhere] font-title text-4xl font-extrabold leading-[1.05] tracking-tight text-text sm:text-5xl lg:text-6xl">
-        {t(lang, "home.title")}
-      </h1>
-      <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-        {t(lang, "home.subtitle")}
-      </p>
-      <div class="mt-7 flex flex-wrap items-center gap-5">
-        <a href={`${base}/proposer`} class="whitespace-nowrap rounded-composant bg-jaune px-5 py-3 font-semibold text-navy transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune">
-          {t(lang, "home.cta")}
-        </a>
-        <a href="#agenda" class="whitespace-nowrap text-sm font-semibold text-text underline decoration-jaune decoration-2 underline-offset-4 hover:text-jaune">
-          {t(lang, "nav.agenda")} ↓
-        </a>
+<section data-events-hero class="k-band--surface border-b border-bord">
+  <div class="k-container py-12 sm:py-16 lg:py-20">
+    <div class="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,.65fr)] lg:items-end">
+      <div class="min-w-0">
+        <span class="k-eyebrow" data-reveal>{t(lang, "home.badge")}</span>
+        <h1 class="mt-4 max-w-4xl min-w-0 [overflow-wrap:anywhere] font-title text-4xl font-extrabold leading-[1.05] tracking-tight text-text sm:text-5xl lg:text-6xl" data-reveal style="--reveal-delay:80ms">
+          {t(lang, "home.title")}
+        </h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-reveal style="--reveal-delay:160ms">
+          {t(lang, "home.subtitle")}
+        </p>
+        <div class="mt-7 flex flex-wrap items-center gap-4" data-reveal style="--reveal-delay:240ms">
+          <a href={`${base}/proposer`} class="btn btn-primary">
+            {t(lang, "home.cta")}
+          </a>
+          <a href="#agenda" class="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-text underline decoration-jaune decoration-2 underline-offset-4 hover:text-jaune-dark">
+            {t(lang, "nav.agenda")} ↓
+          </a>
+        </div>
       </div>
-    </div>
 
-    <dl class="grid grid-cols-3 divide-x divide-bord border-y border-bord py-5 text-center lg:grid-cols-1 lg:divide-x-0 lg:divide-y lg:py-0 lg:text-left">
-      <div class="min-w-0 px-3 lg:px-0 lg:py-4">
-        <dt class="text-xs text-muted">{copy.upcomingCount}</dt>
-        <dd class="mt-1 font-title text-2xl font-bold text-text">{aVenir.length}</dd>
-      </div>
-      <div class="min-w-0 px-3 lg:px-0 lg:py-4">
-        <dt class="text-xs text-muted">{copy.recordedCount}</dt>
-        <dd class="mt-1 font-title text-2xl font-bold text-text">{passes.length}</dd>
-      </div>
-      <div class="min-w-0 px-3 lg:px-0 lg:py-4">
-        <dt class="text-xs text-muted">{chapitres.length === 1 ? copy.cityCount : copy.citiesCount}</dt>
-        <dd class="mt-1 font-title text-2xl font-bold text-text">{chapitres.length}</dd>
-      </div>
-    </dl>
+      <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1" data-reveal style="--reveal-delay:200ms">
+        <div class="k-stat">
+          <span class="k-stat__icon"><Icon name="calendar" /></span>
+          <div class="flex flex-col-reverse">
+            <dt class="k-stat__label">{copy.upcomingCount}</dt>
+            <dd class="k-stat__value" data-count={aVenir.length}>{aVenir.length}</dd>
+          </div>
+        </div>
+        <div class="k-stat">
+          <span class="k-stat__icon"><Icon name="checkCircle" /></span>
+          <div class="flex flex-col-reverse">
+            <dt class="k-stat__label">{copy.recordedCount}</dt>
+            <dd class="k-stat__value" data-count={passes.length}>{passes.length}</dd>
+          </div>
+        </div>
+        <div class="k-stat">
+          <span class="k-stat__icon"><Icon name="mappin" /></span>
+          <div class="flex flex-col-reverse">
+            <dt class="k-stat__label">{chapitres.length === 1 ? copy.cityCount : copy.citiesCount}</dt>
+            <dd class="k-stat__value" data-count={chapitres.length}>{chapitres.length}</dd>
+          </div>
+        </div>
+      </dl>
+    </div>
   </div>
 </section>
 
-<section id="agenda" data-section="upcoming" class="scroll-mt-28 border-b border-bord py-10 sm:py-12">
-  <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)] sm:items-end">
-    <h2 class="font-title text-2xl font-bold text-text sm:text-3xl">{t(lang, "aVenir.title")}</h2>
-    <p class="text-sm leading-relaxed text-muted sm:text-right">{copy.nextIntro}</p>
-  </div>
-
-  <Calendar lang={lang} events={aVenir} />
-
-  {aVenir.length > 0 && (
-    <div class="mt-8 grid gap-4 md:grid-cols-2" id="a-venir">
-      {aVenir.map((event) => (
-        <article class="border-l-2 border-jaune bg-surface py-1 pl-5" data-type={event.type}>
-          <p class="font-mono text-xs font-semibold uppercase tracking-wide text-jaune">{formatLong(event.date)}</p>
-          <h3 class="mt-2 font-title text-xl font-bold leading-snug text-text">
-            <a href={eventHref(event.id)} class="hover:text-jaune">{event.titre}</a>
-          </h3>
-          <p class="mt-2 text-sm text-muted">{event.ville ?? "—"}{event.lieu ? ` · ${event.lieu}` : ""}</p>
-          <a href={eventHref(event.id)} class="mt-4 inline-block text-sm font-semibold text-text underline decoration-jaune underline-offset-4">{copy.viewDetail}</a>
-        </article>
-      ))}
+<section id="agenda" data-section="upcoming" class="k-band--paper k-section scroll-mt-28">
+  <div class="k-container">
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)] sm:items-end" data-reveal>
+      <h2 class="k-section-title">{t(lang, "aVenir.title")}</h2>
+      <p class="text-sm leading-relaxed text-muted sm:text-right">{copy.nextIntro}</p>
     </div>
-  )}
+
+    <div data-reveal style="--reveal-delay:100ms">
+      <Calendar lang={lang} events={aVenir} />
+    </div>
+
+    {aVenir.length > 0 && (
+      <div class="mt-8 grid gap-4 md:grid-cols-2" id="a-venir">
+        {aVenir.map((event, i) => (
+          <div class="grid" data-reveal style={`--reveal-delay:${Math.min(i * 70, 420)}ms`}>
+            <article
+              class:list={["k-card", "k-card--interactive", "k-card--accent", `k-accent--${accentDe(event.pilier)}`]}
+              data-type={event.type}
+            >
+              <div class="k-card__body">
+                <div class="k-card__icon">
+                  <Icon name={iconeDe(event.type)} />
+                </div>
+                <h3 class="k-card__title">
+                  <a href={eventHref(event.id)} class="hover:text-jaune-dark">{event.titre}</a>
+                </h3>
+                <p class="k-card__meta">
+                  <Icon name="calendar" class="h-4 w-4" />
+                  <time datetime={event.date.toISOString()}>{formatLong(event.date)}</time>
+                </p>
+                <p class="k-card__meta">
+                  <Icon name="mappin" class="h-4 w-4" />
+                  <span>{event.ville ?? "—"}{event.lieu ? ` · ${event.lieu}` : ""}</span>
+                </p>
+                <a href={eventHref(event.id)} class="k-card__more">
+                  {copy.viewDetail} <Icon name="arrowRight" />
+                </a>
+              </div>
+            </article>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
 </section>
 
 {passes.length > 0 && (
-  <section data-section="archive" class="py-12 sm:py-16">
-    <div class="grid gap-6 border-b border-bord pb-7 sm:grid-cols-[minmax(0,1fr)_minmax(16rem,30rem)] sm:items-end">
-      <div>
-        <h2 class="font-title text-2xl font-bold text-text sm:text-3xl">{copy.archiveTitle}</h2>
-        <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted">{copy.archiveIntro}</p>
-      </div>
-      {typesDisponibles.length > 1 && (
-        <div class="flex flex-wrap items-center gap-2 sm:justify-end" aria-label={t(lang, "filtres.label") as string}>
-          <button type="button" data-type="all" aria-pressed="true" class="filtre whitespace-nowrap border-b-2 border-jaune px-2 py-2 text-sm font-semibold text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune active:text-jaune disabled:cursor-not-allowed disabled:opacity-50">
-            {t(lang, "filtres.tout")}
-          </button>
-          {typesDisponibles.map((type) => (
-            <button type="button" data-type={type} aria-pressed="false" class="filtre whitespace-nowrap border-b-2 border-transparent px-2 py-2 text-sm text-muted transition hover:border-bord hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune active:text-jaune disabled:cursor-not-allowed disabled:opacity-50">
-              {t(lang, `types.${type}`)}
-            </button>
-          ))}
+  <section data-section="archive" class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="grid gap-6 border-b border-bord pb-7 sm:grid-cols-[minmax(0,1fr)_minmax(16rem,30rem)] sm:items-end" data-reveal>
+        <div>
+          <h2 class="k-section-title">{copy.archiveTitle}</h2>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted">{copy.archiveIntro}</p>
         </div>
-      )}
-    </div>
-
-    <div class="mt-7 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3" id="passes">
-      {passes.map((event) => (
-        <article class="carte-evt group min-w-0 overflow-hidden border border-bord bg-surface" data-type={event.type}>
-          {event.afficheUrl ? (
-            <div class="aspect-[16/9] overflow-hidden bg-bord">
-              <img src={event.afficheUrl} alt="" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" loading="lazy" />
-            </div>
-          ) : (
-            <div class="flex aspect-[16/9] items-end justify-between bg-navy p-5 text-white">
-              <span class="font-mono text-xs uppercase tracking-[0.16em] text-jaune">{copy.noImage}</span>
-              <time class="font-title text-2xl font-bold" datetime={event.date.toISOString()}>{formatShort(event.date)}</time>
-            </div>
-          )}
-          <div class="p-5">
-            <p class="font-mono text-xs font-semibold uppercase tracking-wide text-jaune">{t(lang, `types.${event.type}`)}</p>
-            <h3 class="mt-3 min-w-0 [overflow-wrap:anywhere] font-title text-lg font-bold leading-snug text-text">
-              <a href={eventHref(event.id)} class="hover:text-jaune">{event.titre}</a>
-            </h3>
-            <p class="mt-3 text-sm text-muted">{formatShort(event.date)} · {event.ville ?? "—"}{event.lieu ? ` · ${event.lieu}` : ""}</p>
-            {event.intervenants.length > 0 && <p class="mt-3 text-xs text-muted">{copy.withLabel} {event.intervenants.join(" & ")}</p>}
+        {typesDisponibles.length > 1 && (
+          <div class="flex flex-wrap items-center gap-2 sm:justify-end" aria-label={t(lang, "filtres.label") as string}>
+            <button type="button" data-type="all" aria-pressed="true" class="filtre whitespace-nowrap border-b-2 border-jaune px-2 py-2 text-sm font-semibold text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune active:text-jaune disabled:cursor-not-allowed disabled:opacity-50">
+              {t(lang, "filtres.tout")}
+            </button>
+            {typesDisponibles.map((type) => (
+              <button type="button" data-type={type} aria-pressed="false" class="filtre whitespace-nowrap border-b-2 border-transparent px-2 py-2 text-sm text-muted transition hover:border-bord hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune active:text-jaune disabled:cursor-not-allowed disabled:opacity-50">
+                {t(lang, `types.${type}`)}
+              </button>
+            ))}
           </div>
-        </article>
-      ))}
-    </div>
-  </section>
-)}
-
-{chapitres.length > 0 && (
-  <section data-section="locations" class="border-y border-bord py-8">
-    <div class="grid gap-6 md:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)] md:items-center">
-      <div>
-        <h2 class="font-title text-xl font-bold text-text">{copy.localTitle}</h2>
-        <p class="mt-1 text-sm text-muted">{copy.localIntro}</p>
+        )}
       </div>
-      <div class:list={["grid min-w-0 gap-px bg-bord", chapitres.length > 1 && "sm:grid-cols-2"]}>
-        {chapitres.map((chapter) => (
-          <div class="flex min-w-0 items-center justify-between bg-surface px-5 py-4">
-            <div class="min-w-0">
-              <h3 class="font-title font-bold text-text">{chapter.ville}</h3>
-              <p class="text-xs text-muted">{chapter.region ?? (lang === "en" ? "DRC" : "RDC")}</p>
-            </div>
-            <span class="font-mono text-sm font-semibold text-jaune">{chapter.count}</span>
+
+      <div class="mt-7 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3" id="passes">
+        {passes.map((event, i) => (
+          <div class="carte-evt grid" data-type={event.type} data-reveal style={`--reveal-delay:${Math.min(i * 60, 360)}ms`}>
+            <a
+              href={eventHref(event.id)}
+              class:list={["k-card", "k-card--interactive", "k-card--accent", "min-w-0", `k-accent--${accentDe(event.pilier)}`]}
+            >
+              {event.afficheUrl ? (
+                <div class="k-card__media">
+                  <img src={event.afficheUrl} alt="" loading="lazy" decoding="async" />
+                </div>
+              ) : (
+                <div class="k-card__media k-media-fallback">
+                  <Icon name="image" class="h-6 w-6" />
+                  <span class="text-xs font-semibold uppercase tracking-wide">{copy.noImage}</span>
+                  <time class="font-title text-lg font-bold text-text" datetime={event.date.toISOString()}>{formatShort(event.date)}</time>
+                </div>
+              )}
+              <div class="k-card__body">
+                <div class="k-card__meta">
+                  <Badge variant="accent" accent={accentDe(event.pilier)} icon={iconeDe(event.type)}>
+                    {t(lang, `types.${event.type}`)}
+                  </Badge>
+                </div>
+                <h3 class="k-card__title min-w-0 [overflow-wrap:anywhere]">{event.titre}</h3>
+                <p class="k-card__text">{formatShort(event.date)} · {event.ville ?? "—"}{event.lieu ? ` · ${event.lieu}` : ""}</p>
+                {event.intervenants.length > 0 && (
+                  <p class="k-card__meta">
+                    <Icon name="users" class="h-4 w-4" />
+                    <span>{copy.withLabel} {event.intervenants.join(" & ")}</span>
+                  </p>
+                )}
+                <span class="k-card__more" aria-hidden="true">
+                  <Icon name="arrowRight" />
+                </span>
+              </div>
+            </a>
           </div>
         ))}
       </div>
@@ -212,14 +262,42 @@ const eventHref = (id: number) => `${base}/evenement/${id}`;
   </section>
 )}
 
-<section class="my-10 grid gap-6 bg-navy px-6 py-8 text-white sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-8">
-  <div>
-    <h2 class="font-title text-2xl font-bold text-jaune">{t(lang, "financement.title")}</h2>
-    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-white/75">{t(lang, "financement.body")}</p>
+{chapitres.length > 0 && (
+  <section data-section="locations" class="k-band--sunken k-section--tight border-y border-bord">
+    <div class="k-container">
+      <div class="grid gap-6 md:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)] md:items-center" data-reveal>
+        <div>
+          <h2 class="font-title text-xl font-bold text-text">{copy.localTitle}</h2>
+          <p class="mt-1 text-sm text-muted">{copy.localIntro}</p>
+        </div>
+        <div class:list={["grid min-w-0 gap-3", chapitres.length > 1 && "sm:grid-cols-2"]}>
+          {chapitres.map((chapter) => (
+            <div class="flex min-w-0 items-center justify-between gap-3 rounded-carte border border-bord bg-card px-5 py-4">
+              <div class="min-w-0">
+                <h3 class="font-title font-bold text-text">{chapter.ville}</h3>
+                <p class="text-xs text-muted">{chapter.region ?? (lang === "en" ? "DRC" : "RDC")}</p>
+              </div>
+              <span class="k-badge k-badge--solid k-accent--bitcoin">{chapter.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+<section class="k-band--ink k-section--tight">
+  <div class="k-container">
+    <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" data-reveal>
+      <div>
+        <h2 class="font-title text-2xl font-bold text-jaune">{t(lang, "financement.title")}</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{t(lang, "financement.body")}</p>
+      </div>
+      <a href={`${base}/proposer`} class="btn btn-primary justify-center">
+        {t(lang, "financement.cta")} <Icon name="arrowRight" />
+      </a>
+    </div>
   </div>
-  <a href={`${base}/proposer`} class="whitespace-nowrap rounded-composant bg-jaune px-5 py-3 text-center font-semibold text-navy transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-jaune">
-    {t(lang, "financement.cta")}
-  </a>
 </section>
 
 <script>
@@ -242,3 +320,21 @@ const eventHref = (id: number) => `${base}/evenement/${id}`;
     });
   });
 </script>
+
+<style>
+  .k-media-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    color: rgb(var(--muted));
+  }
+  /* Affordance visible au clavier, pas seulement au survol. */
+  @media (hover: hover) and (pointer: fine) {
+    .k-card--interactive:focus-within .k-card__more {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

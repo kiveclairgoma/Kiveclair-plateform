@@ -8,18 +8,18 @@ interface Props {
 const { title, intro, image = "/images/generated/hero.png" } = Astro.props;
 ---
 
-<section class="relative flex min-h-[50vh] items-center pb-16">
+<section class="relative flex min-h-[50vh] items-center overflow-hidden pb-16" data-reveal="fade">
   <div class="absolute inset-0 z-0">
-    <img src={image} alt="Background" class="w-full h-full object-cover" />
-    <div class="absolute inset-0 bg-gray-900/80"></div>
+    <img src={image} alt="Background" class="h-full w-full object-cover" />
+    <div class="absolute inset-0 bg-ink/80"></div>
   </div>
 
-  <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 text-center lg:pt-40">
-    <h1 class="font-title text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight" data-reveal>
+  <div class="k-container relative z-10 w-full pt-32 text-center lg:pt-40">
+    <h1 class="font-title text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl" data-reveal>
       {title}
     </h1>
     {intro && (
-      <p class="mt-6 text-lg sm:text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto" data-reveal style="--reveal-delay:100ms">
+      <p class="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-slate-300 sm:text-xl" data-reveal style="--reveal-delay:100ms">
         {intro}
       </p>
     )}

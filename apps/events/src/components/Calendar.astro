@@ -44,13 +44,18 @@ const monthGroups = monthKeys.map((key) => {
 });
 ---
 
-<div class="mt-6 mx-auto w-full max-w-3xl" data-calendar>
+<div class="mx-auto mt-6 w-full max-w-3xl" data-calendar>
   <div class:list={["grid gap-4", monthGroups.length > 1 && "md:grid-cols-2"]}>
-    {monthGroups.map((group) => (
-      <section class="card-premium p-4" aria-labelledby={`mois-${group.key}`}>
+    {monthGroups.map((group, gi) => (
+      <section
+        class="k-card k-card--accent p-4"
+        aria-labelledby={`mois-${group.key}`}
+        data-reveal
+        style={`--reveal-delay:${Math.min(gi * 80, 320)}ms`}
+      >
         <div class="mb-3 flex items-center justify-between gap-3">
           <h3 id={`mois-${group.key}`} class="font-title text-base font-bold capitalize text-text">{group.label}</h3>
-          <span class="rounded-full bg-jaune/10 px-2 py-1 text-[0.65rem] font-bold text-jaune">
+          <span class="k-badge k-badge--accent">
             {group.events.length} {lang === "fr" ? "activité" : "event"}{group.events.length > 1 ? "s" : ""}
           </span>
         </div>
@@ -67,13 +72,13 @@ const monthGroups = monthKeys.map((key) => {
             return (
               <div
                 class:list={[
-                  "relative grid h-8 place-items-center rounded-md border text-xs font-semibold sm:h-9",
-                  dayEvents.length ? "border-jaune bg-jaune/15 text-jaune" : isToday ? "border-muted bg-surface text-text" : "border-transparent text-muted",
+                  "cal-day",
+                  dayEvents.length ? "cal-day--event" : isToday ? "cal-day--today" : "cal-day--plain",
                 ]}
                 title={eventTitles || undefined}
               >
                 {day}
-                {dayEvents.length > 0 && <span class="absolute bottom-0.5 h-1 w-1 rounded-full bg-jaune" aria-hidden="true"></span>}
+                {dayEvents.length > 0 && <span class="cal-day__dot" aria-hidden="true"></span>}
                 {dayEvents.length > 0 && <span class="sr-only">{eventTitles}</span>}
               </div>
             );
@@ -84,7 +89,7 @@ const monthGroups = monthKeys.map((key) => {
           <ul class="mt-3 space-y-1.5 border-t border-bord pt-3">
             {group.events.map((event) => (
               <li class="flex gap-2 text-xs text-muted">
-                <time class="shrink-0 font-mono font-bold text-jaune" datetime={new Date(event.date).toISOString()}>
+                <time class="shrink-0 font-mono font-bold text-jaune-dark" datetime={new Date(event.date).toISOString()}>
                   {new Date(event.date).toLocaleDateString(locale, { day: "2-digit", month: "short" })}
                 </time>
                 <span class="line-clamp-1 text-text">{event.titre}</span>
@@ -100,3 +105,38 @@ const monthGroups = monthKeys.map((key) => {
     ))}
   </div>
 </div>
+
+<style>
+  .cal-day {
+    position: relative;
+    display: grid;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  @media (min-width: 40rem) {
+    .cal-day { height: 2.25rem; }
+  }
+  .cal-day--plain { color: rgb(var(--muted)); }
+  .cal-day--today {
+    border-color: rgb(var(--border-interactive));
+    background: rgb(var(--surface));
+    color: rgb(var(--text));
+  }
+  .cal-day--event {
+    border-color: rgb(var(--yellow));
+    background: rgb(var(--yellow) / 0.15);
+    color: rgb(var(--accent-text));
+  }
+  .cal-day__dot {
+    position: absolute;
+    bottom: 0.125rem;
+    width: 0.25rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: rgb(var(--yellow));
+  }
+</style>
