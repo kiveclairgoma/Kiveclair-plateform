@@ -1,6 +1,8 @@
 ---
 import { t, type Lang } from "../i18n/utils";
 import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
+import Stat from "../../../../packages/design-system/src/components/Stat.astro";
 import type { PILIERS as PiliersType, BADGES as BadgesType } from "../lib/data";
 
 interface MembreProp {
@@ -43,176 +45,345 @@ const badgeDesc = (t(lang, "badgeDesc") as Record<string, string>) ?? {};
 const roleLabels = (t(lang, "roleLabels") as Record<string, string>) ?? {};
 const partnerTypeLabels = (t(lang, "partnerTypeLabels") as Record<string, string>) ?? {};
 
-// Classes Tailwind complètes (littérales) — nécessaires car Tailwind
-// ne génère pas les classes construites dynamiquement.
-const pilierClass: Record<string, { titre: string; bordure: string }> = {
-  ia: { titre: "text-ia", bordure: "border-t-ia" },
-  bitcoin: { titre: "text-bitcoin", bordure: "border-t-bitcoin" },
-  open_source: { titre: "text-opensource", bordure: "border-t-opensource" },
-  entrepreneuriat: { titre: "text-entrepreneuriat", bordure: "border-t-entrepreneuriat" },
+// Accent de pilier posé par la classe .k-accent--* du design system.
+const pilierAccent: Record<string, string> = {
+  ia: "ia",
+  bitcoin: "bitcoin",
+  open_source: "opensource",
+  entrepreneuriat: "entrepreneuriat",
 };
+// Icône associée à chaque pilier (jeu unique du design system).
+const pilierIcon: Record<string, string> = {
+  ia: "brain",
+  bitcoin: "bitcoin",
+  open_source: "code",
+  entrepreneuriat: "rocket",
+};
+// Icône d'un badge communautaire, lue depuis les données BADGES.
+const badgeIcon: Record<string, string> = {};
+for (const b of BADGES) badgeIcon[b.nom] = b.icon;
 ---
 
 <!-- Hero -->
-<section class="grid items-center gap-10 py-10 lg:grid-cols-2">
-  <div>
-    <p class="mb-3 inline-block rounded-composant border border-jaune/40 bg-jaune/10 px-3 py-1 text-sm font-medium text-jaune">
-      {hero.badge}
-    </p>
-    <h1 class="font-title text-4xl font-extrabold leading-tight sm:text-5xl">
-      {hero.title}<span class="text-jaune">{hero.titleAccent}</span>{hero.titleAfter}
+<section class="k-band--ink kv-hero">
+  <div class="k-container kv-hero__inner">
+    <p class="k-pill kv-hero__pill" data-reveal>{hero.badge}</p>
+    <h1 class="kv-hero__title" data-reveal style="--reveal-delay:80ms">
+      {hero.title}<span class="kv-hero__accent">{hero.titleAccent}</span>{hero.titleAfter}
     </h1>
-    <p class="mt-6 max-w-xl text-lg text-white/70">
-      {hero.subtitle}<strong class="text-white">{hero.subtitleStrong}</strong>{hero.subtitleAfter}
+    <p class="kv-hero__lead" data-reveal style="--reveal-delay:160ms">
+      {hero.subtitle}<strong>{hero.subtitleStrong}</strong>{hero.subtitleAfter}
     </p>
-    <div class="mt-8 flex flex-wrap gap-4">
+    <div class="k-actions kv-hero__actions" data-reveal style="--reveal-delay:240ms">
       <a
         href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
-        class="rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:brightness-110"
+        class="btn btn-primary"
       >
-        {hero.ctaJoin}
+        {hero.ctaJoin} <Icon name="arrowRight" />
       </a>
       <a
         href={lang === "en" ? "/en/task-forces" : "/task-forces"}
-        class="rounded-composant border border-white/20 px-6 py-3 font-semibold text-white transition hover:border-jaune hover:text-jaune"
+        class="btn kv-hero__outline"
       >
-        {hero.ctaTaskForces}
+        {hero.ctaTaskForces} <Icon name="arrowUpRight" />
       </a>
     </div>
   </div>
-  <div class="grid grid-cols-2 gap-4">
-    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-      <div class="font-title text-3xl font-extrabold text-jaune">{membres.length}</div>
-      <div class="mt-1 text-sm text-white/60">{stats.membres}</div>
-    </div>
-    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-      <div class="font-title text-3xl font-extrabold text-teal">{partenaires.length}</div>
-      <div class="mt-1 text-sm text-white/60">{stats.partenaires}</div>
-    </div>
-    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-      <div class="font-title text-3xl font-extrabold text-jaune">{PILIERS.length}</div>
-      <div class="mt-1 text-sm text-white/60">{stats.poles}</div>
-    </div>
-    <div class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-      <div class="font-title text-3xl font-extrabold text-teal">{BADGES.length}</div>
-      <div class="mt-1 text-sm text-white/60">{stats.badges}</div>
+
+  <div class="k-container kv-hero__stats">
+    <div class="k-grid k-grid--4">
+      <Stat icon="users" value={membres.length} label={stats.membres} count />
+      <Stat icon="handshake" value={partenaires.length} label={stats.partenaires} count />
+      <Stat icon="layers" value={PILIERS.length} label={stats.poles} count />
+      <Stat icon="award" value={BADGES.length} label={stats.badges} count />
     </div>
   </div>
 </section>
 
 <!-- Pôles -->
-<section class="mt-16">
-  <h2 class="font-title text-2xl font-bold">{poles.title}</h2>
-  <p class="mt-2 max-w-2xl text-white/60">{poles.intro}</p>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    {
-      PILIERS.map((p) => (
-        <article class={`rounded-carte border border-white/10 bg-anthracite/60 p-6 border-t-4 ${pilierClass[p.slug].bordure}`}>
-          <h3 class={`font-title text-lg font-bold ${pilierClass[p.slug].titre}`}>{poleLabels[p.slug] ?? p.nom}</h3>
-          <p class="mt-2 text-sm text-white/60">{poleDesc[p.slug] ?? p.desc}</p>
-        </article>
-      ))
-    }
+<section class="k-band--surface k-section">
+  <div class="k-container">
+    <SectionHead title={poles.title} lead={poles.intro} />
+
+    <div class="k-grid k-grid--4 mt-12">
+      {
+        PILIERS.map((p, i) => (
+          <article
+            class={`k-card k-card--accent k-accent--${pilierAccent[p.slug] ?? "neutral"}`}
+            data-reveal
+            style={`--reveal-delay:${i * 80}ms`}
+          >
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name={pilierIcon[p.slug] ?? "layers"} />
+              </div>
+              <h3 class="k-card__title">{poleLabels[p.slug] ?? p.nom}</h3>
+              <p class="k-card__text">{poleDesc[p.slug] ?? p.desc}</p>
+            </div>
+          </article>
+        ))
+      }
+    </div>
   </div>
 </section>
 
 <!-- Annuaire membres -->
-<section class="mt-16">
-  <div class="flex items-end justify-between">
-    <h2 class="font-title text-2xl font-bold">{membresLbl.title}</h2>
-    <a href={lang === "en" ? "/en/rejoindre" : "/rejoindre"} class="text-sm text-jaune hover:underline">{membresLbl.addCta}</a>
-  </div>
-  <p class="mt-2 max-w-2xl text-white/60">{membresLbl.intro}</p>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {
-      membres.map((m) => (
-        <article class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
-          <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-jaune/20 font-title font-bold text-jaune">
-              {m.nom.charAt(0)}
+<section class="k-band--sunken k-section">
+  <div class="k-container">
+    <div class="kv-head-row">
+      <SectionHead title={membresLbl.title} lead={membresLbl.intro} />
+      <a
+        href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
+        class="btn btn-ghost kv-head-row__cta"
+      >
+        {membresLbl.addCta}
+      </a>
+    </div>
+
+    <div class="k-grid k-grid--3 mt-12">
+      {
+        membres.map((m, i) => (
+          <article class="k-card k-accent--neutral" data-reveal style={`--reveal-delay:${i * 70}ms`}>
+            <div class="k-card__body">
+              <div class="kv-member">
+                <span class="kv-member__avatar" aria-hidden="true">{m.nom.charAt(0)}</span>
+                <div>
+                  <h3 class="k-card__title">{m.nom}</h3>
+                  <p class="kv-member__role">{roleLabels[m.role] ?? membresLbl.roleUnknown}</p>
+                </div>
+              </div>
+
+              {m.bio && <p class="k-card__text">{m.bio}</p>}
+
+              {m.poles.length > 0 && (
+                <div class="k-card__meta">
+                  {m.poles.map((p) => (
+                    <span class={`k-badge k-badge--accent k-accent--${pilierAccent[p] ?? "neutral"}`}>
+                      {poleLabels[p] ?? p}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {m.badges.length > 0 && (
+                <div class="k-card__meta">
+                  {m.badges.map((b) => (
+                    <span class="k-badge">
+                      {badgeIcon[b] && <Icon name={badgeIcon[b]} />}
+                      {badgeLabels[b] ?? b}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
-            <div>
-              <h3 class="font-title font-bold">{m.nom}</h3>
-              <p class="text-xs uppercase tracking-wide text-white/40">{roleLabels[m.role] ?? membresLbl.roleUnknown}</p>
-            </div>
-          </div>
-          {m.bio && <p class="mt-3 text-sm text-white/60">{m.bio}</p>}
-          {m.poles.length > 0 && (
-            <div class="mt-3 flex flex-wrap gap-2">
-              {m.poles.map((p) => (
-                <span class="rounded-composant bg-white/5 px-2 py-1 text-xs text-white/70">
-                  {poleLabels[p] ?? p}
-                </span>
-              ))}
-            </div>
-          )}
-          {m.badges.length > 0 && (
-            <div class="mt-3 flex flex-wrap gap-2">
-              {m.badges.map((b) => (
-                <span class="rounded-composant border border-teal/30 bg-teal/10 px-2 py-1 text-xs text-teal">
-                  {badgeLabels[b] ?? b}
-                </span>
-              ))}
-            </div>
-          )}
-        </article>
-      ))
-    }
+          </article>
+        ))
+      }
+    </div>
   </div>
 </section>
 
 <!-- Partenaires -->
-<section class="mt-16">
-  <h2 class="font-title text-2xl font-bold">{partenairesLbl.title}</h2>
-  <p class="mt-2 max-w-2xl text-white/60">{partenairesLbl.intro}</p>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    {
-      partenaires.map((p) => (
-        <a
-          href={p.url ?? "#"}
-          class="group rounded-carte border border-white/10 bg-anthracite/60 p-6 transition hover:border-jaune"
-        >
-          <h3 class="font-title font-bold group-hover:text-jaune">{p.nom}</h3>
-          <p class="mt-1 text-xs text-white/50">{partnerTypeLabels[p.type ?? ""] ?? p.type ?? partenairesLbl.defaultType}</p>
-          {p.thematique && (
-            <p class="mt-2 text-xs text-teal">{poleLabels[p.thematique] ?? p.thematique}</p>
-          )}
-        </a>
-      ))
-    }
+<section class="k-band--surface k-section">
+  <div class="k-container">
+    <SectionHead title={partenairesLbl.title} lead={partenairesLbl.intro} />
+
+    <div class="k-grid k-grid--4 mt-12">
+      {
+        partenaires.map((p, i) => (
+          <a
+            href={p.url ?? "#"}
+            class={`k-card k-card--interactive k-accent--${pilierAccent[p.thematique ?? ""] ?? "neutral"}`}
+            data-reveal
+            style={`--reveal-delay:${i * 80}ms`}
+          >
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name="building" />
+              </div>
+              <h3 class="k-card__title">{p.nom}</h3>
+              <p class="k-card__text">
+                {partnerTypeLabels[p.type ?? ""] ?? p.type ?? partenairesLbl.defaultType}
+              </p>
+              {p.thematique && (
+                <div class="k-card__meta">
+                  <span class={`k-badge k-badge--accent k-accent--${pilierAccent[p.thematique] ?? "neutral"}`}>
+                    {poleLabels[p.thematique] ?? p.thematique}
+                  </span>
+                </div>
+              )}
+              <span class="k-card__more">
+                <Icon name="external" />
+              </span>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+
+    <p class="kv-after-link">
+      <a
+        href={lang === "en" ? "/en/devenir-partenaire" : "/devenir-partenaire"}
+        class="btn btn-ghost"
+      >
+        {partenairesLbl.cta}
+      </a>
+    </p>
   </div>
-  <p class="mt-6">
-    <a href={lang === "en" ? "/en/devenir-partenaire" : "/devenir-partenaire"} class="text-sm text-jaune hover:underline">
-      {partenairesLbl.cta}
-    </a>
-  </p>
 </section>
 
 <!-- Badges -->
-<section class="mt-16">
-  <h2 class="font-title text-2xl font-bold">{badgesLbl.title}</h2>
-  <p class="mt-2 max-w-2xl text-white/60">{badgesLbl.intro}</p>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    {
-      BADGES.map((b) => (
-        <article class="rounded-carte border border-white/10 bg-anthracite/60 p-6">
- <div class="text-jaune"><Icon name={b.icon} class="h-7 w-7" /></div>
-          <h3 class="mt-2 font-title font-bold text-jaune">{badgeLabels[b.nom] ?? b.nom}</h3>
-          <p class="mt-2 text-sm text-white/60">{badgeDesc[b.nom] ?? b.desc}</p>
-        </article>
-      ))
-    }
+<section class="k-band--sunken k-section">
+  <div class="k-container">
+    <SectionHead title={badgesLbl.title} lead={badgesLbl.intro} />
+
+    <div class="k-grid k-grid--4 mt-12">
+      {
+        BADGES.map((b, i) => (
+          <article class="k-card k-card--accent k-accent--bitcoin" data-reveal style={`--reveal-delay:${i * 80}ms`}>
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name={b.icon} />
+              </div>
+              <h3 class="k-card__title">{badgeLabels[b.nom] ?? b.nom}</h3>
+              <p class="k-card__text">{badgeDesc[b.nom] ?? b.desc}</p>
+            </div>
+          </article>
+        ))
+      }
+    </div>
   </div>
 </section>
 
 <!-- CTA adhésion -->
-<section class="mt-16 rounded-carte border border-jaune/30 bg-jaune/5 p-10 text-center">
-  <h2 class="font-title text-3xl font-extrabold">{cta.title}</h2>
-  <p class="mx-auto mt-3 max-w-xl text-white/70">{cta.text}</p>
-  <a
-    href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
-    class="mt-6 inline-block rounded-composant bg-jaune px-8 py-3 font-semibold text-navy transition hover:brightness-110"
-  >
-    {cta.button}
-  </a>
+<section class="k-band--ink k-section">
+  <div class="k-container">
+    <SectionHead title={cta.title} lead={cta.text} center />
+    <div class="kv-cta__actions">
+      <a
+        href={lang === "en" ? "/en/rejoindre" : "/rejoindre"}
+        class="btn btn-primary"
+      >
+        {cta.button} <Icon name="arrowRight" />
+      </a>
+    </div>
+  </div>
 </section>
+
+<style>
+  /* ---------- HERO ---------- */
+  .kv-hero {
+    padding-block: var(--k-section-y);
+  }
+  .kv-hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  /* Pastille d'annonce : accent jaune lisible sur fond d'encre */
+  .kv-hero__pill {
+    background: rgba(242, 191, 48, 0.14);
+    border-color: rgba(242, 191, 48, 0.4);
+    color: #f2bf30;
+  }
+  .kv-hero__title {
+    margin-top: 0.5rem;
+    max-width: 46rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+  .kv-hero__accent {
+    color: rgb(var(--yellow));
+  }
+  .kv-hero__lead {
+    max-width: 44rem;
+    font-size: clamp(1rem, 1.7vw, 1.15rem);
+    line-height: 1.7;
+    color: #d7dce3;
+  }
+  .kv-hero__lead strong {
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .kv-hero__actions {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .kv-hero__outline {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+  }
+  .kv-hero__outline:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #111827;
+    transform: translateY(-1px);
+  }
+  .kv-hero__stats {
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+
+  /* ---------- LIGNE D'ENTÊTE AVEC CTA ---------- */
+  .kv-head-row {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  @media (min-width: 48rem) {
+    .kv-head-row {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .kv-head-row__cta {
+      flex-shrink: 0;
+    }
+  }
+
+  /* ---------- MEMBRES ---------- */
+  .kv-member {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+  }
+  .kv-member__avatar {
+    display: grid;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(var(--yellow) / 0.18);
+    font-family: "Outfit", system-ui, sans-serif;
+    font-weight: 800;
+    color: rgb(var(--accent-text));
+  }
+  .kv-member__role {
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(var(--muted));
+  }
+
+  /* ---------- LIEN DE PIED DE SECTION ---------- */
+  .kv-after-link {
+    margin-top: 2.5rem;
+  }
+
+  /* ---------- CTA ---------- */
+  .kv-cta__actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 2.25rem;
+  }
+</style>

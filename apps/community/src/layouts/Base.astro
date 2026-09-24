@@ -12,9 +12,35 @@ interface Props {
   title?: string;
   description?: string;
   active?: string;
+  /* --- SEO transmis tel quel à BaseLayout --- */
+  canonical?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article" | "profile";
+  ogTitle?: string;
+  ogDescription?: string;
+  keywords?: string[];
+  breadcrumbs?: { name: string; path: string }[];
+  jsonLd?: unknown;
 }
 
-const { lang = "fr", title, description, active = "" } = Astro.props;
+const {
+  lang = "fr",
+  title,
+  description,
+  active = "",
+  canonical,
+  noindex,
+  ogImage,
+  ogImageAlt,
+  ogType,
+  ogTitle,
+  ogDescription,
+  keywords,
+  breadcrumbs,
+  jsonLd,
+} = Astro.props;
 
 const base = lang === "en" ? "/en" : "";
 
@@ -42,9 +68,20 @@ const footerText = (t(lang, "footer") as string).replace(
   title={metaTitle}
   description={metaDesc}
   variant="espace"
+  spaceId="community"
   spaceName="Community"
   nav={nav}
   active={active}
+  canonical={canonical}
+  noindex={noindex}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  ogType={ogType}
+  ogTitle={ogTitle}
+  ogDescription={ogDescription}
+  keywords={keywords}
+  breadcrumbs={breadcrumbs}
+  jsonLd={jsonLd}
   footerText={footerText}
   analyticsId="d925c846-dc22-4298-bcb8-83e1f30a5a96"
 >

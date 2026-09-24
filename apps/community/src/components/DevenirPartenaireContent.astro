@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 import type { PILIERS as PiliersType } from "../lib/data";
 
 interface Props {
@@ -19,54 +20,53 @@ const poleLabels = (t(lang, "poleLabels") as Record<string, string>) ?? {};
 const successMsg = lang === "en" ? "Proposal received! Our team will review it in HQ." : "Proposition reçue ! L'équipe la validera dans HQ.";
 ---
 
-<section class="mx-auto max-w-2xl py-6">
-  <p class="mb-3 inline-block rounded-composant border border-teal/40 bg-teal/10 px-3 py-1 text-sm font-medium text-teal">
-    {badge}
-  </p>
-  <h1 class="font-title text-4xl font-extrabold">{title}</h1>
-  <p class="mt-4 text-lg text-white/70">{intro}</p>
-
-  <form id="partner-form" class="mt-10 rounded-carte border border-white/10 bg-anthracite/60 p-8" method="post" action="/api/partenaire">
-    <div class="space-y-6">
-      <div>
-        <label for="org" class="mb-2 block text-sm font-medium text-white/80">{form.org}</label>
-        <input id="org" name="nom" type="text" required placeholder={form.orgPlaceholder}
-          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
-      </div>
-
-      <div>
-        <label for="type" class="mb-2 block text-sm font-medium text-white/80">{form.type}</label>
-        <select id="type" name="type" required
-          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white outline-none focus:border-jaune">
-          <option value="" disabled selected>{form.selectPlaceholder}</option>
-          {types.map((ty) => <option value={ty}>{ty}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label for="thematique" class="mb-2 block text-sm font-medium text-white/80">{form.thematique}</label>
-        <select id="thematique" name="thematique" required
-          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white outline-none focus:border-jaune">
-          <option value="" disabled selected>{form.selectPlaceholder}</option>
-          {PILIERS.map((p) => <option value={p.slug}>{poleLabels[p.slug] ?? p.nom}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label for="apport" class="mb-2 block text-sm font-medium text-white/80">{form.apport}</label>
-        <textarea id="apport" name="description" rows="4" required placeholder={form.apportPlaceholder}
-          class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"></textarea>
-      </div>
-
-      <button type="submit"
-        class="w-full rounded-composant bg-teal px-6 py-3 font-semibold text-navy transition hover:brightness-110">
-        {form.submit}
-      </button>
-
-      <p id="partner-msg" class="text-center text-sm text-teal"></p>
-      <p class="text-center text-xs text-white/40">{note}</p>
+<section class="k-band--surface k-section">
+  <div class="k-container kv-narrow">
+    <div class="k-section-head" data-reveal>
+      <span class="k-pill k-accent--opensource">{badge}</span>
+      <h1 class="k-section-title">{title}</h1>
+      <p class="k-section-lead">{intro}</p>
     </div>
-  </form>
+
+    <form id="partner-form" class="k-card kv-form mt-10" method="post" action="/api/partenaire" data-reveal>
+      <div class="k-card__body kv-form__body">
+        <div class="kv-field">
+          <label for="org" class="kv-label">{form.org}</label>
+          <input id="org" name="nom" type="text" required placeholder={form.orgPlaceholder}
+            class="kv-input" />
+        </div>
+
+        <div class="kv-field">
+          <label for="type" class="kv-label">{form.type}</label>
+          <select id="type" name="type" required class="kv-input">
+            <option value="" disabled selected>{form.selectPlaceholder}</option>
+            {types.map((ty) => <option value={ty}>{ty}</option>)}
+          </select>
+        </div>
+
+        <div class="kv-field">
+          <label for="thematique" class="kv-label">{form.thematique}</label>
+          <select id="thematique" name="thematique" required class="kv-input">
+            <option value="" disabled selected>{form.selectPlaceholder}</option>
+            {PILIERS.map((p) => <option value={p.slug}>{poleLabels[p.slug] ?? p.nom}</option>)}
+          </select>
+        </div>
+
+        <div class="kv-field">
+          <label for="apport" class="kv-label">{form.apport}</label>
+          <textarea id="apport" name="description" rows="4" required placeholder={form.apportPlaceholder}
+            class="kv-input"></textarea>
+        </div>
+
+        <button type="submit" class="btn kv-btn-teal kv-form__submit">
+          {form.submit} <Icon name="send" />
+        </button>
+
+        <p id="partner-msg" class="kv-msg kv-msg--teal"></p>
+        <p class="kv-note">{note}</p>
+      </div>
+    </form>
+  </div>
 </section>
 
 <script>
@@ -83,3 +83,80 @@ const successMsg = lang === "en" ? "Proposal received! Our team will review it i
     });
   }
 </script>
+
+<style>
+  .kv-narrow {
+    max-width: 44rem;
+  }
+
+  .kv-form__body {
+    gap: 1.5rem;
+  }
+  .kv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .kv-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(var(--text));
+  }
+
+  .kv-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 8px;
+    background: rgb(var(--surface));
+    color: rgb(var(--text));
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kv-input::placeholder {
+    color: rgb(var(--muted) / 0.7);
+  }
+  .kv-input:hover {
+    border-color: rgb(var(--border-interactive));
+  }
+  .kv-input:focus {
+    outline: 2px solid rgb(var(--yellow));
+    outline-offset: 2px;
+    border-color: rgb(var(--border-interactive));
+  }
+
+  /* Variante teal du bouton : identité de la page partenaire */
+  .kv-btn-teal {
+    background: rgb(var(--teal));
+    border: 1px solid rgb(var(--teal));
+    color: #111827;
+  }
+  .kv-btn-teal:hover {
+    background: #009c80;
+    border-color: #007a65;
+    transform: translateY(-1px);
+  }
+
+  .kv-form__submit {
+    width: 100%;
+  }
+  .kv-msg {
+    min-height: 1.25rem;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(var(--accent-text));
+  }
+  .kv-msg--teal {
+    color: rgb(var(--teal-text));
+  }
+  .kv-note {
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: rgb(var(--muted));
+  }
+</style>

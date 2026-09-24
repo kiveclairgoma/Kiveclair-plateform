@@ -1,5 +1,6 @@
 ---
 import { t, type Lang } from "../i18n/utils";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 import type { PILIERS as PiliersType } from "../lib/data";
 
 interface Props {
@@ -27,69 +28,70 @@ const labels = {
 };
 ---
 
-<section class="mx-auto max-w-2xl py-6">
-  <p class="mb-3 inline-block rounded-composant border border-jaune/40 bg-jaune/10 px-3 py-1 text-sm font-medium text-jaune">
-    {badge}
-  </p>
-  <h1 class="font-title text-4xl font-extrabold">{title}</h1>
-  <p class="mt-4 text-lg text-white/70">{intro}</p>
-
-  {membre ? (
-    <div class="mt-8 rounded-carte border border-jaune/30 bg-jaune/10 p-6">
-      <p class="text-white/80">{labels.connected} <strong>{membre.nom}</strong></p>
-      <form method="post" action="/api/logout" class="mt-3">
-        <button type="submit" class="rounded-composant border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:border-jaune hover:text-jaune">
-          {labels.logout}
-        </button>
-      </form>
+<section class="k-band--surface k-section">
+  <div class="k-container kv-narrow">
+    <div class="k-section-head" data-reveal>
+      <span class="k-pill">{badge}</span>
+      <h1 class="k-section-title">{title}</h1>
+      <p class="k-section-lead">{intro}</p>
     </div>
-  ) : (
-    <form id="join-form" class="mt-10 rounded-carte border border-white/10 bg-anthracite/60 p-8" method="post" action="/api/register">
-      <div class="space-y-6">
-        <div>
-          <label for="nom" class="mb-2 block text-sm font-medium text-white/80">{form.nom}</label>
-          <input id="nom" name="nom" type="text" required placeholder={form.nomPlaceholder}
-            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
-        </div>
-        <div>
-          <label for="email" class="mb-2 block text-sm font-medium text-white/80">{form.email}</label>
-          <input id="email" name="email" type="email" required placeholder={form.emailPlaceholder}
-            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
-        </div>
-        <div>
-          <label for="password" class="mb-2 block text-sm font-medium text-white/80">{labels.password}</label>
-          <input id="password" name="password" type="password" required minlength="8"
-            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune" />
-        </div>
 
-        <fieldset>
-          <legend class="mb-3 text-sm font-medium text-white/80">{form.polesLegend}</legend>
-          <div class="grid gap-3 sm:grid-cols-2">
-            {PILIERS.map((p) => (
-              <label class="flex cursor-pointer items-center gap-3 rounded-composant border border-white/15 bg-navy px-4 py-3 text-sm hover:border-jaune">
-                <input type="checkbox" name="poles" value={p.slug} class="accent-jaune" />
-                <span>{poleLabels[p.slug] ?? p.nom}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <div>
-          <label for="bio" class="mb-2 block text-sm font-medium text-white/80">{form.bio}</label>
-          <textarea id="bio" name="bio" rows="4" placeholder={form.bioPlaceholder}
-            class="w-full rounded-composant border border-white/15 bg-navy px-4 py-3 text-white placeholder-white/30 outline-none focus:border-jaune"></textarea>
-        </div>
-
-        <button type="submit"
-          class="w-full rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:brightness-110">
-          {form.submit}
-        </button>
-
-        <p id="join-msg" class="text-center text-sm text-jaune"></p>
-        <p class="text-center text-xs text-white/40">{note}</p>
+    {membre ? (
+      <div class="k-note kv-connected mt-10" data-reveal>
+        <p>{labels.connected} <strong>{membre.nom}</strong></p>
+        <form method="post" action="/api/logout" class="kv-connected__form">
+          <button type="submit" class="btn btn-ghost">
+            {labels.logout} <Icon name="logout" />
+          </button>
+        </form>
       </div>
-    </form>
-  )}
+    ) : (
+      <form id="join-form" class="k-card kv-form mt-10" method="post" action="/api/register" data-reveal>
+        <div class="k-card__body kv-form__body">
+          <div class="kv-field">
+            <label for="nom" class="kv-label">{form.nom}</label>
+            <input id="nom" name="nom" type="text" required placeholder={form.nomPlaceholder}
+              class="kv-input" />
+          </div>
+          <div class="kv-field">
+            <label for="email" class="kv-label">{form.email}</label>
+            <input id="email" name="email" type="email" required placeholder={form.emailPlaceholder}
+              class="kv-input" />
+          </div>
+          <div class="kv-field">
+            <label for="password" class="kv-label">{labels.password}</label>
+            <input id="password" name="password" type="password" required minlength="8"
+              class="kv-input" />
+          </div>
+
+          <fieldset class="kv-fieldset">
+            <legend class="kv-label">{form.polesLegend}</legend>
+            <div class="kv-checks">
+              {PILIERS.map((p) => (
+                <label class="kv-check">
+                  <input type="checkbox" name="poles" value={p.slug} class="kv-check__input" />
+                  <span>{poleLabels[p.slug] ?? p.nom}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div class="kv-field">
+            <label for="bio" class="kv-label">{form.bio}</label>
+            <textarea id="bio" name="bio" rows="4" placeholder={form.bioPlaceholder}
+              class="kv-input"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary kv-form__submit">
+            {form.submit}
+          </button>
+
+          <p id="join-msg" class="kv-msg"></p>
+          <p class="kv-note">{note}</p>
+        </div>
+      </form>
+    )}
+  </div>
 </section>
 
 <script>
@@ -110,3 +112,118 @@ const labels = {
     });
   }
 </script>
+
+<style>
+  .kv-narrow {
+    max-width: 44rem;
+  }
+
+  .kv-connected {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+  .kv-connected__form {
+    margin-top: 0.25rem;
+  }
+
+  .kv-form__body {
+    gap: 1.5rem;
+  }
+  .kv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .kv-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(var(--text));
+  }
+
+  .kv-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 8px;
+    background: rgb(var(--surface));
+    color: rgb(var(--text));
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kv-input::placeholder {
+    color: rgb(var(--muted) / 0.7);
+  }
+  .kv-input:hover {
+    border-color: rgb(var(--border-interactive));
+  }
+  .kv-input:focus {
+    outline: 2px solid rgb(var(--yellow));
+    outline-offset: 2px;
+    border-color: rgb(var(--border-interactive));
+  }
+
+  .kv-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .kv-checks {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    margin-top: 0.5rem;
+  }
+  .kv-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 8px;
+    background: rgb(var(--surface));
+    font-size: 0.95rem;
+    color: rgb(var(--text));
+    cursor: pointer;
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kv-check:hover {
+    border-color: rgb(var(--border-interactive));
+  }
+  .kv-check:has(.kv-check__input:checked) {
+    border-color: rgb(var(--yellow));
+    background: rgb(var(--yellow) / 0.1);
+  }
+  .kv-check:focus-within {
+    outline: 2px solid rgb(var(--yellow));
+    outline-offset: 2px;
+  }
+  .kv-check__input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: #f2bf30;
+  }
+
+  .kv-form__submit {
+    width: 100%;
+  }
+  .kv-msg {
+    min-height: 1.25rem;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgb(var(--accent-text));
+  }
+  .kv-note {
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: rgb(var(--muted));
+  }
+</style>
