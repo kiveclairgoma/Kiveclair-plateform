@@ -1,6 +1,15 @@
 ---
+/**
+ * Page « Contact » — coordonnées, réseaux, formulaire, carte.
+ * Refonte v2 : cartes de coordonnées, formulaire habillé, états de focus
+ * conformes au design system.
+ *
+ * ATTENTION : le formulaire est câblé sur Formspree. Les attributs `name`,
+ * `action`, `method`, `type` et `required` sont strictement inchangés.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -12,103 +21,220 @@ const form = (c.form as Record<string, string>) ?? {};
 const social = (c.social as any[]) ?? [];
 ---
 
-<div class="mx-auto max-w-ecran px-6 pb-24">
-  <div class="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+<div class="k-band--surface k-section">
+  <div class="k-container">
+    <div class="kv-contact">
 
-    <!-- Coordonnées -->
-    <div data-reveal>
-      <h2 class="font-title text-2xl font-bold">{c.coordTitle}</h2>
-      <p class="mt-4 leading-relaxed text-muted">{c.intro}</p>
+      <!-- Colonne coordonnées -->
+      <div data-reveal="left">
+        <h2 class="k-section-title">{c.coordTitle}</h2>
+        <p class="k-section-lead mt-4">{c.intro}</p>
 
-      <div class="mt-8 space-y-4">
-        <a href="mailto:contact@kiveclair.com" class="card-premium flex items-center gap-4 p-5">
-          <span class="icon-chip"><Icon name="arrow" class="h-5 w-5 text-jaune" /></span>
-          <span>
-            <span class="block text-sm text-muted">Email</span>
-            <span class="font-medium">contact@kiveclair.com</span>
-          </span>
-        </a>
+        <div class="kv-cards">
+          <a href="mailto:contact@kiveclair.com" class="kv-card">
+            <span class="kv-card__icon">
+              <Icon name="mail" />
+            </span>
+            <span>
+              <span class="kv-card__label">Email</span>
+              <span class="kv-card__value">contact@kiveclair.com</span>
+            </span>
+          </a>
 
-        <!-- Réseaux sociaux -->
-        <div class="card-premium p-5">
-          <p class="text-sm font-semibold text-text">Social</p>
-          <div class="mt-3 space-y-2.5">
-            {social.map((s) => (
-              <a href={s.url} target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 text-sm text-muted transition hover:text-jaune">
-                <span class="font-semibold text-text">{s.label}</span>
-                <span>— {s.handle}</span>
-              </a>
-            ))}
+          <div class="kv-card kv-card--block">
+            <p class="kv-card__label">{lang === "en" ? "Social" : "Réseaux"}</p>
+            <ul class="kv-social">
+              {social.map((s) => (
+                <li>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    <span class="kv-social__label">{s.label}</span>
+                    <span class="kv-social__handle">— {s.handle}</span>
+                    <Icon name="external" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
 
-        <!-- Siège social -->
-        <div class="card-premium flex items-start gap-4 p-5">
-          <span class="icon-chip shrink-0"><Icon name="mappin" class="h-5 w-5 text-jaune" /></span>
-          <div>
-            <h3 class="font-title font-bold">{c.siegeTitle}</h3>
-            <p class="mt-1 text-sm text-muted">{c.siegeLieu}</p>
-            <p class="mt-1 text-xs text-muted/70">{c.siegeNote}</p>
+          <div class="kv-card">
+            <span class="kv-card__icon">
+              <Icon name="mappin" />
+            </span>
+            <div>
+              <h3 class="kv-card__value">{c.siegeTitle}</h3>
+              <p class="kv-card__note">{c.siegeLieu}</p>
+              <p class="kv-card__note kv-card__note--faint">{c.siegeNote}</p>
+            </div>
           </div>
         </div>
       </div>
+
+      <!-- Formulaire -->
+      <form
+        class="kv-form"
+        method="post"
+        action="https://formspree.io/f/placeholder"
+        data-reveal="right"
+        style="--reveal-delay:120ms"
+      >
+        <h2 class="k-section-title" style="font-size:clamp(1.4rem,2.6vw,1.85rem)">
+          {c.formTitle}
+        </h2>
+
+        <div class="kv-form__grid">
+          <div class="kv-field">
+            <label class="kv-field__label" for="nom">{form.nom}</label>
+            <input id="nom" name="nom" type="text" required class="field" />
+          </div>
+          <div class="kv-field">
+            <label class="kv-field__label" for="email">{form.email}</label>
+            <input id="email" name="email" type="email" required class="field" />
+          </div>
+        </div>
+
+        <div class="kv-field">
+          <label class="kv-field__label" for="sujet">{form.sujet}</label>
+          <input id="sujet" name="sujet" type="text" required class="field" />
+        </div>
+
+        <div class="kv-field">
+          <label class="kv-field__label" for="msg">{form.msg}</label>
+          <textarea id="msg" name="message" rows="5" required class="field"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full justify-center">
+          {form.submit} <Icon name="send" />
+        </button>
+      </form>
     </div>
 
-    <!-- Formulaire -->
-    <form class="card-premium space-y-5 p-8" method="post" action="https://formspree.io/f/placeholder" data-reveal style="--reveal-delay:120ms">
-      <h2 class="font-title text-2xl font-bold">{c.formTitle}</h2>
-      <div class="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label class="mb-1.5 block text-sm font-medium text-muted" for="nom">{form.nom}</label>
-          <input id="nom" name="nom" type="text" required class="field" />
-        </div>
-        <div>
-          <label class="mb-1.5 block text-sm font-medium text-muted" for="email">{form.email}</label>
-          <input id="email" name="email" type="email" required class="field" />
-        </div>
+    <!-- Carte -->
+    <div class="mt-16" data-reveal>
+      <SectionHead center title={c.carteTitle} />
+      <div class="kv-map mt-8">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15958.930099034698!2d29.228!3d-1.6785!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x19ddb5fbb12f13cd%3A0xcbff41b5e4bde0df!2sGoma%2C%20Democratic%20Republic%20of%20the%20Congo!5e0!3m2!1sen!2s!4v1690000000000!5m2!1sen!2s"
+          width="100%"
+          height="420"
+          style="border:0"
+          allowfullscreen
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Localisation Kiveclair — Goma, RDC"
+        ></iframe>
       </div>
-      <div>
-        <label class="mb-1.5 block text-sm font-medium text-muted" for="sujet">{form.sujet}</label>
-        <input id="sujet" name="sujet" type="text" required class="field" />
-      </div>
-      <div>
-        <label class="mb-1.5 block text-sm font-medium text-muted" for="msg">{form.msg}</label>
-        <textarea id="msg" name="message" rows="5" required class="field"></textarea>
-      </div>
-      <button type="submit" class="btn btn-primary w-full justify-center">{form.submit}</button>
-    </form>
-  </div>
-
-  <!-- Carte Google Maps Goma -->
-  <div class="mt-16" data-reveal>
-    <h2 class="mb-6 text-center font-title text-2xl font-bold">{c.carteTitle}</h2>
-    <div class="card-premium overflow-hidden">
-      <iframe
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15958.930099034698!2d29.228!3d-1.6785!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x19ddb5fbb12f13cd%3A0xcbff41b5e4bde0df!2sGoma%2C%20Democratic%20Republic%20of%20the%20Congo!5e0!3m2!1sen!2s!4v1690000000000!5m2!1sen!2s"
-        width="100%"
-        height="420"
-        style="border:0"
-        allowfullscreen
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-        title="Localisation Kiveclair — Goma, RDC"
-      ></iframe>
     </div>
   </div>
 </div>
 
 <style>
+  .kv-contact {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .kv-contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  }
+
+  .kv-cards { display: grid; gap: 0.85rem; margin-top: 2rem; }
+  .kv-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid rgb(var(--border));
+    border-radius: 12px;
+    background: rgb(var(--card));
+    transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kv-card--block { display: block; }
+  a.kv-card:hover { border-color: rgb(var(--yellow)); transform: translateY(-2px); }
+  .kv-card__icon {
+    display: grid;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 10px;
+    background: rgb(var(--yellow) / 0.16);
+    color: rgb(var(--accent-text));
+  }
+  .kv-card__icon :global(svg) { width: 1.15rem; height: 1.15rem; }
+  .kv-card__label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(var(--muted));
+  }
+  .kv-card__value {
+    display: block;
+    margin-top: 0.15rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-weight: 600;
+    color: rgb(var(--text));
+  }
+  .kv-card__note { margin-top: 0.25rem; font-size: 0.875rem; color: rgb(var(--muted)); }
+  .kv-card__note--faint { font-size: 0.78rem; opacity: 0.8; }
+
+  .kv-social { display: grid; gap: 0.4rem; margin-top: 0.75rem; padding: 0; list-style: none; }
+  .kv-social a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    font-size: 0.875rem;
+    color: rgb(var(--muted));
+    text-decoration: none;
+    transition: color 160ms;
+  }
+  .kv-social a:hover { color: rgb(var(--accent-text)); }
+  .kv-social__label { font-weight: 600; color: rgb(var(--text)); }
+  .kv-social :global(svg) { width: 0.85rem; height: 0.85rem; margin-left: auto; opacity: 0.5; }
+
+  /* ---------- Formulaire ---------- */
+  .kv-form {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 16px;
+    background: rgb(var(--card));
+    box-shadow: var(--k-shadow-1);
+  }
+  .kv-form__grid { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 40rem) {
+    .kv-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .kv-field { display: grid; gap: 0.4rem; }
+  .kv-field__label { font-size: 0.875rem; font-weight: 500; color: rgb(var(--muted)); }
+
   .field {
     width: 100%;
+    min-height: 44px;
     border-radius: 10px;
-    border: 1px solid rgb(var(--border) / 0.2);
-    background: rgb(var(--text) / 0.04);
+    border: 1px solid rgb(var(--border-interactive));
+    background: rgb(var(--card));
     padding: 0.7rem 1rem;
     color: rgb(var(--text));
+    font-family: inherit;
+    font-size: 1rem;
     outline: none;
-    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    transition: border-color 180ms, background-color 180ms, box-shadow 180ms;
   }
-  html:not(.dark) .field { border-color: rgb(var(--border)); background: #fff; }
   .field::placeholder { color: rgb(var(--muted) / 0.6); }
-  .field:focus { border-color: #F2BF30; box-shadow: 0 0 0 3px rgba(242,191,48,0.15); }
+  .field:focus { border-color: rgb(var(--yellow)); box-shadow: 0 0 0 3px rgba(242, 191, 48, 0.18); }
+  textarea.field { min-height: 8rem; resize: vertical; }
+
+  .kv-map {
+    overflow: hidden;
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 16px;
+    box-shadow: var(--k-shadow-1);
+  }
+  .kv-map iframe { display: block; width: 100%; }
 </style>

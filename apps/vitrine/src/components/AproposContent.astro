@@ -1,6 +1,12 @@
 ---
+/**
+ * Page « À propos » — histoire, vision, valeurs, équipe.
+ * Refonte v2 : cartes de valeurs, avatars d'équipe en tuiles, encart de contact.
+ * Contenu (clés i18n `apropos.*`) strictement inchangé.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -11,79 +17,174 @@ const base = lang === "en" ? "/en" : "";
 const a = (t(lang, "apropos") as Record<string, any>) ?? {};
 const valeurs = (a.valeurs as any[]) ?? [];
 const equipe = (a.equipe as any[]) ?? [];
-const valeurIcons = ["shield", "grad", "globe", "users", "zap"];
+const valeurIcons = ["shield", "graduation", "globe", "users", "zap"];
+const valeurAccents = ["opensource", "bitcoin", "ia", "neutral", "entrepreneuriat"];
 ---
 
 <div class="flex flex-col">
 
   <!-- Histoire -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="max-w-3xl" data-reveal>
-      <p class="eyebrow">Kiveclair</p>
-      <h2 class="mt-3 font-title text-3xl font-bold lg:text-4xl">{a.histoireTitle}</h2>
-      <p class="mt-6 leading-relaxed text-muted">{a.histoire}</p>
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <SectionHead
+        eyebrow="Kiveclair"
+        title={a.histoireTitle}
+        lead={a.histoire}
+        wide
+      />
     </div>
   </section>
 
   <!-- Vision -->
-  <section class="border-y border-bord/60 bg-surface/50">
-    <div class="mx-auto max-w-3xl px-6 py-16 text-center" data-reveal>
-      <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.visionTitle}</h2>
-      <p class="mt-6 text-lg leading-relaxed text-muted">{a.vision}</p>
+  <section class="k-band--ink k-section--tight">
+    <div class="k-container">
+      <div class="kv-vision" data-reveal>
+        <span class="k-eyebrow k-eyebrow--bare">
+          {lang === "en" ? "Vision" : "Vision"}
+        </span>
+        <h2 class="k-section-title mt-4">{a.visionTitle}</h2>
+        <p class="kv-vision__text">{a.vision}</p>
+      </div>
     </div>
   </section>
 
   <!-- Valeurs -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <h2 class="text-center font-title text-3xl font-bold lg:text-4xl" data-reveal>{a.valeursTitle}</h2>
-    <div class="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-      {valeurs.map((v, i) => (
-        <div class="card-premium p-6 text-center" data-reveal style={`--reveal-delay:${i * 90}ms`}>
-          <div class="icon-chip mx-auto"><Icon name={valeurIcons[i % valeurIcons.length]} class="h-6 w-6 text-jaune" /></div>
-          <h3 class="mt-4 font-title text-base font-bold">{v.titre}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-muted">{v.desc}</p>
-        </div>
-      ))}
-    </div>
-  </section>
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <SectionHead center title={a.valeursTitle} />
 
-  <!-- Équipe -->
-  <section class="border-y border-bord/60 bg-surface/50">
-    <div class="mx-auto w-full max-w-ecran px-6 py-16">
-      <div class="text-center" data-reveal>
-        <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.equipeTitle}</h2>
-        <p class="mt-4 text-muted">{a.equipeText}</p>
-      </div>
-      <div class="mx-auto mt-12 grid max-w-5xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
-        {equipe.map((m, i) => (
-          <div class="text-center" data-reveal style={`--reveal-delay:${i * 90}ms`}>
-            <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-bord/60 bg-card/70 font-title text-2xl font-bold text-jaune">
-              {m.nom.split(" ").map((w: string) => w[0]).slice(0, 2).join("")}
+      <div class="k-grid k-grid--5 mt-12">
+        {valeurs.map((v, i) => (
+          <div
+            class={`k-card k-card--interactive k-card--accent k-accent--${valeurAccents[i % valeurAccents.length]}`}
+            data-reveal
+            style={`--reveal-delay:${i * 90}ms`}
+          >
+            <div class="k-card__body kv-valeur">
+              <div class="k-card__icon">
+                <Icon name={valeurIcons[i % valeurIcons.length]} />
+              </div>
+              <h3 class="k-card__title">{v.titre}</h3>
+              <p class="k-card__text">{v.desc}</p>
             </div>
-            <h3 class="mt-4 font-title text-sm font-bold">{m.nom}</h3>
-            <p class="mt-1 text-xs text-muted">{m.role}</p>
           </div>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- Ce qu'on construit -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="max-w-3xl" data-reveal>
-      <h2 class="font-title text-3xl font-bold lg:text-4xl">{a.buildTitle}</h2>
-      <p class="mt-6 leading-relaxed text-muted">{a.buildText}</p>
+  <!-- Équipe -->
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <SectionHead center title={a.equipeTitle} lead={a.equipeText} />
+
+      <div class="kv-team mt-12">
+        {equipe.map((m, i) => (
+          <div class="kv-member" data-reveal style={`--reveal-delay:${i * 80}ms`}>
+            <div class="kv-member__avatar">
+              {m.nom.split(" ").map((w: string) => w[0]).slice(0, 2).join("")}
+            </div>
+            <h3 class="kv-member__name">{m.nom}</h3>
+            <p class="kv-member__role">{m.role}</p>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 
-  <!-- Contact CTA -->
-  <section class="mx-auto w-full max-w-ecran px-6 pb-24">
-    <div class="card-premium p-10 text-center" data-reveal>
-      <h2 class="font-title text-2xl font-bold lg:text-3xl">{a.contactTitle}</h2>
-      <p class="mt-3 text-muted">
-        Email : <a href="mailto:contact@kiveclair.com" class="text-teal transition hover:underline">contact@kiveclair.com</a>
-      </p>
-      <a href={`${base}/contact`} class="btn btn-primary mt-8">{t(lang, "nav.contact")} <Icon name="arrow" class="h-4 w-4" /></a>
+  <!-- Ce que nous construisons -->
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <SectionHead title={a.buildTitle} lead={a.buildText} wide />
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="k-band--surface k-section--tight" style="padding-bottom:var(--k-section-y)">
+    <div class="k-container">
+      <div class="kv-cta" data-reveal>
+        <h2 class="k-section-title">{a.contactTitle}</h2>
+        <p class="mt-4">
+          Email :
+          <a href="mailto:contact@kiveclair.com" class="kv-mail">contact@kiveclair.com</a>
+        </p>
+        <div class="k-actions mt-8 flex justify-center">
+          <a href={`${base}/contact`} class="btn btn-primary">
+            {t(lang, "nav.contact")} <Icon name="mail" />
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 </div>
+
+<style>
+  .kv-vision { max-width: 52rem; margin-inline: auto; text-align: center; }
+  .kv-vision__text {
+    margin-top: 1.25rem;
+    font-size: clamp(1.05rem, 1.9vw, 1.25rem);
+    line-height: 1.75;
+    color: rgb(203 213 225);
+  }
+  .kv-vision :global(.k-eyebrow) { justify-content: center; }
+
+  .kv-valeur { text-align: center; align-items: center; }
+  .kv-valeur :global(.k-card__icon) { margin-inline: auto; }
+
+  .kv-team {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+  .kv-member { text-align: center; }
+  .kv-member__avatar {
+    display: grid;
+    width: 5.5rem;
+    height: 5.5rem;
+    margin-inline: auto;
+    place-items: center;
+    border-radius: 16px;
+    border: 1px solid rgb(var(--border-strong));
+    background: rgb(var(--card));
+    box-shadow: var(--k-shadow-1);
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: rgb(var(--accent-text));
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kv-member:hover .kv-member__avatar {
+      transform: translateY(-4px);
+      border-color: rgb(var(--yellow));
+    }
+  }
+  .kv-member__name {
+    margin-top: 1rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: 0.925rem;
+    font-weight: 700;
+    color: rgb(var(--text));
+  }
+  .kv-member__role {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: rgb(var(--muted));
+  }
+
+  .kv-cta {
+    padding: clamp(2rem, 5vw, 3.5rem);
+    text-align: center;
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 16px;
+    background: rgb(var(--sunken));
+  }
+  .kv-mail {
+    color: rgb(var(--teal-text));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

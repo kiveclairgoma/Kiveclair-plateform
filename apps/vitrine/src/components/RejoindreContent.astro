@@ -1,6 +1,13 @@
 ---
+/**
+ * Page « Rejoindre » — communauté WhatsApp, formules d'adhésion, don.
+ * Refonte v2 : cartes de formules avec mise en avant, encarts Lightning et
+ * on-chain, révélations échelonnées.
+ * Contenu (clés i18n `rejoindre.*`) strictement inchangé.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -15,39 +22,73 @@ const plans = (r.plans as any[]) ?? [];
 <div class="flex flex-col">
 
   <!-- Communauté WhatsApp -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="mx-auto max-w-2xl text-center" data-reveal>
-      <h2 class="font-title text-3xl font-bold lg:text-4xl">{r["communautéTitle"]}</h2>
-      <p class="mt-5 leading-relaxed text-muted">{r["communautéText"]}</p>
-      <a href="https://chat.whatsapp.com/LhdmMYt0WUQ2gpGp4ajDqP" target="_blank" rel="noopener noreferrer" class="btn btn-primary mt-8">
-        {r.communauteCta} <Icon name="arrow" class="h-4 w-4" />
-      </a>
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-center" data-reveal>
+        <h2 class="k-section-title">{r["communautéTitle"]}</h2>
+        <p class="k-section-lead mx-auto mt-5">{r["communautéText"]}</p>
+        <div class="k-actions mt-8 flex justify-center">
+          <a
+            href="https://chat.whatsapp.com/LhdmMYt0WUQ2gpGp4ajDqP"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+          >
+            {r.communauteCta} <Icon name="whatsapp" />
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- Adhésion -->
-  <section class="border-y border-bord/60 bg-surface/50">
-    <div class="mx-auto w-full max-w-ecran px-6 py-16">
-      <div class="text-center" data-reveal>
-        <h2 class="font-title text-3xl font-bold lg:text-4xl">{r.membreTitle}</h2>
-        <p class="mx-auto mt-4 max-w-2xl text-muted">{r.membreIntro}</p>
-      </div>
-      <div class="mx-auto mt-12 grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
-        {plans.map((plan, i) => (
-          <div class={`card-premium flex flex-col p-8 ${plan.highlighted ? "ring-2 ring-jaune/60" : ""}`} data-reveal style={`--reveal-delay:${i * 120}ms`}>
-            <div class="icon-chip"><Icon name="users" class="h-6 w-6 text-jaune" /></div>
-            <h3 class="mt-5 font-title text-2xl font-bold">{plan.titre}</h3>
-            {plan.sousTitre && <p class="text-sm text-muted">{plan.sousTitre}</p>}
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <SectionHead center title={r.membreTitle} lead={r.membreIntro} />
 
-            <ul class="mb-8 space-y-3">
-              {plan.features.map((f: string) => (
-                <li class="flex items-start gap-2.5 text-sm">
-                  <Icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-teal" />
-                  <span class="text-muted">{f}</span>
-                </li>
-              ))}
-            </ul>
-            <a href={`${base}/contact`} class={`btn mt-auto justify-center ${plan.highlighted ? "btn-primary" : "btn-ghost"}`}>{plan.cta}</a>
+      <div class="kv-plans mt-12">
+        {plans.map((plan, i) => (
+          <div
+            class:list={[
+              "k-card k-accent--bitcoin",
+              plan.highlighted && "k-card--accent kv-plan--highlighted",
+            ]}
+            data-reveal
+            style={`--reveal-delay:${i * 120}ms`}
+          >
+            <div class="k-card__body">
+              <div class="kv-plan__head">
+                <div class="k-card__icon">
+                  <Icon name="users" />
+                </div>
+                {plan.highlighted && (
+                  <span class="k-badge k-badge--solid k-accent--bitcoin">
+                    {lang === "en" ? "Recommended" : "Recommandé"}
+                  </span>
+                )}
+              </div>
+
+              <h3 class="kv-plan__title">{plan.titre}</h3>
+              {plan.sousTitre && <p class="kv-plan__sub">{plan.sousTitre}</p>}
+
+              <ul class="kv-plan__list">
+                {plan.features.map((f: string) => (
+                  <li class="kv-plan__item">
+                    <span class="kv-plan__mark">
+                      <Icon name="check" />
+                    </span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                href={`${base}/contact`}
+                class:list={["btn mt-auto", plan.highlighted ? "btn-primary" : "btn-ghost"]}
+              >
+                {plan.cta}
+              </a>
+            </div>
           </div>
         ))}
       </div>
@@ -55,22 +96,123 @@ const plans = (r.plans as any[]) ?? [];
   </section>
 
   <!-- Don -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="mx-auto max-w-2xl text-center" data-reveal>
-      <Icon name="bitcoin" class="mx-auto h-14 w-14 text-jaune" />
-      <h2 class="mt-5 font-title text-3xl font-bold lg:text-4xl">{r.donTitle}</h2>
-      <p class="mt-4 text-muted">{r.donText}</p>
-      <div class="mx-auto mt-8 max-w-md space-y-4 text-left">
-        <div class="card-premium p-6">
-          <h3 class="flex items-center gap-2 font-title text-sm font-bold"><Icon name="zap" class="h-4 w-4 text-jaune" /> Lightning</h3>
-          <p class="mt-2 text-sm text-muted">{r.donLightning}</p>
+  <section class="k-band--ink k-section">
+    <div class="k-container">
+      <div class="kv-center" data-reveal>
+        <div class="kv-don__icon">
+          <Icon name="bitcoin" />
         </div>
-        <div class="card-premium p-6">
-          <h3 class="flex items-center gap-2 font-title text-sm font-bold"><Icon name="bitcoin" class="h-4 w-4 text-jaune" /> On-chain</h3>
-          <p class="mt-2 text-sm text-muted">{r.donOnchain}</p>
+        <h2 class="k-section-title mt-6">{r.donTitle}</h2>
+        <p class="k-section-lead mx-auto mt-4">{r.donText}</p>
+      </div>
+
+      <div class="kv-don__cards">
+        <div class="k-card k-accent--bitcoin" data-reveal>
+          <div class="k-card__body">
+            <h3 class="kv-don__title">
+              <Icon name="zap" /> Lightning
+            </h3>
+            <p class="k-card__text">{r.donLightning}</p>
+          </div>
+        </div>
+        <div class="k-card k-accent--bitcoin" data-reveal style="--reveal-delay:100ms">
+          <div class="k-card__body">
+            <h3 class="kv-don__title">
+              <Icon name="bitcoin" /> On-chain
+            </h3>
+            <p class="k-card__text">{r.donOnchain}</p>
+          </div>
         </div>
       </div>
-      <a href={`${base}/contact`} class="btn btn-primary mt-8">{r.donCta}</a>
+
+      <div class="k-actions mt-10 flex justify-center">
+        <a href={`${base}/contact`} class="btn btn-primary">{r.donCta}</a>
+      </div>
     </div>
   </section>
 </div>
+
+<style>
+  .kv-center { text-align: center; }
+
+  /* ---------- FORMULES ---------- */
+  .kv-plans {
+    display: grid;
+    gap: clamp(1.25rem, 2.5vw, 1.75rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+  .kv-plan--highlighted { border-color: rgb(var(--yellow)); }
+  .kv-plan__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .kv-plan__title {
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: rgb(var(--text));
+  }
+  .kv-plan__sub { font-size: 0.875rem; color: rgb(var(--muted)); }
+  .kv-plan__list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  .kv-plan__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: rgb(var(--muted));
+  }
+  .kv-plan__mark {
+    display: grid;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(var(--teal) / 0.16);
+    color: rgb(var(--teal-text));
+  }
+  .kv-plan__mark :global(svg) { width: 0.7rem; height: 0.7rem; stroke-width: 3; }
+
+  /* ---------- DON ---------- */
+  .kv-don__icon {
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin-inline: auto;
+    place-items: center;
+    border-radius: 16px;
+    background: rgb(var(--yellow) / 0.16);
+    color: rgb(var(--accent-text));
+  }
+  .kv-don__icon :global(svg) { width: 2rem; height: 2rem; }
+
+  .kv-don__cards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    max-width: 44rem;
+    margin: 2.5rem auto 0;
+  }
+  .kv-don__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: rgb(var(--text));
+  }
+  .kv-don__title :global(svg) { width: 1.05rem; height: 1.05rem; color: rgb(var(--accent-text)); }
+</style>

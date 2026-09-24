@@ -1,6 +1,12 @@
 ---
+/**
+ * Page « Programmes » — rencontres régulières et événements passés.
+ * Refonte v2 : bandes alternées, cartes à média, révélations échelonnées.
+ * Contenu (clés i18n `programmes.*`) strictement inchangé.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -14,39 +20,80 @@ const past = (p.past as any[]) ?? [];
 
 <div class="flex flex-col">
 
-  <!-- Meetups intro -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="grid lg:grid-cols-2 gap-12 items-center">
-      <div data-reveal>
-        <h2 class="font-title text-3xl font-bold lg:text-4xl">{p.meetupsTitle}</h2>
-        <p class="mt-5 leading-relaxed text-muted">{p.meetupsText}</p>
-        <a href={`${base}/contact`} class="btn btn-primary mt-8">
-          {p.meetupsCta} <Icon name="arrow" class="h-4 w-4" />
-        </a>
-      </div>
-      <div class="aspect-video w-full rounded-xl bg-muted/10 border border-bord/40 overflow-hidden" data-reveal style="--reveal-delay:140ms">
-        <img src="/images/generated/meetup.png" alt="Meetup Kiveclair" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+  <!-- Rencontres régulières -->
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-split">
+        <div data-reveal="left">
+          <h2 class="k-section-title">{p.meetupsTitle}</h2>
+          <p class="k-section-lead mt-5">{p.meetupsText}</p>
+          <div class="k-actions mt-8 flex flex-wrap gap-3">
+            <a href={`${base}/contact`} class="btn btn-primary">
+              {p.meetupsCta} <Icon name="arrowRight" />
+            </a>
+          </div>
+        </div>
+
+        <div class="kv-figure" data-reveal="right">
+          <img
+            src="/images/generated/meetup.png"
+            alt="Meetup Kiveclair"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Événements passés -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <h2 class="text-center font-title text-3xl font-bold lg:text-4xl" data-reveal>{p.pastTitle}</h2>
-    <div class="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      {past.map((e, i) => (
-        <article class="card-premium overflow-hidden group" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-          <div class="flex aspect-video items-center justify-center bg-surface/60 overflow-hidden relative">
-            <img src={e.image || "/images/generated/hero.png"} alt={e.titre} class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
-            <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent"></div>
-            <Icon name="calendar" class="absolute z-10 h-10 w-10 text-white/50 group-hover:scale-110 transition-transform duration-300" />
-          </div>
-          <div class="p-5">
-            <h3 class="font-title text-sm font-bold">{e.titre}</h3>
-            <p class="mt-1 text-xs text-muted">{e.desc}</p>
-          </div>
-        </article>
-      ))}
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <SectionHead center title={p.pastTitle} />
+
+      <div class="k-grid k-grid--4 mt-12">
+        {past.map((e, i) => (
+          <article
+            class="k-card k-card--interactive k-accent--neutral"
+            data-reveal
+            style={`--reveal-delay:${i * 90}ms`}
+          >
+            <div class="k-card__media">
+              <img
+                src={e.image || "/images/generated/hero.png"}
+                alt={e.titre}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div class="k-card__body">
+              <h3 class="k-card__title">{e.titre}</h3>
+              <p class="k-card__text">{e.desc}</p>
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   </section>
 </div>
+
+<style>
+  .kv-split {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .kv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  .kv-figure img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 1px solid rgb(var(--border-strong));
+    box-shadow: var(--k-shadow-2);
+  }
+</style>

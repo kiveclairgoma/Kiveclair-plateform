@@ -1,0 +1,45 @@
+---
+/**
+ * Page du pilier Artificial Intelligence — version anglaise
+ * (/en/piliers/intelligence-artificielle).
+ *
+ * Créée pendant le chantier SEO (liens morts depuis l'accueil EN).
+ */
+import Base from "../../../layouts/Base.astro";
+import { t } from "../../../i18n/utils";
+import PilierDetail from "../../../components/PilierDetail.astro";
+
+const lang = "en";
+const piliersData = t(lang, "piliers") as Record<string, any>;
+const ia = piliersData.list.find((p: any) => p.nom === "Artificial Intelligence");
+---
+
+<Base
+  lang="en"
+  title="Artificial intelligence training in DRC — Kiveclair"
+  description={ia.lede}
+  breadcrumbs={[
+    { name: "Home", path: "/en" },
+    { name: "Our pillars", path: "/en/piliers" },
+    { name: "Artificial Intelligence", path: "/en/piliers/intelligence-artificielle" },
+  ]}
+>
+  <PilierDetail
+    pilier={ia}
+    imageBg="/images/photo_2024-07-24_10-52-41 (2).jpg"
+    imageAlt="Artificial intelligence at Kiveclair"
+    visionTitle="Mastering AI"
+    cta={{ href: "https://media.kiveclair.com", label: "Read our AI watch" }}
+    accent="ia"
+    eyebrow="Pillar"
+    labels={{
+      vision: "The vision",
+      axes: "Key focus areas",
+      actionTitle: "Put it into practice",
+      actionText:
+        "Browse our tutorials, join our meetups or check the merchant map.",
+      actionEvents: "See the events",
+      actionAcademy: "Go to the Academy",
+    }}
+  />
+</Base>

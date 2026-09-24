@@ -1,0 +1,48 @@
+---
+/**
+ * Page du pilier Bitcoin — version anglaise (/en/piliers/bitcoin).
+ *
+ * Créée pendant le chantier SEO : les cartes piliers de la page d'accueil EN
+ * pointaient vers /en/piliers/bitcoin, /en/piliers/artificial-intelligence et
+ * /en/piliers/entrepreneurship — trois routes inexistantes (404).
+ * Le contenu anglais provient de `t("en", "piliers").list`, déjà traduit.
+ */
+import Base from "../../../layouts/Base.astro";
+import { t } from "../../../i18n/utils";
+import PilierDetail from "../../../components/PilierDetail.astro";
+
+const lang = "en";
+const piliersData = t(lang, "piliers") as Record<string, any>;
+const bitcoin = piliersData.list.find((p: any) => p.nom === "Bitcoin");
+---
+
+<Base
+  lang="en"
+  title="Bitcoin in DRC: wallets, Lightning and sovereign savings — Kiveclair"
+  description={bitcoin.lede}
+  breadcrumbs={[
+    { name: "Home", path: "/en" },
+    { name: "Our pillars", path: "/en/piliers" },
+    { name: "Bitcoin", path: "/en/piliers/bitcoin" },
+  ]}
+>
+  <PilierDetail
+    pilier={bitcoin}
+    imageBg="/images/photo_2024-07-24_10-52-40 (2).jpg"
+    imageAlt="Bitcoin at Kiveclair"
+    visionTitle="Why Bitcoin?"
+    cta={{ href: "/en/rejoindre", label: "Join the community" }}
+    accent="bitcoin"
+    eyebrow="Pillar"
+    labels={{
+      vision: "The vision",
+      axes: "Key focus areas",
+      actionTitle: "Put it into practice",
+      actionText:
+        "Browse our tutorials, join our meetups or check the merchant map.",
+      actionEvents: "See the events",
+      actionAcademy: "Go to the Academy",
+    }}
+    showAction
+  />
+</Base>

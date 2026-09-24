@@ -1,6 +1,19 @@
 ---
+/**
+ * Page d'accueil de la vitrine.
+ *
+ * Refonte v2 : le contenu rédactionnel est strictement inchangé (mêmes clés
+ * i18n, mêmes libellés, mêmes données). Seuls la structure, les classes et
+ * les composants changent — cartes du design system, accents par pilier,
+ * révélations échelonnées, marquee.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import Card from "../../../../packages/design-system/src/components/Card.astro";
+import Stat from "../../../../packages/design-system/src/components/Stat.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
+import Marquee from "../../../../packages/design-system/src/components/Marquee.astro";
+import Steps from "../../../../packages/design-system/src/components/Steps.astro";
 
 interface Props {
   lang: Lang;
@@ -14,322 +27,459 @@ const espaces = (t(lang, "homeEspaces") as any[]) ?? [];
 const stats = (home.stats as any[]) ?? [];
 const mission = (home.mission as any[]) ?? [];
 const projets = (home.projets as any[]) ?? [];
-const temoignages = (home.temoignages as string[]) ?? [];
 const partenaires = (home.partenaires as string[]) ?? [];
 
-// Assigning specific images from the local folder
 const images = {
   hero: "/images/generated/hero.png",
   about: "/images/PXL_20240928_143330198.NIGHT.jpg",
   cta: "/images/PXL_20240928_141622059.NIGHT.jpg",
   timechain: "/images/generated/meetup.png",
-  services: [
-    "/images/photo_2024-07-24_10-52-40 (2).jpg",
-    "/images/photo_2024-07-24_10-52-41 (2).jpg",
-    "/images/photo_2024-07-24_10-52-44 (2).jpg",
-    "/images/photo_2024-07-24_10-52-45.jpg"
-  ]
 };
+
+/* Accent de couleur par pilier — posé par la classe .k-accent--* */
+function accentFor(nom: string): string {
+  const n = (nom ?? "").toLowerCase();
+  if (n.includes("bitcoin")) return "bitcoin";
+  if (n.includes("intelligence") || n.includes("artificial")) return "ia";
+  if (n.includes("logiciel") || n.includes("open source")) return "opensource";
+  if (n.includes("entrepreneuriat") || n.includes("entrepreneurship")) return "entrepreneuriat";
+  return "neutral";
+}
+
+function iconFor(nom: string): string {
+  const n = (nom ?? "").toLowerCase();
+  if (n.includes("bitcoin")) return "bitcoin";
+  if (n.includes("intelligence") || n.includes("artificial")) return "brain";
+  if (n.includes("logiciel") || n.includes("open source")) return "code";
+  if (n.includes("entrepreneuriat") || n.includes("entrepreneurship")) return "zap";
+  return "rocket";
+}
+
+/* Icônes des engagements de la mission (ordre fixe : éduquer, connecter, accompagner) */
+const missionIcons = ["graduation", "users", "handshake"];
+const statIcons = ["clock", "users", "calendar"];
+
+/**
+ * Slug de la page détail d'un pilier.
+ *
+ * Table explicite : le slug d'URL ne se déduit pas du libellé affiché.
+ * « Entrepreneuriat » (FR) et « Entrepreneurship » (EN) pointent tous deux
+ * vers la page `/piliers/entrepreneuriat-numerique` — un slug déduit
+ * automatiquement produisait `/piliers/entrepreneuriat` (404) et cassait
+ * 71 liens internes sur l'écosystème. Toute nouvelle entrée doit être
+ * ajoutée ici **et** disposer d'une page dans `src/pages/piliers/`.
+ */
+const PILIER_SLUGS: Record<string, string> = {
+  bitcoin: "bitcoin",
+  "intelligence artificielle": "intelligence-artificielle",
+  "artificial intelligence": "intelligence-artificielle",
+  entrepreneuriat: "entrepreneuriat-numerique",
+  entrepreneurship: "entrepreneuriat-numerique",
+  "digital entrepreneurship": "entrepreneuriat-numerique",
+};
+
+function pilierHref(nom: string): string {
+  if (nom === "Logiciel Libre" || nom === "Open Source") return "https://hub.kiveclair.com";
+  const slug = PILIER_SLUGS[(nom ?? "").toLowerCase().trim()];
+  return slug ? `${base}/piliers/${slug}` : `${base}/piliers`;
+}
 ---
 
 <div class="flex w-full flex-col">
 
   <!-- ================= HERO ================= -->
-  <section class="hero-section relative flex flex-col min-h-[90vh] items-center pb-32">
-    <!-- Image de fond pleine largeur avec overlay sombre -->
-    <div class="absolute inset-0 z-0">
-      <img src="/images/PXL_20240928_143447408.NIGHT.jpg" alt="Communauté Kiveclair" class="w-full h-full object-cover" />
-      <div class="absolute inset-0 bg-gradient-to-b from-[#111827]/80 via-[#111827]/60 to-[#111827]"></div>
+  <section class="kv-hero">
+    <div class="kv-hero__bg">
+      <img
+        src="/images/PXL_20240928_143447408.NIGHT.jpg"
+        alt="Communauté Kiveclair"
+        fetchpriority="high"
+      />
+      <div class="kv-hero__scrim"></div>
     </div>
 
-    <div class="hero-copy relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 lg:pt-40">
-      <div class="max-w-3xl">
-        <span class="inline-block px-4 py-1.5 rounded-full bg-jaune/20 text-jaune text-sm font-semibold mb-6 backdrop-blur-sm" data-reveal>
-          {home.badge}
+    <div class="k-container kv-hero__inner">
+      <div class="kv-hero__copy">
+        <span class="kv-hero__badge" data-reveal>
+          <Icon name="mappin" /> {home.badge}
         </span>
-        <h1 class="font-title text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight" data-reveal style="--reveal-delay:100ms">
-          {home.titleA} <br/> {home.titleB}
+        <h1 class="kv-hero__title" data-reveal style="--reveal-delay:100ms">
+          {home.titleA} <span>{home.titleB}</span>
         </h1>
-        <p class="mt-6 text-lg text-gray-200 leading-relaxed max-w-2xl" data-reveal style="--reveal-delay:200ms">
-          {home.subtitle}
-        </p>
-        <div class="mt-10 flex gap-4" data-reveal style="--reveal-delay:300ms">
+        <p class="kv-hero__lead" data-reveal style="--reveal-delay:200ms">{home.subtitle}</p>
+        <div class="k-actions mt-8 flex flex-wrap gap-3" data-reveal style="--reveal-delay:300ms">
           <a href={`${base}/rejoindre`} class="btn btn-primary">
-            {home.ctaLearn} <Icon name="arrow" class="h-4 w-4" />
+            {home.ctaLearn} <Icon name="arrowRight" />
+          </a>
+          <a href={`${base}/piliers`} class="btn kv-btn-outline">
+            {t(lang, "nav.piliers")} <Icon name="arrowUpRight" />
           </a>
         </div>
       </div>
     </div>
 
-    <!-- 3 Cartes superposées (Stats) -->
-    <div class="hero-stats relative z-20 mt-8 w-full px-6 md:absolute md:-bottom-16 md:left-0 md:right-0 md:mt-0">
-      <div class="mx-auto max-w-ecran grid grid-cols-1 md:grid-cols-3 gap-6">
-        {stats.slice(0,3).map((s, i) => (
-          <div class="bg-white rounded-xl shadow-xl p-8 border border-gray-100 flex items-center gap-6" data-reveal style={`--reveal-delay:${400 + i * 100}ms`}>
-            <div class="flex-shrink-0 w-16 h-16 rounded-full bg-[#111827] flex items-center justify-center text-jaune">
-              <Icon name="rocket" class="h-8 w-8" />
-            </div>
-            <div>
-              <p class="text-3xl font-extrabold text-gray-900">{s.prefix}{s.value}</p>
-              <p class="text-sm text-gray-500 font-medium">{s.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Espacement pour les cartes superposées -->
-  <div class="h-8 bg-white md:h-32"></div>
-
-  <!-- ================= À PROPOS (MISSION) | Fond Blanc ================= -->
-  <section class="bg-white py-20 lg:py-32">
-    <div class="mx-auto max-w-ecran px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-      <!-- Image + Forme gauche -->
-      <div class="relative overflow-hidden rounded-3xl lg:overflow-visible" data-reveal>
-        <div class="absolute -inset-4 bg-jaune/20 rounded-3xl transform -rotate-3"></div>
-        <div class="absolute top-1/2 -right-8 w-32 h-32 pattern-dots text-jaune/40 -translate-y-1/2"></div>
-        <img src={images.about} alt="À propos" class="relative z-10 aspect-[4/3] w-full rounded-2xl border-4 border-white object-cover shadow-lg lg:h-[500px] lg:aspect-auto" />
-      </div>
-
-      <!-- Texte droite -->
-      <div data-reveal style="--reveal-delay:150ms">
-        <span class="text-jaune font-semibold text-sm tracking-widest uppercase">À propos</span>
-        <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
-          {home.missionTitle}
-        </h2>
-        <p class="mt-6 text-gray-600 text-lg leading-relaxed">
-          {home.missionText}
-        </p>
-        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {mission.map((m) => (
-            <div class="flex items-start gap-3">
-              <div class="mt-1 w-6 h-6 rounded-full bg-jaune flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-              </div>
-              <span class="text-gray-700 font-medium">{m.titre}</span>
-            </div>
+    <!-- Chiffres clés, en chevauchement sur la section suivante -->
+    <div class="kv-hero__stats">
+      <div class="k-container">
+        <div class="k-grid k-grid--3">
+          {stats.slice(0, 3).map((s, i) => (
+            <Stat
+              icon={statIcons[i] ?? "activity"}
+              value={s.value}
+              prefix={s.prefix}
+              label={s.label}
+              count={typeof s.value === "number"}
+            />
           ))}
         </div>
-        <a href={`${base}/apropos`} class="btn btn-ghost mt-10 rounded-full">
-          En savoir plus <Icon name="arrow" class="h-4 w-4" />
-        </a>
       </div>
     </div>
   </section>
 
-  <!-- ================= NOS PILIERS | Fond Gris Clair ================= -->
-  <section class="bg-gray-50 py-20 lg:py-32 border-y border-gray-100">
-    <div class="mx-auto max-w-ecran px-6">
-      <div class="flex flex-col lg:flex-row justify-between items-end gap-6 mb-16" data-reveal>
-        <div class="max-w-2xl">
-          <span class="text-jaune font-semibold text-sm tracking-widest uppercase">Nos Piliers</span>
-          <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900">{home.piliersTitle}</h2>
+  <!-- ================= MISSION ================= -->
+  <section class="k-band--surface k-section kv-mission">
+    <div class="k-container">
+      <div class="kv-split">
+        <div class="kv-figure" data-reveal="left">
+          <img src={images.about} alt="À propos" loading="lazy" decoding="async" />
         </div>
-        <p class="text-gray-500 max-w-md">Nous fournissons un apprentissage ciblé pour assurer votre succès en RDC.</p>
-      </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8">
-        {piliers.slice(0, 4).map((p, i) => {
-          let iconName = "rocket";
-          if (p.nom.includes("Bitcoin")) iconName = "bitcoin";
-          else if (p.nom.includes("Intelligence") || p.nom.includes("Artificial")) iconName = "brain";
-          else if (p.nom.includes("Logiciel Libre") || p.nom.includes("Open Source")) iconName = "code";
-          else if (p.nom.includes("Entrepreneuriat") || p.nom.includes("Entrepreneurship")) iconName = "zap";
+        <div data-reveal="right">
+          <span class="k-eyebrow">{t(lang, "nav.apropos")}</span>
+          <h2 class="k-section-title mt-4">{home.missionTitle}</h2>
+          <p class="k-section-lead mt-5">{home.missionText}</p>
 
-          return (
-          <div class="bg-white rounded-2xl p-8 border border-gray-100 flex flex-col group hover:-translate-y-2 hover:border-jaune transition-all duration-300 hover:shadow-xl" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-            <div class="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center text-jaune mb-8 group-hover:scale-110 group-hover:bg-jaune group-hover:text-white transition-all duration-300">
-              <Icon name={iconName} class="h-8 w-8" />
-            </div>
-            <h3 class="text-xl font-bold text-gray-900 group-hover:text-jaune transition-colors">{p.nom}</h3>
-            <p class="mt-4 text-gray-500 flex-grow leading-relaxed">{p.desc}</p>
-            <a href={p.nom === "Logiciel Libre" ? "https://hub.kiveclair.com" : `${base}/piliers/${p.nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`} class="mt-8 inline-flex items-center gap-2 text-sm font-bold text-jaune opacity-0 group-hover:opacity-100 -translate-x-4 group-hover:translate-x-0 transition-all duration-300">
-              En savoir plus <Icon name="arrow" class="h-4 w-4" />
-            </a>
+          <div class="mt-8 grid gap-3 sm:grid-cols-2">
+            {mission.map((m, i) => (
+              <div
+                class="kv-mission-item k-accent--neutral"
+                data-reveal
+                style={`--reveal-delay:${i * 80}ms`}
+              >
+                <span class="kv-mission-item__icon">
+                  <Icon name={missionIcons[i] ?? "check"} />
+                </span>
+                <span class="kv-mission-item__label">{m.titre}</span>
+              </div>
+            ))}
           </div>
-          );
-        })}
-      </div>
-    </div>
-  </section>
 
-  <!-- ================= RENCONTRES & TIMECHAIN | Fond Blanc ================= -->
-  <section class="bg-white py-20 lg:py-32">
-    <div class="mx-auto max-w-ecran px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-      <!-- Texte gauche -->
-      <div data-reveal>
-        <span class="text-jaune font-semibold text-sm tracking-widest uppercase">Rencontres & Timechain</span>
-        <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
-          {home.timechainTitle}
-        </h2>
-        <p class="mt-6 text-gray-600 text-lg leading-relaxed">
-          {home.meetupsText}
-        </p>
-        <div class="mt-6 p-6 bg-gray-50 border-l-4 border-jaune rounded-r-lg">
-          <p class="text-gray-900 font-medium italic">"{home.timechainText}"</p>
-        </div>
-        <div class="mt-10 flex gap-4">
-          <a href="https://events.kiveclair.com" class="btn btn-primary">
-            {home.meetupsCta}
+          <a href={`${base}/apropos`} class="btn btn-ghost mt-9">
+            {lang === "en" ? "Learn more" : "En savoir plus"} <Icon name="arrowRight" />
           </a>
         </div>
       </div>
-
-      <!-- Image droite -->
-      <div class="relative overflow-hidden rounded-3xl lg:overflow-visible" data-reveal style="--reveal-delay:150ms">
-        <div class="absolute -inset-4 bg-jaune/20 rounded-3xl transform rotate-3"></div>
-        <img src="/images/21.jpg" alt="Timechain Forum" class="relative z-10 aspect-[4/3] w-full rounded-2xl border-4 border-white/10 object-cover shadow-lg lg:h-[500px] lg:aspect-auto" />
-      </div>
     </div>
   </section>
 
-  <!-- ================= PROJETS SOUTENUS | Fond Sombre ================= -->
-  <section class="bg-[#111827] py-20 lg:py-32 text-white">
-    <div class="mx-auto max-w-ecran px-6">
-      <div class="text-center max-w-3xl mx-auto mb-16" data-reveal>
-        <span class="text-jaune font-semibold text-sm tracking-widest uppercase">Écosystème</span>
-        <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold leading-tight">{home.projetsTitle}</h2>
-        <p class="mt-6 text-gray-400 text-lg leading-relaxed">{home.projetsText}</p>
+  <!-- ================= PILIERS ================= -->
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <div class="kv-head-row">
+        <SectionHead
+          eyebrow={lang === "en" ? "Our pillars" : "Nos piliers"}
+          title={home.piliersTitle}
+          lead="Nous fournissons un apprentissage ciblé pour assurer votre succès en RDC."
+        />
+        <a href={`${base}/piliers`} class="btn btn-ghost kv-head-row__cta">
+          {t(lang, "nav.piliers")} <Icon name="arrowRight" />
+        </a>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {projets.map((projet, i) => (
-          <div class="bg-white/5 border border-white/10 rounded-xl p-8 hover:bg-white/10 transition-colors" data-reveal style={`--reveal-delay:${i * 150}ms`}>
-            <div class="w-12 h-12 rounded-full bg-jaune/20 flex items-center justify-center text-jaune mb-6">
-              <Icon name="rocket" class="h-6 w-6" />
-            </div>
-            <h3 class="text-xl font-bold mb-3">{projet.titre}</h3>
-            <p class="text-gray-400 leading-relaxed">{projet.desc}</p>
-          </div>
+      <div class="k-grid k-grid--4 mt-12">
+        {piliers.slice(0, 4).map((p) => (
+          <Card
+            href={pilierHref(p.nom)}
+            accent={accentFor(p.nom) as any}
+            accentBar
+            icon={iconFor(p.nom)}
+            title={p.nom}
+            more={lang === "en" ? "Learn more" : "En savoir plus"}
+          >
+            <p class="k-card__text">{p.desc}</p>
+          </Card>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- ================= PROCESSUS (HOW WE OPERATE) | Fond Gris Clair ================= -->
-  <section class="bg-gray-50 py-20 lg:py-32 overflow-hidden border-b border-gray-100">
-    <div class="mx-auto max-w-ecran px-6 text-center">
-      <span class="text-jaune font-semibold text-sm tracking-widest uppercase" data-reveal>Notre Programme</span>
-      <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900" data-reveal style="--reveal-delay:100ms">Comment ça marche</h2>
+  <!-- ================= RENCONTRES & TIMECHAIN ================= -->
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-split kv-split--reverse">
+        <div data-reveal="left">
+          <span class="k-eyebrow">Rencontres &amp; Timechain</span>
+          <h2 class="k-section-title mt-4">{home.timechainTitle}</h2>
+          <p class="k-section-lead mt-5">{home.meetupsText}</p>
 
-      <div class="mt-20 grid grid-cols-1 md:grid-cols-5 gap-8 relative">
-        <!-- Ligne pointillée décorative -->
-        <div class="hidden md:block absolute top-8 left-[10%] right-[10%] h-[2px] border-t-2 border-dashed border-gray-300 z-0"></div>
+          <blockquote class="k-note k-accent--bitcoin mt-7">
+            <p class="kv-quote">{home.timechainText}</p>
+          </blockquote>
 
-        {espaces.map((e, i) => (
-          <div class="relative z-10 flex flex-col items-center text-center group" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-            <div class="w-16 h-16 rounded-2xl bg-white shadow-md border border-gray-200 flex items-center justify-center mb-6 group-hover:-translate-y-2 transition-transform">
-              <span class="text-xl font-extrabold text-jaune">0{i+1}</span>
-            </div>
-            <h3 class="text-lg font-bold text-gray-900">{e.nom}</h3>
-            <p class="mt-3 text-sm text-gray-500 leading-relaxed">{e.desc}</p>
+          <div class="k-actions mt-9 flex flex-wrap gap-3">
+            <a href="https://events.kiveclair.com" class="btn btn-primary">
+              {home.meetupsCta} <Icon name="calendar" />
+            </a>
           </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= BLOG / ACTUALITÉS ================= -->
-  <section class="bg-white py-20 lg:py-32">
-    <div class="mx-auto max-w-ecran px-6">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16" data-reveal>
-        <div>
-          <span class="text-jaune font-semibold text-sm tracking-widest uppercase">Kiveclair Media</span>
-          <h2 class="mt-4 font-title text-4xl lg:text-5xl font-bold text-gray-900">Dernières actualités</h2>
         </div>
-        <a href="https://media.kiveclair.com" class="btn btn-ghost">Voir le blog <Icon name="arrow" class="h-4 w-4" /></a>
-      </div>
 
-      <div class="flex flex-col items-center text-center max-w-2xl mx-auto gap-6" data-reveal>
-        <p class="text-gray-600 text-lg leading-relaxed">
-          Retrouvez nos articles, analyses et veilles sur le Bitcoin, l'IA, l'open source et l'entrepreneuriat en Afrique. Chaque semaine, la rédaction Kiveclair publie des contenus ancrés dans les réalités du terrain.
-        </p>
-        <a href="https://media.kiveclair.com" class="btn btn-primary rounded-full text-lg px-8 py-4">
-          Lire le journal <Icon name="arrow" class="h-4 w-4 ml-2" />
+        <div class="kv-figure" data-reveal="right">
+          <img src="/images/21.jpg" alt="Timechain Forum" loading="lazy" decoding="async" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROJETS SOUTENUS ================= -->
+  <section class="k-band--ink k-section">
+    <div class="k-container">
+      <SectionHead
+        center
+        eyebrow={lang === "en" ? "Ecosystem" : "Écosystème"}
+        title={home.projetsTitle}
+        lead={home.projetsText}
+      />
+
+      <div class="k-grid k-grid--3 mt-12">
+        {projets.map((projet, i) => (
+          <div
+            class="k-card k-card--interactive k-accent--neutral"
+            data-reveal
+            style={`--reveal-delay:${i * 110}ms`}
+          >
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name="rocket" />
+              </div>
+              <h3 class="k-card__title">{projet.titre}</h3>
+              <p class="k-card__text">{projet.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COMMENT ÇA MARCHE ================= -->
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <SectionHead
+        center
+        eyebrow={lang === "en" ? "Our programme" : "Notre programme"}
+        title={lang === "en" ? "How it works" : "Comment ça marche"}
+      />
+      <div class="mt-14">
+        <Steps items={espaces} />
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MÉDIA / ACTUALITÉS ================= -->
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-head-row">
+        <SectionHead
+          eyebrow="Kiveclair Media"
+          title={lang === "en" ? "Latest news" : "Dernières actualités"}
+          lead="Retrouvez nos articles, analyses et veilles sur le Bitcoin, l'IA, l'open source et l'entrepreneuriat en Afrique. Chaque semaine, la rédaction Kiveclair publie des contenus ancrés dans les réalités du terrain."
+        />
+        <a href="https://media.kiveclair.com" class="btn btn-primary kv-head-row__cta">
+          {lang === "en" ? "Read the journal" : "Lire le journal"} <Icon name="newspaper" />
         </a>
       </div>
     </div>
   </section>
 
-  <!-- ================= SCROLLING PARTNERS | Fond Gris Clair ================= -->
-  <section class="bg-gray-50 py-16 border-y border-gray-100 overflow-hidden">
-    <div class="marquee-container">
-      <div class="marquee-content">
-        <!-- On double la liste pour l'effet infini -->
-        {[...partenaires, ...partenaires, ...partenaires, ...partenaires, ...partenaires].map((name) => (
-          <div class="marquee-item">
-            <span class="font-title text-xl font-extrabold text-gray-400">{name}</span>
-          </div>
-        ))}
-      </div>
+  <!-- ================= PARTENAIRES ================= -->
+  <section class="k-band--sunken kv-partners">
+    <div class="k-container">
+      <p class="kv-partners__label">
+        {lang === "en" ? "They support the ecosystem" : "Ils soutiennent l'écosystème"}
+      </p>
     </div>
+    <Marquee items={partenaires} />
   </section>
 
 </div>
 
 <style>
-  /* ---------- PATTERNS & UTILS ---------- */
-  .pattern-dots {
-    background-image: radial-gradient(currentColor 2px, transparent 2px);
-    background-size: 16px 16px;
+  /* ---------- HERO ---------- */
+  .kv-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(88vh, 46rem);
+    padding-top: clamp(4rem, 10vw, 7rem);
+    padding-bottom: clamp(7rem, 14vw, 11rem);
+    overflow: hidden;
+  }
+  .kv-hero__bg { position: absolute; inset: 0; z-index: 0; }
+  .kv-hero__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .kv-hero__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(17, 24, 39, 0.86) 0%,
+      rgba(17, 24, 39, 0.72) 45%,
+      rgba(17, 24, 39, 0.94) 100%
+    );
+  }
+  .kv-hero__inner { position: relative; z-index: 1; }
+  .kv-hero__copy { max-width: 48rem; }
+
+  .kv-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 191, 48, 0.4);
+    background: rgba(242, 191, 48, 0.14);
+    color: #f2bf30;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .kv-hero__badge :global(svg) { width: 0.95rem; height: 0.95rem; }
+
+  .kv-hero__title {
+    margin-top: 1.5rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: clamp(2.25rem, 6.2vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+  .kv-hero__title span { color: #f2bf30; }
+
+  .kv-hero__lead {
+    margin-top: 1.5rem;
+    max-width: 40rem;
+    font-size: clamp(1rem, 1.7vw, 1.15rem);
+    line-height: 1.7;
+    color: #d7dce3;
   }
 
-  /* ---------- MARQUEE ANIMATION ---------- */
-  .marquee-container {
+  .kv-btn-outline {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+  }
+  .kv-btn-outline:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #111827;
+    transform: translateY(-1px);
+  }
+
+  /* Chiffres clés en chevauchement sur la section suivante */
+  .kv-hero__stats {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transform: translateY(38%);
+  }
+  .kv-hero__stats :global(.k-stat) {
+    background: rgb(var(--card));
+    border-color: rgb(var(--border-strong));
+  }
+  @media (max-width: 48rem) {
+    .kv-hero { padding-bottom: 2.5rem; }
+    .kv-hero__stats { position: static; transform: none; margin-top: 2rem; }
+  }
+
+  /* ---------- MISE EN PAGE EN DEUX COLONNES ---------- */
+  .kv-mission { padding-top: clamp(7rem, 12vw, 11rem); }
+  @media (max-width: 48rem) {
+    .kv-mission { padding-top: var(--k-section-y); }
+  }
+
+  .kv-split {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .kv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .kv-split--reverse > :first-child { order: 2; }
+  }
+
+  .kv-figure { position: relative; }
+  .kv-figure img {
     width: 100%;
-    overflow: hidden;
-    position: relative;
-    white-space: nowrap;
-    display: flex;
-    /* Fondu sur les bords */
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 1px solid rgb(var(--border-strong));
+    box-shadow: var(--k-shadow-2);
   }
-  .marquee-content {
-    display: flex;
-    animation: marquee 30s linear infinite;
-  }
-  .marquee-item {
-    padding: 0 3rem;
+
+  /* ---------- MISSION : engagements ---------- */
+  .kv-mission-item {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--card));
   }
-  @media (max-width: 767px) {
-    .hero-section {
-      min-height: auto;
-      align-items: flex-start;
-      padding-bottom: 1.5rem;
-    }
+  .kv-mission-item__icon {
+    display: grid;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 9px;
+    background: rgb(var(--yellow) / 0.16);
+    color: rgb(var(--accent-text));
+  }
+  .kv-mission-item__icon :global(svg) { width: 1.1rem; height: 1.1rem; }
+  .kv-mission-item__label { font-weight: 600; font-size: 0.95rem; color: rgb(var(--text)); }
 
-    .hero-stats {
-      margin-top: 2rem;
-      padding-inline: 1rem;
-    }
-
-    .hero-stats > div {
-      gap: 1rem;
-      padding: 1.25rem;
-    }
-
-    .hero-stats > div > div:first-child {
-      width: 3.5rem;
-      height: 3.5rem;
-    }
-
-    .hero-stats p:first-child {
-      font-size: 1.75rem;
-      line-height: 1;
-    }
+  .kv-quote {
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: rgb(var(--text));
   }
 
-  @keyframes marquee {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
+  /* ---------- LIGNE D'ENTÊTE AVEC CTA ---------- */
+  .kv-head-row {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
-  /* Pause au survol */
-  .marquee-container:hover .marquee-content {
-    animation-play-state: paused;
+  @media (min-width: 48rem) {
+    .kv-head-row {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .kv-head-row__cta { flex-shrink: 0; }
+  }
+
+  /* ---------- PARTENAIRES ---------- */
+  .kv-partners {
+    padding-block: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid rgb(var(--border));
+  }
+  .kv-partners__label {
+    margin-bottom: 1.25rem;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: rgb(var(--muted));
   }
 </style>

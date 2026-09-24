@@ -1,0 +1,47 @@
+---
+/**
+ * Page du pilier Digital Entrepreneurship — version anglaise
+ * (/en/piliers/entrepreneuriat-numerique).
+ *
+ * Créée pendant le chantier SEO (liens morts depuis l'accueil EN).
+ * Le slug reste celui du FR pour garder une URL unique par contenu
+ * et des alternances `hreflang` fiables.
+ */
+import Base from "../../../layouts/Base.astro";
+import { t } from "../../../i18n/utils";
+import PilierDetail from "../../../components/PilierDetail.astro";
+
+const lang = "en";
+const piliersData = t(lang, "piliers") as Record<string, any>;
+const entre = piliersData.list.find((p: any) => p.nom === "Digital Entrepreneurship");
+---
+
+<Base
+  lang="en"
+  title="Digital entrepreneurship in DRC — Kiveclair"
+  description={entre.lede}
+  breadcrumbs={[
+    { name: "Home", path: "/en" },
+    { name: "Our pillars", path: "/en/piliers" },
+    { name: "Digital Entrepreneurship", path: "/en/piliers/entrepreneuriat-numerique" },
+  ]}
+>
+  <PilierDetail
+    pilier={entre}
+    imageBg="/images/photo_2024-07-24_10-52-45.jpg"
+    imageAlt="Digital entrepreneurship at Kiveclair"
+    visionTitle="Build and innovate"
+    cta={{ href: "https://events.kiveclair.com", label: "Join a hackathon" }}
+    accent="entrepreneuriat"
+    eyebrow="Pillar"
+    labels={{
+      vision: "The vision",
+      axes: "Key focus areas",
+      actionTitle: "Put it into practice",
+      actionText:
+        "Browse our tutorials, join our meetups or check the merchant map.",
+      actionEvents: "See the events",
+      actionAcademy: "Go to the Academy",
+    }}
+  />
+</Base>

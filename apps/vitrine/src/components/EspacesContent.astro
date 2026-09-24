@@ -1,6 +1,11 @@
 ---
+/**
+ * Page « Espaces » — les cinq sous-domaines de l'écosystème.
+ * Refonte v2 : cartes à accent dérivé de la couleur de pilier fournie par
+ * les données, tuile d'icône, affordance visible.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 interface Props {
   lang: Lang;
@@ -9,19 +14,50 @@ const { lang } = Astro.props;
 
 const e = (t(lang, "espaces") as Record<string, any>) ?? {};
 const list = (e.list as any[]) ?? [];
+
+/* Couleur de pilier (donnée) -> accent du design system */
+const ACCENT_BY_COLOR: Record<string, string> = {
+  "#F2BF30": "bitcoin",
+  "#7C8CF8": "ia",
+  "#00AF91": "opensource",
+  "#FF8A5B": "entrepreneuriat",
+};
+
+const ICON_BY_NAME: Record<string, string> = {
+  Academy: "graduation",
+  "Open Hub": "box",
+  Community: "users",
+  Events: "calendar",
+  Media: "newspaper",
+};
+
+function accentFor(color: string): string {
+  return ACCENT_BY_COLOR[(color ?? "").toUpperCase()] ?? "neutral";
+}
 ---
 
-<div class="mx-auto max-w-ecran px-6 pb-24">
-  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    {list.map((es, i) => (
-      <a href={es.url} class="card-premium group flex flex-col p-7" data-reveal style={`--reveal-delay:${i * 90}ms`}>
-        <span class="inline-block h-1.5 w-10 rounded-full" style={`background:${es.pilier}`}></span>
-        <h2 class="mt-5 font-title text-xl font-bold">{es.nom}</h2>
-        <p class="mt-3 flex-grow text-sm leading-relaxed text-muted">{es.desc}</p>
-        <span class="mt-6 inline-flex items-center gap-2 font-title text-sm font-semibold text-jaune">
-          Explorer <Icon name="arrow" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-        </span>
-      </a>
-    ))}
+<div class="k-band--surface k-section">
+  <div class="k-container">
+    <div class="k-grid k-grid--3">
+      {list.map((es, i) => (
+        <a
+          href={es.url}
+          class={`k-card k-card--interactive k-card--accent k-accent--${accentFor(es.pilier)}`}
+          data-reveal
+          style={`--reveal-delay:${i * 90}ms`}
+        >
+          <div class="k-card__body">
+            <div class="k-card__icon">
+              <Icon name={ICON_BY_NAME[es.nom] ?? "grid"} />
+            </div>
+            <h2 class="k-card__title">{es.nom}</h2>
+            <p class="k-card__text">{es.desc}</p>
+            <span class="k-card__more">
+              {lang === "en" ? "Explore" : "Explorer"} <Icon name="arrowRight" />
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
   </div>
 </div>

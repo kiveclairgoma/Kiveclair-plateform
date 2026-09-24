@@ -1,0 +1,249 @@
+---
+/**
+ * Gabarit de page « pilier » — factorise les trois pages Bitcoin, IA et
+ * Entrepreneuriat, qui étaient dupliquées à ~95 % (97 / 83 / 83 lignes).
+ *
+ * Le contenu textuel reste fourni par chaque page : ce gabarit ne fait que
+ * la mise en page. Aucun libellé n'est inventé ici.
+ */
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
+
+interface Props {
+  /** Données du pilier issues de `t(lang, "piliers").list`. */
+  pilier: { nom: string; lede: string; texte: string; points: string[] };
+  /** Image de fond du héros. */
+  imageBg: string;
+  /** Texte alternatif de l'image de héros. */
+  imageAlt: string;
+  /** Titre du bloc « vision ». */
+  visionTitle: string;
+  /** Appel à l'action principal du bloc vision. */
+  cta: { href: string; label: string };
+  /** Accent de couleur du pilier. */
+  accent: "bitcoin" | "ia" | "opensource" | "entrepreneuriat";
+  /** Bloc « Passez à la pratique » — présent uniquement sur la page Bitcoin. */
+  showAction?: boolean;
+  /** Libellé du sur-titre. */
+  eyebrow?: string;
+  /**
+   * Libellés de structure du gabarit.
+   * Les valeurs par défaut sont celles des pages FR (sortie inchangée) ;
+   * les pages EN les surchargent explicitement.
+   */
+  labels?: {
+    vision?: string;
+    axes?: string;
+    actionTitle?: string;
+    actionText?: string;
+    actionEvents?: string;
+    actionAcademy?: string;
+  };
+}
+
+const {
+  pilier,
+  imageBg,
+  imageAlt,
+  visionTitle,
+  cta,
+  accent,
+  showAction = false,
+  eyebrow = "Pilier",
+  labels = {},
+} = Astro.props;
+
+/* Libellé fixe du sur-titre du bloc vision — identique sur les trois pages. */
+const visionLabel = labels.vision ?? "La vision";
+const axesLabel = labels.axes ?? "Axes principaux";
+const actionTitle = labels.actionTitle ?? "Passez à la pratique";
+const actionText =
+  labels.actionText ??
+  "Découvrez nos tutoriels, participez à nos rencontres ou consultez la carte des commerçants.";
+const actionEvents = labels.actionEvents ?? "Voir les événements";
+const actionAcademy = labels.actionAcademy ?? "Accéder à l'Academy";
+---
+
+<div class={`flex w-full flex-col k-accent--${accent}`}>
+
+  <!-- ================= HERO ================= -->
+  <section class="kv-pilier-hero">
+    <div class="kv-pilier-hero__bg">
+      <img src={imageBg} alt={imageAlt} fetchpriority="high" />
+      <div class="kv-pilier-hero__scrim"></div>
+    </div>
+
+    <div class="k-container kv-pilier-hero__inner">
+      <span class="kv-pilier-hero__badge" data-reveal>{eyebrow}</span>
+      <h1 class="kv-pilier-hero__title" data-reveal style="--reveal-delay:100ms">
+        {pilier.nom}
+      </h1>
+      <p class="kv-pilier-hero__lead" data-reveal style="--reveal-delay:200ms">
+        {pilier.lede}
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= VISION ================= -->
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-split">
+        <div data-reveal="left">
+          <span class="k-eyebrow">{visionLabel}</span>
+          <h2 class="k-section-title mt-4">{visionTitle}</h2>
+          <p class="k-section-lead mt-5">{pilier.texte}</p>
+          <div class="k-actions mt-9 flex flex-wrap gap-3">
+            <a href={cta.href} class="btn btn-primary">
+              {cta.label} <Icon name="arrowRight" />
+            </a>
+          </div>
+        </div>
+
+        <div class="kv-panel" data-reveal="right">
+          <h3 class="kv-panel__title">{axesLabel}</h3>
+          <ul class="kv-panel__list">
+            {pilier.points.map((pt: string) => (
+              <li class="kv-panel__item">
+                <span class="kv-panel__mark">
+                  <Icon name="check" />
+                </span>
+                <span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PASSER À LA PRATIQUE ================= -->
+  {showAction && (
+    <section class="k-band--sunken k-section--tight">
+      <div class="k-container">
+        <div class="kv-action" data-reveal>
+          <h2 class="k-section-title">{actionTitle}</h2>
+          <p class="k-section-lead mx-auto mt-4">
+            {actionText}
+          </p>
+          <div class="k-actions mt-8 flex flex-wrap justify-center gap-3">
+            <a href="https://events.kiveclair.com" class="btn btn-primary">{actionEvents}</a>
+            <a href="https://academy.kiveclair.com" class="btn btn-ghost">{actionAcademy}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+</div>
+
+<style>
+  /* ---------- HERO ---------- */
+  .kv-pilier-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 58vh;
+    padding-top: clamp(4rem, 9vw, 6rem);
+    padding-bottom: clamp(3.5rem, 7vw, 5rem);
+    overflow: hidden;
+  }
+  .kv-pilier-hero__bg { position: absolute; inset: 0; z-index: 0; }
+  .kv-pilier-hero__bg img { width: 100%; height: 100%; object-fit: cover; }
+  .kv-pilier-hero__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(17, 24, 39, 0.88) 0%,
+      rgba(17, 24, 39, 0.76) 55%,
+      rgba(17, 24, 39, 0.9) 100%
+    );
+  }
+  .kv-pilier-hero__inner { position: relative; z-index: 1; text-align: center; }
+
+  .kv-pilier-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 191, 48, 0.4);
+    background: rgba(242, 191, 48, 0.14);
+    color: #f2bf30;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .kv-pilier-hero__title {
+    margin-top: 1.5rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+  }
+  .kv-pilier-hero__lead {
+    margin: 1.5rem auto 0;
+    max-width: 46rem;
+    font-size: clamp(1.05rem, 1.9vw, 1.25rem);
+    line-height: 1.7;
+    color: #d7dce3;
+  }
+
+  /* ---------- DEUX COLONNES ---------- */
+  .kv-split {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .kv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  /* ---------- PANNEAU « AXES PRINCIPAUX » ---------- */
+  .kv-panel {
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid rgb(var(--border-strong));
+    border-radius: 16px;
+    background: rgb(var(--card));
+    box-shadow: var(--k-shadow-2);
+  }
+  .kv-panel__title {
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: rgb(var(--text));
+  }
+  .kv-panel__list {
+    display: grid;
+    gap: 1.25rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kv-panel__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    font-size: 0.975rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: rgb(var(--muted));
+  }
+  .kv-panel__mark {
+    display: grid;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.05rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(var(--k-accent-tint) / 0.2);
+    color: rgb(var(--k-accent-text));
+  }
+  .kv-panel__mark :global(svg) { width: 0.85rem; height: 0.85rem; stroke-width: 3; }
+
+  /* ---------- ACTION ---------- */
+  .kv-action { text-align: center; max-width: 44rem; margin-inline: auto; }
+</style>

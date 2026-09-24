@@ -1,27 +1,97 @@
 ---
-// En-tête de page réutilisable avec image de fond
+/**
+ * En-tête de page réutilisable — image de fond, sur-titre, H1, chapô.
+ * Refonte v2 : structure et rythme normalisés sur le design system.
+ */
 interface Props {
   title: string;
   intro?: string;
   image?: string;
+  /** Sur-titre optionnel affiché au-dessus du H1. */
+  eyebrow?: string;
 }
-const { title, intro, image = "/images/generated/hero.png" } = Astro.props;
+const { title, intro, image = "/images/generated/hero.png", eyebrow } = Astro.props;
 ---
 
-<section class="relative flex min-h-[50vh] items-center pb-16">
-  <div class="absolute inset-0 z-0">
-    <img src={image} alt="Background" class="w-full h-full object-cover" />
-    <div class="absolute inset-0 bg-gray-900/80"></div>
+<section class="kv-pagehero">
+  <div class="kv-pagehero__bg">
+    <img src={image} alt="" aria-hidden="true" fetchpriority="high" />
+    <div class="kv-pagehero__scrim"></div>
   </div>
 
-  <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-32 text-center lg:pt-40">
-    <h1 class="font-title text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight" data-reveal>
+  <div class="k-container kv-pagehero__inner">
+    {eyebrow && (
+      <span class="kv-pagehero__eyebrow" data-reveal>{eyebrow}</span>
+    )}
+    <h1 class="kv-pagehero__title" data-reveal style={eyebrow ? "--reveal-delay:80ms" : undefined}>
       {title}
     </h1>
     {intro && (
-      <p class="mt-6 text-lg sm:text-xl text-gray-300 leading-relaxed max-w-3xl mx-auto" data-reveal style="--reveal-delay:100ms">
+      <p class="kv-pagehero__lead" data-reveal style="--reveal-delay:160ms">
         {intro}
       </p>
     )}
   </div>
 </section>
+
+<style>
+  .kv-pagehero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 46vh;
+    padding-top: clamp(4rem, 9vw, 6rem);
+    padding-bottom: clamp(3rem, 6vw, 4.5rem);
+    overflow: hidden;
+  }
+  .kv-pagehero__bg { position: absolute; inset: 0; z-index: 0; }
+  .kv-pagehero__bg img { width: 100%; height: 100%; object-fit: cover; }
+  .kv-pagehero__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(17, 24, 39, 0.9) 0%,
+      rgba(17, 24, 39, 0.78) 60%,
+      rgba(17, 24, 39, 0.88) 100%
+    );
+  }
+  .kv-pagehero__inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .kv-pagehero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 191, 48, 0.4);
+    background: rgba(242, 191, 48, 0.14);
+    color: #f2bf30;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .kv-pagehero__title {
+    margin-inline: auto;
+    max-width: 52rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: clamp(2rem, 5.2vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+    text-wrap: balance;
+  }
+  .kv-pagehero__eyebrow + .kv-pagehero__title { margin-top: 1.25rem; }
+  .kv-pagehero__lead {
+    margin: 1.5rem auto 0;
+    max-width: 46rem;
+    font-size: clamp(1rem, 1.7vw, 1.15rem);
+    line-height: 1.7;
+    color: #d7dce3;
+  }
+</style>

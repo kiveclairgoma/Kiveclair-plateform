@@ -1,6 +1,12 @@
 ---
+/**
+ * Page « Ressources » — bibliothèque, tutoriels, vidéos.
+ * Refonte v2 : bandes alternées, cartes à tuile d'icône, révélations échelonnées.
+ * Contenu (clés i18n `ressources.*`) strictement inchangé.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -15,42 +21,54 @@ const tutos = (r.tutos as string[]) ?? [];
 <div class="flex flex-col">
 
   <!-- Bibliothèque -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="max-w-3xl" data-reveal>
-      <div class="flex items-center gap-3">
-        <Icon name="book" class="h-8 w-8 text-jaune" />
-        <h2 class="font-title text-3xl font-bold lg:text-4xl">{r.biblioTitle}</h2>
-      </div>
-      <p class="mt-5 leading-relaxed text-muted">{r.biblioText}</p>
-    </div>
-    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-      {books.map((b, i) => (
-        <div class="card-premium p-6" data-reveal style={`--reveal-delay:${i * 100}ms`}>
-          <div class="mb-4 flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-surface/60">
-            <Icon name="book" class="h-12 w-12 text-muted/30" />
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <SectionHead
+        eyebrow={lang === "en" ? "Library" : "Bibliothèque"}
+        title={r.biblioTitle}
+        lead={r.biblioText}
+      />
+
+      <div class="k-grid k-grid--3 mt-12">
+        {books.map((b, i) => (
+          <div
+            class="k-card k-card--interactive k-accent--neutral"
+            data-reveal
+            style={`--reveal-delay:${i * 100}ms`}
+          >
+            <div class="kv-book">
+              <Icon name="book" />
+            </div>
+            <div class="k-card__body">
+              <h3 class="k-card__title">{b.titre}</h3>
+              <p class="k-card__text">{b.desc}</p>
+            </div>
           </div>
-          <h3 class="font-title text-base font-bold">{b.titre}</h3>
-          <p class="mt-1 text-sm text-muted">{b.desc}</p>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   </section>
 
   <!-- Tutoriels -->
-  <section class="border-y border-bord/60 bg-surface/50">
-    <div class="mx-auto w-full max-w-ecran px-6 py-16">
-      <div class="max-w-3xl" data-reveal>
-        <div class="flex items-center gap-3">
-          <Icon name="file" class="h-8 w-8 text-jaune" />
-          <h2 class="font-title text-3xl font-bold lg:text-4xl">{r.tutosTitle}</h2>
-        </div>
-        <p class="mt-4 text-muted">{r.tutosText}</p>
-      </div>
-      <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+  <section class="k-band--sunken k-section">
+    <div class="k-container">
+      <SectionHead
+        eyebrow={lang === "en" ? "Tutorials" : "Tutoriels"}
+        title={r.tutosTitle}
+        lead={r.tutosText}
+      />
+
+      <div class="kv-tutos mt-10">
         {tutos.map((tuto, i) => (
-          <div class="card-premium flex items-center gap-3 p-4" data-reveal style={`--reveal-delay:${(i % 4) * 90}ms`}>
-            <Icon name="arrow" class="h-4 w-4 shrink-0 text-jaune" />
-            <span class="text-sm font-medium">{tuto}</span>
+          <div
+            class="kv-tuto"
+            data-reveal
+            style={`--reveal-delay:${(i % 6) * 70}ms`}
+          >
+            <span class="kv-tuto__mark">
+              <Icon name="arrowRight" />
+            </span>
+            <span class="kv-tuto__label">{tuto}</span>
           </div>
         ))}
       </div>
@@ -58,14 +76,83 @@ const tutos = (r.tutos as string[]) ?? [];
   </section>
 
   <!-- Vidéos -->
-  <section class="mx-auto w-full max-w-ecran px-6 py-16">
-    <div class="mx-auto max-w-2xl text-center" data-reveal>
-      <Icon name="play" class="mx-auto h-14 w-14 text-jaune" />
-      <h2 class="mt-5 font-title text-3xl font-bold lg:text-4xl">{r.videosTitle}</h2>
-      <p class="mt-4 text-muted">{r.videosText}</p>
-      <a href="https://www.facebook.com/profile.php?id=61592445298476" target="_blank" rel="noopener noreferrer" class="btn btn-primary mt-8">
-        {r.videosCta} <Icon name="arrow" class="h-4 w-4" />
-      </a>
+  <section class="k-band--surface k-section">
+    <div class="k-container">
+      <div class="kv-center" data-reveal>
+        <div class="kv-center__icon">
+          <Icon name="play" />
+        </div>
+        <h2 class="k-section-title mt-6">{r.videosTitle}</h2>
+        <p class="k-section-lead mx-auto mt-4">{r.videosText}</p>
+        <div class="k-actions mt-8 flex justify-center">
+          <a
+            href="https://www.facebook.com/profile.php?id=61592445298476"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+          >
+            {r.videosCta} <Icon name="external" />
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 </div>
+
+<style>
+  .kv-book {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 4;
+    border-radius: 15px 15px 0 0;
+    background: rgb(var(--sunken));
+    border-bottom: 1px solid rgb(var(--border));
+    color: rgb(var(--muted));
+  }
+  .kv-book :global(svg) { width: 2.75rem; height: 2.75rem; opacity: 0.45; }
+
+  .kv-tutos {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  .kv-tuto {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid rgb(var(--border));
+    border-radius: 12px;
+    background: rgb(var(--card));
+    transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kv-tuto:hover { border-color: rgb(var(--yellow)); transform: translateX(3px); }
+  }
+  .kv-tuto__mark {
+    display: grid;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(var(--yellow) / 0.16);
+    color: rgb(var(--accent-text));
+  }
+  .kv-tuto__mark :global(svg) { width: 0.9rem; height: 0.9rem; }
+  .kv-tuto__label { font-size: 0.925rem; font-weight: 500; color: rgb(var(--text)); }
+
+  .kv-center { text-align: center; }
+  .kv-center__icon {
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin-inline: auto;
+    place-items: center;
+    border-radius: 16px;
+    background: rgb(var(--ink));
+    color: rgb(var(--yellow));
+  }
+  .kv-center__icon :global(svg) { width: 2rem; height: 2rem; }
+</style>

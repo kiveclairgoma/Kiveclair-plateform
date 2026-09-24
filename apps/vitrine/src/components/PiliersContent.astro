@@ -1,6 +1,13 @@
 ---
+/**
+ * Page « Piliers » — quatre domaines d'action.
+ * Refonte v2 : chaque pilier devient une carte à accent, avec tuile d'icône,
+ * points clés en liste vérifiée et révélations échelonnées.
+ * Le contenu (clés i18n `piliers.*`) est strictement inchangé.
+ */
 import { t, type Lang } from "../i18n/utils";
-import Icon from "./Icon.astro";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import SectionHead from "../../../../packages/design-system/src/components/SectionHead.astro";
 
 interface Props {
   lang: Lang;
@@ -10,38 +17,133 @@ const { lang } = Astro.props;
 const p = (t(lang, "piliers") as Record<string, any>) ?? {};
 const list = (p.list as any[]) ?? [];
 const icons = ["bitcoin", "brain", "code", "rocket"];
+const accents = ["bitcoin", "ia", "opensource", "entrepreneuriat"];
 ---
 
-<div class="mx-auto max-w-ecran px-6 pb-24">
-  <div class="space-y-8">
-    {list.map((pil, i) => (
-      <section class="card-premium grid gap-8 p-8 lg:p-12 md:grid-cols-[240px_1fr]" data-reveal>
-        <div>
-          <div class="icon-chip" style={`--chip:${pil.couleur}`}>
-            <Icon name={icons[i % icons.length]} class="h-7 w-7" />
+<div class="k-band--surface k-section">
+  <div class="k-container">
+    <div class="kv-stack">
+      {list.map((pil, i) => (
+        <section
+          class={`k-card kv-pilier k-accent--${accents[i % accents.length]}`}
+          data-reveal
+          style={`--reveal-delay:${i * 80}ms`}
+        >
+          <div class="k-card__body kv-pilier__body">
+            <div class="kv-pilier__aside">
+              <div class="k-card__icon">
+                <Icon name={icons[i % icons.length]} />
+              </div>
+              <h2 class="kv-pilier__title">{pil.nom}</h2>
+              <span class="kv-pilier__rule" style={`background:${pil.couleur}`}></span>
+            </div>
+
+            <div class="kv-pilier__main">
+              <div class="kv-pilier__col">
+                <p class="kv-pilier__lede">{pil.lede}</p>
+                <p class="k-card__text">{pil.texte}</p>
+                <ul class="kv-check">
+                  {pil.points.map((pt: string) => (
+                    <li class="kv-check__item">
+                      <span class="kv-check__mark">
+                        <Icon name="check" />
+                      </span>
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div class="kv-pilier__media" aria-hidden="true">
+                <Icon name="image" />
+                <span class="sr-only">Image placeholder</span>
+              </div>
+            </div>
           </div>
-          <h2 class="mt-5 font-title text-2xl font-bold lg:text-3xl">{pil.nom}</h2>
-          <span class="mt-4 block h-1.5 w-14 rounded-full" style={`background:${pil.couleur}`}></span>
-        </div>
-        <div class="grid lg:grid-cols-2 gap-8 items-start">
-          <div>
-            <p class="text-xl font-medium leading-relaxed text-text">{pil.lede}</p>
-            <p class="mt-4 leading-relaxed text-muted">{pil.texte}</p>
-            <ul class="mt-6 space-y-3">
-              {pil.points.map((pt: string) => (
-                <li class="flex items-start gap-3">
-                  <Icon name="check" class="mt-0.5 h-5 w-5 shrink-0 text-teal" />
-                  <span class="text-muted">{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div class="aspect-video w-full rounded-xl bg-muted/10 border border-bord/40 flex items-center justify-center lg:mt-0 mt-6">
-            <Icon name="image" class="h-8 w-8 text-muted/50" />
-            <span class="sr-only">Image placeholder</span>
-          </div>
-        </div>
-      </section>
-    ))}
+        </section>
+      ))}
+    </div>
   </div>
 </div>
+
+<style>
+  .kv-stack { display: flex; flex-direction: column; gap: clamp(1.5rem, 3vw, 2.25rem); }
+
+  .kv-pilier__body {
+    display: grid;
+    gap: clamp(1.5rem, 3.5vw, 3rem);
+    grid-template-columns: minmax(0, 1fr);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  @media (min-width: 64rem) {
+    .kv-pilier__body { grid-template-columns: 15rem minmax(0, 1fr); }
+  }
+
+  .kv-pilier__title {
+    margin-top: 1.25rem;
+    font-family: "Outfit", system-ui, sans-serif;
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: rgb(var(--text));
+  }
+  .kv-pilier__rule {
+    display: block;
+    width: 3.5rem;
+    height: 6px;
+    margin-top: 1rem;
+    border-radius: 999px;
+  }
+
+  .kv-pilier__main {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .kv-pilier__main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  .kv-pilier__lede {
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: rgb(var(--text));
+  }
+  .kv-pilier__lede + .k-card__text { margin-top: 1rem; }
+
+  .kv-check { margin-top: 1.5rem; display: grid; gap: 0.75rem; padding: 0; list-style: none; }
+  .kv-check__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: rgb(var(--muted));
+  }
+  .kv-check__mark {
+    display: grid;
+    flex-shrink: 0;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.1rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgb(var(--k-accent-tint) / 0.18);
+    color: rgb(var(--k-accent-text));
+  }
+  .kv-check__mark :global(svg) { width: 0.8rem; height: 0.8rem; stroke-width: 3; }
+
+  .kv-pilier__media {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    border: 1px dashed rgb(var(--border-strong));
+    background: rgb(var(--sunken));
+    color: rgb(var(--muted));
+  }
+  .kv-pilier__media :global(svg) { width: 2rem; height: 2rem; opacity: 0.5; }
+</style>
