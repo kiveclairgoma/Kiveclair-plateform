@@ -1,5 +1,9 @@
+# robots.txt — Kiveclair Media (media.kiveclair.com)
+
 User-agent: *
 Allow: /
 
-# Sitemap
+# Routes techniques : jamais indexables.
+Disallow: /api/
+
 Sitemap: https://media.kiveclair.com/sitemap.xml
