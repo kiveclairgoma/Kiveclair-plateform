@@ -16,6 +16,17 @@ import "@kiveclair/design-system/styles/premium.css";
 import "@kiveclair/design-system/styles/layout.css";
 import Icon from "../components/Icon.astro";
 import ChatwootWidget from "../components/ChatwootWidget.astro";
+import {
+  absoluteUrl,
+  breadcrumbSchema,
+  defaultOgImage,
+  jsonLdString,
+  languageAlternates,
+  organisationSchema,
+  websiteSchema,
+  SPACE_NAMES,
+  type SpaceId,
+} from "../seo";
 
 export interface NavItem {
   key?: string;
@@ -51,12 +62,62 @@ interface Props {
   logoSrcDark?: string;
   /** Identifiant de mesure d'audience (umami). */
   analyticsId?: string;
+
   /** Applique le thème sombre à la racine. */
   dark?: boolean;
   /** Classes supplémentaires sur <body>. */
   bodyClass?: string;
+  /**
+   * Classes du conteneur principal.
+   *
+   * Par défaut, `<main>` est un bloc pleine largeur : les composants de contenu
+   * apportent eux-mêmes leur `.k-container` (80 rem + gouttière fluide). C'est
+   * le réglage de la vitrine.
+   *
+   * Les espaces dont certaines pages n'ont pas de conteneur propre peuvent
+   * passer `mainClass="k-main-pad"` pour obtenir une gouttière de sécurité.
+   */
+  mainClass?: string;
   /** Largeur maximale du contenu principal. */
   wide?: boolean;
+
+  /* ------------------------------------------------------------------ */
+  /* SEO — émis automatiquement par ce layout pour les 6 espaces.        */
+  /* ------------------------------------------------------------------ */
+
+  /** Identifiant de l'espace, pour le `site_name` et l'image OG par défaut. */
+  spaceId?: SpaceId;
+  /** URL canonique absolue. Par défaut : l'URL courante sur `Astro.site`. */
+  canonical?: string;
+  /** Contenu de `<meta name="robots">`. `noindex` force la désindexation. */
+  robots?: string;
+  /** Passe la page en `noindex, nofollow` (pages privées, résultats de recherche…). */
+  noindex?: boolean;
+  /** Image de partage (chemin relatif ou URL absolue). */
+  ogImage?: string;
+  /** Texte alternatif de l'image de partage. */
+  ogImageAlt?: string;
+  /** `website` (défaut), `article` (Media), `profile`. */
+  ogType?: "website" | "article" | "profile";
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+  twitterImage?: string;
+  /** Compte Twitter/X de référence (défaut : @kiveclair). */
+  twitterSite?: string;
+  /** Mots-clés de la page. */
+  keywords?: string[];
+  /** Fil d'Ariane : émet un `BreadcrumbList` et le fil visible n'est pas requis. */
+  breadcrumbs?: { name: string; path: string }[];
+  /** Données structurées supplémentaires, fusionnées avec celles du layout. */
+  jsonLd?: unknown;
+  /** Métadonnées d'article (`og:type=article`). */
+  publishedTime?: string;
+  modifiedTime?: string;
+  authorName?: string;
+  articleSection?: string;
+  articleTags?: string[];
 }
 
 const {
@@ -75,7 +136,29 @@ const {
   analyticsId,
   dark = false,
   bodyClass = "",
+  mainClass = "",
   wide = false,
+  spaceId,
+  canonical,
+  robots,
+  noindex = false,
+  ogImage,
+  ogImageAlt,
+  ogType = "website",
+  ogTitle,
+  ogDescription,
+  twitterTitle,
+  twitterDescription,
+  twitterImage,
+  twitterSite = "@kiveclair",
+  keywords = [],
+  breadcrumbs,
+  jsonLd,
+  publishedTime,
+  modifiedTime,
+  authorName,
+  articleSection,
+  articleTags = [],
 } = Astro.props;
 
 /* --- Préfixe de langue : FR à la racine, EN sous /en --- */
@@ -89,6 +172,30 @@ const altPath = lang === "en"
   : `/en${currentPath === "/" ? "" : currentPath}`;
 const altLang = lang === "en" ? "fr" : "en";
 const altLabel = altLang === "fr" ? "Français" : "English";
+
+/* ------------------------------------------------------------------ */
+/* SEO — calculé une fois, émis dans le <head>.                        */
+/* ------------------------------------------------------------------ */
+const siteUrl = (Astro.site?.href ?? Astro.url.origin).replace(/\/$/, "");
+const siteName = spaceId ? SPACE_NAMES[spaceId] : spaceName ? `Kiveclair ${spaceName}` : "Kiveclair";
+const canonicalUrl = canonical ? absoluteUrl(canonical, siteUrl) : absoluteUrl(currentPath, siteUrl);
+const alts = languageAlternates(currentPath, siteUrl);
+const ogImageUrl = absoluteUrl(ogImage ?? defaultOgImage(siteUrl), siteUrl);
+const resolvedOgImageAlt = ogImageAlt ?? siteName;
+const robotsContent = noindex
+  ? "noindex, nofollow, noarchive, nosnippet"
+  : (robots ??
+    "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
+
+/* Données structurées : Organisation + WebSite sur toutes les pages,
+   puis fil d'Ariane et schémas spécifiques fournis par l'app. */
+const schemas = [
+  organisationSchema(),
+  websiteSchema({ site: siteUrl, name: siteName, description, lang }),
+  breadcrumbs?.length ? breadcrumbSchema(breadcrumbs, siteUrl) : null,
+  ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]),
+].filter(Boolean);
+const schemasJson = jsonLdString(schemas);
 
 /* --- Pied de page par défaut : écosystème complet --- */
 const SITE = "https://kiveclair.com";
@@ -149,7 +256,50 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="robots" content={robotsContent} />
+    <meta name="theme-color" content="#F2BF30" />
+
+    {/* Alternances de langue FR ⇄ EN — signal fort pour Google. */}
+    <link rel="alternate" hreflang="fr" href={alts.fr} />
+    <link rel="alternate" hreflang="en" href={alts.en} />
+    <link rel="alternate" hreflang="x-default" href={alts.xDefault} />
+
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
+
+    {/* Open Graph — partage Facebook, LinkedIn, WhatsApp. */}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={ogTitle ?? title} />
+    {description && <meta property="og:description" content={ogDescription ?? description} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === "en" ? "en_US" : "fr_FR"} />
+    <meta property="og:locale:alternate" content={lang === "en" ? "fr_FR" : "en_US"} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {authorName && <meta property="article:author" content={authorName} />}
+    {articleSection && <meta property="article:section" content={articleSection} />}
+    {articleTags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    {/* Twitter / X Card. */}
+    <meta name="twitter:card" content="summary_large_image" />
+    {twitterSite && <meta name="twitter:site" content={twitterSite} />}
+    <meta name="twitter:title" content={twitterTitle ?? ogTitle ?? title} />
+    {description && (
+      <meta name="twitter:description" content={twitterDescription ?? ogDescription ?? description} />
+    )}
+    <meta name="twitter:image" content={absoluteUrl(twitterImage ?? ogImageUrl, siteUrl)} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
+
+    {/* Données structurées schema.org. */}
+    {schemasJson && <script type="application/ld+json" set:html={schemasJson} is:inline />}
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/images/og/kiveclair-og.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -172,6 +322,7 @@ const year = new Date().getFullYear();
     {analyticsId && (
       <script defer src="https://stats.kiveclair.com/script.js" data-website-id={analyticsId}></script>
     )}
+
     <!-- Métadonnées propres à l'app : Open Graph, JSON-LD, canonique… -->
     <slot name="head" />
   </head>
@@ -297,7 +448,7 @@ const year = new Date().getFullYear();
       </div>
     </header>
 
-    <main id="contenu" class:list={[wide ? "" : "w-full"]}>
+    <main id="contenu" class:list={[wide ? "" : "w-full", mainClass]}>
       <slot />
     </main>
 

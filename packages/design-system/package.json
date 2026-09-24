@@ -6,6 +6,8 @@
   "exports": {
     "./tokens": "./src/tokens.ts",
     "./tailwind": "./src/tailwind.ts",
+    "./seo": "./src/seo.ts",
+    "./sitemap": "./src/sitemap.ts",
     "./styles/premium.css": "./styles/premium.css",
     "./styles/layout.css": "./styles/layout.css",
     "./components/*": "./src/components/*",

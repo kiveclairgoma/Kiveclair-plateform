@@ -38,10 +38,17 @@
 .k-topbar__social svg { width: 1rem; height: 1rem; }
 
 /* ------------------------------------------------------------
+   CONTENU PRINCIPAL
+   ------------------------------------------------------------
+   Par défaut `<main>` est un bloc pleine largeur : chaque composant de
+   contenu apporte son propre `.k-container`. `.k-main-pad` ajoute une
+   gouttière de sécurité pour les pages qui n'ont pas de conteneur. */
+.k-main-pad { padding-inline: var(--k-gutter); }
+
+/* ------------------------------------------------------------
    EN-TÊTE PRINCIPAL
    ------------------------------------------------------------ */
-.k-header {
-  position: sticky;
+.k-header {  position: sticky;
   top: 0;
   z-index: 1000;
   width: 100%;

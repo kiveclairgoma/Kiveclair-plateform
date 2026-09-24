@@ -89,6 +89,20 @@ n'est défini que dans ces 2 apps.
 **P1-4 · 43 styles inline** et des chaînes de classes utilitaires recopiées à la main
 dans chaque page, sans composant intermédiaire.
 
+**P1-5 · Wordmark invisible sur la vitrine** *(découvert pendant le chantier)*.
+L'en-tête de `kiveclair.com` affichait `LOGO KIVECLAIR whit.png`, dont le mot-symbole est
+**blanc**, sur un fond de verre blanc. Seuls le disque jaune et la montagne étaient visibles ;
+le nom « KIVECLAIR » ne l'était pas. Les 5 autres espaces utilisaient bien la variante à
+mot-symbole foncé. Le layout partagé bascule désormais entre les deux variantes selon le thème.
+
+**P1-6 · Contenu des README invisible sur le hub** *(découvert pendant le chantier)*.
+`apps/hub/src/lib/markdown.ts` génère le HTML des README d'outils avec des classes codées en
+dur pour un thème sombre : `text-white`, `text-white/70`, `bg-black/40`, `border-white/10`.
+Or le hub était rendu en **thème clair** (`<html lang>` sans classe `dark`, `--bg: #F8FAFC`
+hérité de `premium.css`). Le texte des README s'affichait donc **blanc sur fond quasi blanc**,
+c'est-à-dire illisible. Les classes ont été remplacées par les jetons sémantiques du design
+system (`text-text`, `text-muted`, `bg-sunken`, `border-bord`), qui suivent le thème.
+
 ### P2 — Finition visuelle (4)
 
 **P2-1 · Cartes pauvres.** Rayon 8 px, une seule couche de conteneur, ombre courte,

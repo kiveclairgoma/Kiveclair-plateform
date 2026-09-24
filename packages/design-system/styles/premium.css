@@ -164,6 +164,7 @@ main, section, article, aside, header, footer, nav, div { min-width: 0; }
 .k-grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .k-grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .k-grid--4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.k-grid--5 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
 
 .k-rule { height: 1px; background: rgb(var(--border)); border: 0; }
 
