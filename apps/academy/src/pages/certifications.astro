@@ -1,35 +1,65 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getLang } from "../i18n/utils";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
 
 const lang = getLang(Astro.request);
 ---
 
 <Base lang={lang} title="Certifications - Kiveclair Academy" active="certifications">
-  <div class="min-h-[70vh] bg-surface py-8">
-    <div class="mx-auto max-w-4xl px-6 text-center">
-      <h1 class="font-title text-4xl sm:text-5xl font-extrabold text-text leading-tight mb-6">
-        Certifications Kiveclair
-      </h1>
-      <p class="text-lg text-muted mb-12 max-w-2xl mx-auto">
-        Validez vos compétences avec des certificats reconnus mondialement. Nos formations sont adossées aux références de l'industrie (Plan B Network, OpenAI, etc.).
-      </p>
+  <div class="k-band--surface">
+    <div class="k-container py-12 sm:py-16">
+      <div class="mx-auto max-w-4xl text-center">
+        <h1
+          class="font-title text-4xl font-extrabold leading-tight text-text sm:text-5xl"
+          data-reveal
+        >
+          Certifications Kiveclair
+        </h1>
+        <p
+          class="mx-auto mt-6 mb-12 max-w-2xl text-lg text-muted"
+          data-reveal
+          style="--reveal-delay:100ms"
+        >
+          Validez vos compétences avec des certificats reconnus mondialement. Nos formations sont adossées aux références de l'industrie (Plan B Network, OpenAI, etc.).
+        </p>
 
-      <div class="grid gap-8 sm:grid-cols-2">
-        <div class="rounded-carte border border-border bg-white p-8 text-left shadow-sm">
-          <h2 class="font-title text-2xl font-bold text-text mb-4">Certifications Bitcoin</h2>
-          <p class="text-muted text-sm mb-6">
-            Prouvez votre expertise sur le réseau Bitcoin, le Lightning Network et les protocoles open source. Certifications officielles délivrées en partenariat avec <strong>Plan B Network</strong>.
-          </p>
-          <a href="/" class="text-jaune font-semibold hover:underline">Découvrir les parcours Bitcoin &rarr;</a>
-        </div>
+        <div class="grid gap-8 text-left sm:grid-cols-2">
+          <div class="k-card k-card--accent k-accent--bitcoin" data-reveal style="--reveal-delay:180ms">
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name="bitcoin" />
+              </div>
+              <h2 class="font-title text-2xl font-bold text-text">Certifications Bitcoin</h2>
+              <p class="k-card__text">
+                Prouvez votre expertise sur le réseau Bitcoin, le Lightning Network et les protocoles open source. Certifications officielles délivrées en partenariat avec <strong>Plan B Network</strong>.
+              </p>
+              <a
+                href="/"
+                class="inline-flex items-center gap-2 font-semibold text-jaune-dark transition hover:gap-3"
+              >
+                Découvrir les parcours Bitcoin <Icon name="arrowRight" class="w-4 h-4" />
+              </a>
+            </div>
+          </div>
 
-        <div class="rounded-carte border border-border bg-white p-8 text-left shadow-sm">
-          <h2 class="font-title text-2xl font-bold text-text mb-4">Certifications IA</h2>
-          <p class="text-muted text-sm mb-6">
-            Maîtrisez l'Intelligence Artificielle générative. Obtenez les certifications de complétion des formations officielles de référence (OpenAI, Anthropic).
-          </p>
-          <a href="/" class="text-jaune font-semibold hover:underline">Découvrir les parcours IA &rarr;</a>
+          <div class="k-card k-card--accent k-accent--ia" data-reveal style="--reveal-delay:260ms">
+            <div class="k-card__body">
+              <div class="k-card__icon">
+                <Icon name="brain" />
+              </div>
+              <h2 class="font-title text-2xl font-bold text-text">Certifications IA</h2>
+              <p class="k-card__text">
+                Maîtrisez l'Intelligence Artificielle générative. Obtenez les certifications de complétion des formations officielles de référence (OpenAI, Anthropic).
+              </p>
+              <a
+                href="/"
+                class="inline-flex items-center gap-2 font-semibold text-ia-dark transition hover:gap-3"
+              >
+                Découvrir les parcours IA <Icon name="arrowRight" class="w-4 h-4" />
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>

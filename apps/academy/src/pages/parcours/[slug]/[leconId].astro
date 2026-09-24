@@ -1,5 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import Icon from "../../../../../../packages/design-system/src/components/Icon.astro";
 import { getParcours, getParcoursParSlug } from "../../../lib/catalogue";
 
 export async function getStaticPaths() {
@@ -47,33 +48,45 @@ const isVideo = currentLecon.type === "video" || currentLecon.type === "tutoriel
   lang="fr"
   title={`${currentLecon.titre} — ${parcours.titre}`}
 >
-  <div class="max-w-4xl mx-auto py-8">
-    <a href={`/parcours/${slug}`} class="inline-block mb-8 text-sm font-medium text-muted hover:text-jaune transition">
-      &larr; Retour au parcours
+  <div class="mx-auto w-full max-w-4xl px-6 py-8">
+    <a
+      href={`/parcours/${slug}`}
+      class="mb-8 inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-jaune-dark"
+    >
+      <Icon name="arrowLeft" class="w-4 h-4" />
+      Retour au parcours
     </a>
 
-    <div class="mb-4 text-sm font-semibold text-jaune uppercase tracking-wider">
+    <div class="k-eyebrow mb-4" data-reveal>
       {currentModule?.titre}
     </div>
 
-    <h1 class="font-title text-3xl md:text-5xl font-extrabold text-text leading-tight mb-8">
+    <h1
+      class="mb-8 font-title text-3xl font-extrabold leading-tight text-text md:text-5xl"
+      data-reveal
+      style="--reveal-delay:80ms"
+    >
       {currentLecon.titre}
     </h1>
 
     {isVideo ? (
-      <div class="aspect-video w-full rounded-carte overflow-hidden bg-surface border border-border shadow-sm flex items-center justify-center mb-8 relative">
+      <div
+        class="relative mb-8 flex aspect-video w-full items-center justify-center overflow-hidden rounded-carte border border-bord bg-surface shadow-sm"
+        data-reveal
+        style="--reveal-delay:160ms"
+      >
         {currentLecon.mediaUrl ? (
-          <iframe src={currentLecon.mediaUrl} class="w-full h-full" allowfullscreen></iframe>
+          <iframe src={currentLecon.mediaUrl} title={currentLecon.titre} class="h-full w-full" allowfullscreen></iframe>
         ) : (
-          <div class="text-center p-6">
-            <svg class="w-16 h-16 text-muted mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
-            <p class="text-muted font-medium">La vidéo de cette leçon sera bientôt disponible.</p>
+          <div class="p-6 text-center">
+            <Icon name="play" class="mx-auto mb-4 w-16 h-16 text-muted" stroke={1.5} />
+            <p class="font-medium text-muted">La vidéo de cette leçon sera bientôt disponible.</p>
           </div>
         )}
       </div>
     ) : null}
 
-    <div class="prose prose-lg max-w-none prose-headings:font-title prose-headings:text-text prose-p:text-muted">
+    <div class="k-prose" data-reveal style="--reveal-delay:200ms">
       {currentLecon.contenu ? (
         <p>{currentLecon.contenu}</p>
       ) : (
@@ -81,11 +94,11 @@ const isVideo = currentLecon.type === "video" || currentLecon.type === "tutoriel
       )}
     </div>
 
-    <div class="mt-12 flex justify-between items-center border-t border-border pt-8">
-      <a href={`/parcours/${slug}`} class="btn btn-ghost px-6 py-2 rounded-md font-semibold">
+    <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-bord pt-8">
+      <a href={`/parcours/${slug}`} class="btn btn-ghost">
         Retour
       </a>
-      <button class="btn btn-primary px-6 py-2 rounded-md font-semibold bg-jaune text-text shadow-sm hover:opacity-90">
+      <button class="btn btn-primary">
         Marquer comme terminé
       </button>
     </div>

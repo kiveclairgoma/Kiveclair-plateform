@@ -4,42 +4,54 @@ const lang = "fr";
 ---
 
 <Base lang={lang} title="Défi 21 Jours - Maîtriser Bitcoin & IA - Kiveclair Academy">
-  <div class="min-h-screen bg-surface py-8">
-    <div class="mx-auto max-w-3xl px-6">
+  <div class="k-band--surface">
+    <div class="k-container py-12 sm:py-16">
+      <div class="mx-auto max-w-3xl">
 
-      <div class="rounded-carte border border-border bg-white p-8 sm:p-12 shadow-sm text-center">
-        <span class="inline-block rounded-full bg-jaune/10 px-4 py-1.5 text-sm font-semibold text-jaune-dark mb-6">
-          Exclusivité Kiveclair
-        </span>
-        <h1 class="font-title text-3xl sm:text-4xl font-extrabold text-text leading-tight mb-4">
-          Défi 21 Jours : Maîtrisez Bitcoin & IA
-        </h1>
-        <p class="text-lg text-muted mb-8 max-w-2xl mx-auto">
-          Un module concis chaque matin dans votre boîte mail.
-          En 21 jours, comprenez les fondamentaux du réseau Bitcoin et apprenez à utiliser l'IA au quotidien.
-        </p>
+        <div class="k-card k-card--accent k-accent--bitcoin text-center" data-reveal>
+          <div class="k-card__body p-8 sm:p-12">
+            <span class="k-pill mb-6">
+              Exclusivité Kiveclair
+            </span>
+            <h1
+              class="font-title text-3xl font-extrabold leading-tight text-text sm:text-4xl"
+              data-reveal
+              style="--reveal-delay:80ms"
+            >
+              Défi 21 Jours : Maîtrisez Bitcoin & IA
+            </h1>
+            <p
+              class="mx-auto mt-4 mb-8 max-w-2xl text-lg text-muted"
+              data-reveal
+              style="--reveal-delay:160ms"
+            >
+              Un module concis chaque matin dans votre boîte mail.
+              En 21 jours, comprenez les fondamentaux du réseau Bitcoin et apprenez à utiliser l'IA au quotidien.
+            </p>
 
-        <form id="subscribe-form" class="max-w-md mx-auto space-y-4">
-          <div class="hidden" aria-hidden="true">
-            <label for="website">Site web</label>
-            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
-          </div>
-          <div>
-            <label for="name" class="sr-only">Prénom</label>
-            <input type="text" id="name" name="name" required placeholder="Votre prénom" class="w-full rounded-md border border-border bg-surface text-text px-4 py-3 text-sm focus:border-jaune focus:outline-none focus:ring-1 focus:ring-jaune placeholder-muted">
-          </div>
-          <div>
-            <label for="email" class="sr-only">Adresse e-mail</label>
-            <input type="email" id="email" name="email" required placeholder="Votre adresse e-mail" class="w-full rounded-md border border-border bg-surface text-text px-4 py-3 text-sm focus:border-jaune focus:outline-none focus:ring-1 focus:ring-jaune placeholder-muted">
-          </div>
-          <button type="submit" class="w-full rounded-md bg-jaune px-6 py-3 font-semibold text-navy transition hover:shadow-md hover:bg-jaune-dark">
-            Relever le défi
-          </button>
-        </form>
+            <form id="subscribe-form" class="mx-auto max-w-md space-y-4">
+              <div class="hidden" aria-hidden="true">
+                <label for="website">Site web</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+              </div>
+              <div>
+                <label for="name" class="sr-only">Prénom</label>
+                <input type="text" id="name" name="name" required placeholder="Votre prénom" class="w-full rounded-composant border border-bord bg-surface text-text px-4 py-3 text-sm focus:border-jaune focus:outline-none focus:ring-1 focus:ring-jaune placeholder:text-muted">
+              </div>
+              <div>
+                <label for="email" class="sr-only">Adresse e-mail</label>
+                <input type="email" id="email" name="email" required placeholder="Votre adresse e-mail" class="w-full rounded-composant border border-bord bg-surface text-text px-4 py-3 text-sm focus:border-jaune focus:outline-none focus:ring-1 focus:ring-jaune placeholder:text-muted">
+              </div>
+              <button type="submit" class="btn btn-primary w-full">
+                Relever le défi
+              </button>
+            </form>
 
-        <div id="form-message" class="mt-6 text-sm hidden font-medium"></div>
+            <div id="form-message" class="mt-6 text-sm hidden font-medium"></div>
+          </div>
+        </div>
+
       </div>
-
     </div>
   </div>
 </Base>

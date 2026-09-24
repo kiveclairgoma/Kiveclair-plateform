@@ -1,6 +1,8 @@
 ---
 import { t, type Lang } from "../i18n/utils";
 import { PILIERS } from "../lib/catalogue";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import Badge from "../../../../packages/design-system/src/components/Badge.astro";
 
 interface Lecon {
   type: string;
@@ -43,78 +45,102 @@ function labelLecon(type: string): string {
 }
 const couleur = PILIERS.find((x) => x.slug === parcours.pilier)?.couleur ?? "#F2BF30";
 const parcoursHref = lang === "en" ? "/en/" : "/";
+
+/** Accent du design system correspondant au pilier de la donnée. */
+const ACCENTS: Record<string, string> = {
+  bitcoin: "bitcoin",
+  ia: "ia",
+  open_source: "opensource",
+  entrepreneuriat: "entrepreneuriat",
+};
+const accent = ACCENTS[parcours.pilier] ?? "neutral";
 ---
 
-<a href={parcoursHref} class="inline-block text-sm text-muted transition hover:text-jaune">
-  &larr; {pr.retour}
-</a>
+<div class="k-container py-8 sm:py-12">
+  <a href={parcoursHref} class="inline-flex items-center gap-2 text-sm font-medium text-muted transition hover:text-jaune-dark">
+    <Icon name="arrowLeft" class="w-4 h-4" />
+    {pr.retour}
+  </a>
 
-<section class="py-10">
-  <span
-    class="inline-block h-2 w-12 rounded-full"
-    style={`background:${couleur}`}
-  ></span>
-  <h1 class="mt-5 max-w-3xl font-title text-3xl font-extrabold text-text leading-tight sm:text-5xl">
-    {parcours.titre}
-  </h1>
-  <p class="mt-5 max-w-2xl text-lg text-muted">
-    {parcours.description ?? fallbackDesc}
-  </p>
-  <div class="mt-6 flex flex-wrap items-center gap-2 text-xs">
-    <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">{labelPilier(parcours.pilier)}</span>
-    <span class="rounded-full bg-surface px-3 py-1 font-medium text-text">{parcours.niveau}</span>
-    <span class="rounded-full bg-surface px-3 py-1 font-mono uppercase text-text">{parcours.langue}</span>
-  </div>
-</section>
+  <article class={`k-accent--${accent}`}>
+  <section class="pt-10">
+    <span
+      class="block h-2 w-12 rounded-full"
+      style={`background:${couleur}`}
+      data-reveal
+    ></span>
+    <h1
+      class="mt-5 max-w-3xl font-title text-3xl font-extrabold leading-tight text-text sm:text-5xl"
+      data-reveal
+      style="--reveal-delay:80ms"
+    >
+      {parcours.titre}
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg text-muted" data-reveal style="--reveal-delay:160ms">
+      {parcours.description ?? fallbackDesc}
+    </p>
+    <div class="mt-6 flex flex-wrap items-center gap-2" data-reveal style="--reveal-delay:240ms">
+      <Badge variant="accent" accent={accent}>{labelPilier(parcours.pilier)}</Badge>
+      <Badge>{parcours.niveau}</Badge>
+      <Badge class="font-mono uppercase">{parcours.langue}</Badge>
+    </div>
+  </section>
 
-<section class="py-6">
-  <h2 class="font-title text-2xl font-bold text-text">{pr.auProgramme}</h2>
-  <div class="mt-8 space-y-8">
-    {
-      modules.map((m, i) => (
-        <div class="rounded-carte border border-border bg-white shadow-sm p-6">
-          <div class="flex items-baseline gap-3">
-            <span class="font-mono text-sm text-jaune">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <h3 class="font-title text-xl font-bold text-text">{m.module.titre}</h3>
+  <section class="py-10">
+    <h2 class="font-title text-2xl font-bold text-text" data-reveal>{pr.auProgramme}</h2>
+    <div class="mt-8 space-y-8">
+      {
+        modules.map((m, i) => (
+          <div class="k-card" data-reveal style={`--reveal-delay:${Math.min(i * 60, 360)}ms`}>
+            <div class="k-card__body">
+              <div class="flex items-baseline gap-3">
+                <span class="font-mono text-sm font-semibold text-jaune-dark">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 class="font-title text-xl font-bold text-text">{m.module.titre}</h3>
+              </div>
+              <ul class="mt-2 space-y-2">
+                {m.lecons.map((l: any) => (
+                  <li>
+                    <a
+                      href={`/parcours/${parcours.slug}/${l.id}`}
+                      class="group flex min-h-[44px] items-center gap-3 rounded-composant border border-bord bg-surface px-4 py-3 transition hover:border-jaune hover:bg-jaune/5"
+                    >
+                      <span class="rounded border border-bord bg-white px-2 py-0.5 font-mono text-[10px] uppercase text-muted transition group-hover:border-jaune group-hover:text-jaune-dark">
+                        {labelLecon(l.type)}
+                      </span>
+                      <span class="text-sm font-medium text-text transition group-hover:text-jaune-dark">{l.titre}</span>
+                      <Icon
+                        name="arrowRight"
+                        class="ml-auto w-4 h-4 text-muted transition group-hover:text-jaune-dark"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <ul class="mt-4 space-y-2">
-            {m.lecons.map((l: any) => (
-              <li>
-                <a href={`/parcours/${parcours.slug}/${l.id}`} class="group flex items-start gap-3 rounded-composant border border-border bg-surface px-4 py-3 transition hover:border-jaune hover:shadow-sm">
-                  <span class="mt-0.5 rounded bg-white px-2 py-0.5 font-mono text-[10px] uppercase text-muted border border-border group-hover:border-jaune group-hover:text-jaune transition">
-                    {labelLecon(l.type)}
-                  </span>
-                  <span class="text-sm font-medium text-text group-hover:text-jaune transition">{l.titre}</span>
-                  <span class="ml-auto text-muted group-hover:text-jaune">&rarr;</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))
-    }
-  </div>
-</section>
+        ))
+      }
+    </div>
+  </section>
 
-<section class="mt-8 rounded-carte border border-jaune bg-jaune/10 p-8 text-center">
-  <h2 class="font-title text-2xl font-bold text-text">{pr.pretTitre}</h2>
-  <p class="mx-auto mt-3 max-w-xl text-muted">
-    {pr.pretTexte}
-  </p>
-  <div class="mt-6 flex flex-wrap justify-center gap-4">
-    <a
-      href="https://community.kiveclair.com"
-      class="inline-block rounded-composant bg-jaune px-6 py-3 font-semibold text-navy transition hover:opacity-90"
-    >
-      {pr.ctaCommunauté}
-    </a>
-    <a
-      href={`/parcours/${parcours.slug}/quiz`}
-      class="inline-block rounded-composant border border-border bg-white px-6 py-3 font-semibold text-text shadow-sm hover:bg-surface transition"
-    >
-      Passer la certification &rarr;
-    </a>
-  </div>
-</section>
+  <section
+    class="mt-8 rounded-carte border border-jaune bg-jaune/10 p-8 text-center"
+    data-reveal
+  >
+    <h2 class="font-title text-2xl font-bold text-text">{pr.pretTitre}</h2>
+    <p class="mx-auto mt-3 max-w-xl text-muted">
+      {pr.pretTexte}
+    </p>
+    <div class="mt-6 flex flex-wrap justify-center gap-4">
+      <a href="https://community.kiveclair.com" class="btn btn-primary">
+        {pr.ctaCommunauté}
+      </a>
+      <a href={`/parcours/${parcours.slug}/quiz`} class="btn btn-ghost">
+        Passer la certification <Icon name="arrowRight" class="w-4 h-4" />
+      </a>
+    </div>
+  </section>
+  </article>
+</div>

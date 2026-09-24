@@ -1,6 +1,8 @@
 ---
 import { t, type Lang } from "../i18n/utils";
 import { PILIERS, URLS_FORMATIONS_EXTERNES } from "../lib/catalogue";
+import Icon from "../../../../packages/design-system/src/components/Icon.astro";
+import Badge from "../../../../packages/design-system/src/components/Badge.astro";
 
 interface Props {
   lang: Lang;
@@ -22,36 +24,61 @@ const piliersLabel = (t(lang, "piliers") as Record<string, string>) ?? {};
 function labelPilier(slug: string): string {
   return piliersLabel[slug] ?? slug;
 }
+
+/** Accent du design system correspondant au pilier de la donnée. */
+const ACCENTS: Record<string, string> = {
+  bitcoin: "bitcoin",
+  ia: "ia",
+  open_source: "opensource",
+  entrepreneuriat: "entrepreneuriat",
+};
+/** Icône du jeu design-system associée à chaque pilier. */
+const ICONES: Record<string, string> = {
+  bitcoin: "bitcoin",
+  ia: "brain",
+  open_source: "code",
+  entrepreneuriat: "rocket",
+};
+function accentDe(pilier: string): string {
+  return ACCENTS[pilier] ?? "neutral";
+}
+function iconeDe(pilier: string): string {
+  return ICONES[pilier] ?? "book";
+}
 ---
 
-<section class="relative flex min-h-[50vh] items-center pb-10 sm:pb-16 bg-white border-b border-bord/40">
-  <div class="relative z-10 mx-auto w-full max-w-ecran px-6 pt-24 sm:pt-32 lg:pt-40 text-center">
-    <p class="mb-3 sm:mb-4 inline-block rounded-full bg-jaune/10 px-4 py-1.5 text-sm font-semibold text-jaune-dark" data-reveal>
-      {hero.badge}
-    </p>
-    <h1 class="max-w-4xl mx-auto font-title text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight text-text" data-reveal style="--reveal-delay:100ms">
+<section class="k-band--surface border-b border-bord/40">
+  <div class="k-container pt-24 pb-12 text-center sm:pt-32 sm:pb-16 lg:pt-40">
+    <span class="k-pill mb-4" data-reveal>{hero.badge}</span>
+    <h1
+      class="mx-auto max-w-4xl font-title text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-5xl lg:text-6xl"
+      data-reveal
+      style="--reveal-delay:100ms"
+    >
       {hero.title}
     </h1>
-    <p class="mt-4 sm:mt-6 mx-auto max-w-3xl text-base sm:text-xl text-muted leading-relaxed" data-reveal style="--reveal-delay:200ms">
+    <p
+      class="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-muted sm:mt-6 sm:text-xl"
+      data-reveal
+      style="--reveal-delay:200ms"
+    >
       {hero.subtitle}
     </p>
     <div class="mt-6 sm:mt-8" data-reveal style="--reveal-delay:300ms">
-      <a
-        href="#filtres"
-        class="inline-flex rounded-md bg-jaune px-6 py-3 font-semibold text-text transition hover:opacity-90"
-      >
-        {hero.cta}
-      </a>
+      <a href="#filtres" class="btn btn-primary">{hero.cta}</a>
     </div>
   </div>
 </section>
 
-<section class="py-12 bg-surface">
-  <div class="mx-auto max-w-ecran px-6">
-    <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:whitespace-normal" id="filtres">
+<section class="k-band--paper k-section">
+  <div class="k-container">
+    <div
+      class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:whitespace-normal"
+      id="filtres"
+    >
       <button
         data-filtre="tous"
-        class="filtre shrink-0 rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-text transition hover:shadow-md"
+        class="filtre inline-flex min-h-[44px] shrink-0 items-center rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-text transition hover:bg-jaune/90"
       >
         {cat.filtreTous}
       </button>
@@ -59,7 +86,7 @@ function labelPilier(slug: string): string {
         PILIERS.map((p) => (
           <button
             data-filtre={p.slug}
-            class="filtre shrink-0 rounded-composant border border-border bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-jaune hover:bg-surface"
+            class="filtre inline-flex min-h-[44px] shrink-0 items-center rounded-composant border border-bord bg-surface px-4 py-2 text-sm font-semibold text-text transition hover:border-jaune hover:bg-jaune/10"
           >
             {labelPilier(p.slug)}
           </button>
@@ -76,48 +103,45 @@ function labelPilier(slug: string): string {
       {cat.compteur(parcours.length)}
     </p>
 
-    <div class="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4" id="grille">
+    <div class="k-grid k-grid--3 mt-8" id="grille">
       {
-        parcours.map((p) => (
-          <a
-            href={URLS_FORMATIONS_EXTERNES[p.slug] ?? `/${lang === "en" ? "en/" : ""}parcours/${p.slug}`}
-            target={URLS_FORMATIONS_EXTERNES[p.slug] ? "_blank" : undefined}
-            rel={URLS_FORMATIONS_EXTERNES[p.slug] ? "noopener noreferrer" : undefined}
-            data-pilier={p.pilier}
-            class="carte groupe flex flex-col overflow-hidden rounded-carte border border-border bg-white shadow-sm transition hover:shadow-md hover:border-jaune"
-          >
-            {p.cover && (
-              <div class="aspect-video w-full overflow-hidden bg-surface">
-                <img src={p.cover} alt={p.titre} loading="lazy" class="h-full w-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100" />
-              </div>
-            )}
-            <div class="flex flex-1 flex-col p-4 sm:p-6">
-              <span
-                class="inline-block h-1.5 w-8 rounded-full"
-                style={`background:${PILIERS.find((x) => x.slug === p.pilier)?.couleur ?? "#F2BF30"}`}
-              ></span>
-              <h3 class="mt-3 font-title text-base font-bold text-text leading-snug group-hover:text-jaune sm:mt-4 sm:text-lg">
-                {p.titre}
-              </h3>
-              <p class="mt-2 line-clamp-3 flex-1 text-xs text-muted sm:text-sm">
-                {p.description ?? cat.fallbackDesc}
-              </p>
-              <div class="mt-4 flex flex-wrap items-center gap-1.5 text-[11px] sm:mt-6 sm:gap-2 sm:text-xs">
-                <span class="rounded-full bg-surface px-2.5 py-1 font-medium text-text sm:px-3">
-                  {labelPilier(p.pilier)}
-                </span>
-                <span class="rounded-full bg-surface px-2.5 py-1 font-medium text-text sm:px-3">
-                  {p.niveau}
-                </span>
-                <span class="rounded-full bg-surface px-2.5 py-1 font-medium uppercase text-text sm:px-3">
-                  {p.langue}
-                </span>
-                {URLS_FORMATIONS_EXTERNES[p.slug] && (
-                  <span class="ml-auto font-semibold text-jaune-dark">{cat.siteOfficiel} &nearr;</span>
+        parcours.map((p, i) => (
+          <div class="grid" data-reveal style={`--reveal-delay:${Math.min(i * 70, 420)}ms`}>
+            <a
+              href={URLS_FORMATIONS_EXTERNES[p.slug] ?? `/${lang === "en" ? "en/" : ""}parcours/${p.slug}`}
+              target={URLS_FORMATIONS_EXTERNES[p.slug] ? "_blank" : undefined}
+              rel={URLS_FORMATIONS_EXTERNES[p.slug] ? "noopener noreferrer" : undefined}
+              data-pilier={p.pilier}
+              class={`carte k-card k-card--interactive k-card--accent k-accent--${accentDe(p.pilier)}`}
+            >
+              {p.cover && (
+                <div class="k-card__media">
+                  <img src={p.cover} alt={p.titre} loading="lazy" decoding="async" />
+                </div>
+              )}
+              <div class="k-card__body">
+                <div class="k-card__icon">
+                  <Icon name={iconeDe(p.pilier)} />
+                </div>
+                <h3 class="k-card__title">{p.titre}</h3>
+                <p class="k-card__text line-clamp-3">{p.description ?? cat.fallbackDesc}</p>
+                <div class="k-card__meta">
+                  <Badge variant="accent" accent={accentDe(p.pilier)}>{labelPilier(p.pilier)}</Badge>
+                  <Badge>{p.niveau}</Badge>
+                  <Badge class="uppercase">{p.langue}</Badge>
+                </div>
+                {URLS_FORMATIONS_EXTERNES[p.slug] ? (
+                  <span class="k-card__more">
+                    {cat.siteOfficiel} <Icon name="arrowUpRight" />
+                  </span>
+                ) : (
+                  <span class="k-card__more" aria-hidden="true">
+                    <Icon name="arrowRight" />
+                  </span>
                 )}
               </div>
-            </div>
-          </a>
+            </a>
+          </div>
         ))
       }
     </div>
@@ -131,6 +155,11 @@ function labelPilier(slug: string): string {
 
   const tmplTous = compteur?.dataset.tous ?? "";
   const tmplFiltre = compteur?.dataset.filtre ?? "";
+
+  const CLASSE_BASE =
+    "filtre inline-flex min-h-[44px] shrink-0 items-center rounded-composant border px-4 py-2 text-sm font-semibold transition";
+  const CLASSE_ACTIF = `${CLASSE_BASE} border-jaune bg-jaune text-text`;
+  const CLASSE_INACTIF = `${CLASSE_BASE} border-bord bg-surface text-text hover:border-jaune hover:bg-jaune/10`;
 
   function appliquer(filtre: string) {
     let visibles = 0;
@@ -147,9 +176,7 @@ function labelPilier(slug: string): string {
     }
     filtres.forEach((b) => {
       const actif = b.dataset.filtre === filtre;
-      b.className = actif
-        ? "filtre rounded-composant border border-jaune bg-jaune px-4 py-2 text-sm font-semibold text-navy"
-        : "filtre rounded-composant border border-border bg-white px-4 py-2 text-sm font-semibold text-text transition hover:border-jaune hover:bg-surface";
+      b.className = actif ? CLASSE_ACTIF : CLASSE_INACTIF;
     });
   }
 

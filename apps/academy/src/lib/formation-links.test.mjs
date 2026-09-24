@@ -32,8 +32,20 @@ test("le parcours entreprise-tech-open-source est présent avec le pilier entrep
 });
 
 test("les filtres inactifs restent lisibles sur le thème clair", () => {
+  // Aucune classe pensée pour un fond sombre ne doit subsister : le texte
+  // blanc sur fond clair était le défaut d'origine.
   assert.doesNotMatch(index, /border-white\/15[^\n]+text-white\/80/);
-  assert.match(index, /border-border bg-white[^\n]+text-text/);
+  assert.doesNotMatch(index, /\btext-white\b/);
+  assert.doesNotMatch(index, /\bbg-white\b/);
+
+  // Les filtres inactifs s'appuient sur les jetons sémantiques clairs :
+  // fond de surface (#FFFFFF) + encre (#111827) → 17,7:1, conforme AA.
+  assert.match(index, /border-bord bg-surface[^\n]+text-text/);
+
+  // L'état actif et l'état inactif sont définis au même endroit, dans le JS
+  // de filtrage : la lisibilité ne dépend donc pas d'une classe isolée.
+  assert.match(index, /CLASSE_INACTIF/);
+  assert.match(index, /CLASSE_ACTIF/);
 });
 
 test("le compteur filtré conserve un emplacement pour le nombre réel", () => {
