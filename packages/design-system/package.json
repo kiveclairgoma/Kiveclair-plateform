@@ -7,7 +7,9 @@
     "./tokens": "./src/tokens.ts",
     "./tailwind": "./src/tailwind.ts",
     "./styles/premium.css": "./styles/premium.css",
-    "./components/*": "./src/components/*"
+    "./styles/layout.css": "./styles/layout.css",
+    "./components/*": "./src/components/*",
+    "./layouts/*": "./src/layouts/*"
   },
   "dependencies": {
     "tailwindcss": "^3.4.0",

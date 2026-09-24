@@ -1,0 +1,22 @@
+---
+/**
+ * Marquee — bandeau défilant infini.
+ * La liste est dupliquée deux fois pour une boucle sans couture.
+ * Animation en pause au survol, désactivée sous prefers-reduced-motion.
+ *
+ *   <Marquee items={["Goma", "Kinshasa", "Bukavu"]} />
+ */
+interface Props {
+  items: string[];
+  class?: string;
+}
+
+const { items, class: cls = "" } = Astro.props;
+const track = [...items, ...items];
+---
+
+<div class={`k-marquee ${cls}`.trim()} aria-hidden="true">
+  <div class="k-marquee__track">
+    {track.map((item) => <span class="k-marquee__item">{item}</span>)}
+  </div>
+</div>

@@ -1,0 +1,37 @@
+---
+/**
+ * Section — bande de page normalisée (fond + rythme vertical + conteneur).
+ *
+ *   <Section band="sunken">
+ *     <SectionHead … />
+ *     <div class="k-grid k-grid--3">…</div>
+ *   </Section>
+ */
+interface Props {
+  /** Fond de la bande. `paper` = papier, `surface` = blanc, `ink` = colophon sombre. */
+  band?: "paper" | "surface" | "sunken" | "ink" | "none";
+  /** Rythme vertical réduit. */
+  tight?: boolean;
+  /** Identifiant d'ancre. */
+  id?: string;
+  class?: string;
+  as?: string;
+}
+
+const {
+  band = "surface",
+  tight = false,
+  id,
+  class: cls = "",
+  as: Tag = "section",
+} = Astro.props;
+
+const bandClass = band !== "none" ? `k-band--${band}` : "";
+const classes = [bandClass, tight ? "k-section--tight" : "k-section", cls].filter(Boolean).join(" ");
+---
+
+<Tag class={classes} id={id}>
+  <div class="k-container">
+    <slot />
+  </div>
+</Tag>

@@ -1,0 +1,51 @@
+---
+/**
+ * Stat — chiffre clé avec icône.
+ *
+ *   <Stat icon="users" value={120} label="Membres actifs" />
+ *
+ * `value` peut recevoir un préfixe/suffixe via `prefix` et `suffix`.
+ * Si `count` est vrai, le nombre est animé au défilement (data-count).
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  icon?: string;
+  value: string | number;
+  prefix?: string;
+  suffix?: string;
+  label: string;
+  /** Anime le compteur au défilement. */
+  count?: boolean;
+  accent?: "bitcoin" | "ia" | "opensource" | "entrepreneuriat" | "neutral" | "none";
+  class?: string;
+}
+
+const {
+  icon,
+  value,
+  prefix = "",
+  suffix = "",
+  label,
+  count = false,
+  accent = "none",
+  class: cls = "",
+} = Astro.props;
+
+const accentClass = accent !== "none" ? `k-accent--${accent}` : "";
+const classes = ["k-stat", accentClass, cls].filter(Boolean).join(" ");
+---
+
+<div class={classes} data-reveal>
+  {icon && (
+    <div class="k-stat__icon">
+      <Icon name={icon} />
+    </div>
+  )}
+  <div>
+    <p class="k-stat__value">
+      {prefix}{count ? <span data-count={value}>0</span> : value}{suffix}
+    </p>
+    <p class="k-stat__label">{label}</p>
+  </div>
+</div>

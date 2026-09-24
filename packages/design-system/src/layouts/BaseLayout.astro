@@ -1,0 +1,458 @@
+---
+/**
+ * BaseLayout — coque unique de l'écosystème Kiveclair.
+ *
+ * Remplace les 6 layouts `Base.astro` dupliqués (2 343 lignes) par une seule
+ * implémentation paramétrée. Deux variantes :
+ *
+ *   variant="vitrine"  → site principal : barre haute, nav complète, CTA, pied 4 colonnes
+ *   variant="espace"   → sous-domaine   : en-tête compact, nom de l'espace, pied écosystème
+ *
+ * Les scripts (révélations, compteurs, tiroir mobile, thème) sont mutualisés et
+ * respectent `prefers-reduced-motion`. Aucun `!important` ne neutralise les
+ * animations : c'est le correctif du défaut P0-1 de l'audit.
+ */
+import "@kiveclair/design-system/styles/premium.css";
+import "@kiveclair/design-system/styles/layout.css";
+import Icon from "../components/Icon.astro";
+import ChatwootWidget from "../components/ChatwootWidget.astro";
+
+export interface NavItem {
+  key?: string;
+  label: string;
+  href: string;
+  children?: NavItem[];
+}
+export interface FooterColumn {
+  title: string;
+  links: NavItem[];
+}
+
+interface Props {
+  lang?: "fr" | "en";
+  title?: string;
+  description?: string;
+  /** `vitrine` = site principal · `espace` = sous-domaine. */
+  variant?: "vitrine" | "espace";
+  /** Nom affiché après le logo pour la variante `espace` (Academy, Hub…). */
+  spaceName?: string;
+  nav?: NavItem[];
+  /** Clé ou href de l'élément courant, pour l'état actif. */
+  active?: string;
+  /** Bouton d'appel à l'action dans l'en-tête. */
+  cta?: { label: string; href: string };
+  /** Colonnes de pied de page. Un pied écosystème par défaut est fourni. */
+  footerColumns?: FooterColumn[];
+  /** Phrase de présentation du pied de page. */
+  footerText?: string;
+  /** Logo de l'en-tête (variante claire, wordmark foncé). */
+  logoSrc?: string;
+  /** Logo alternatif pour le thème sombre (wordmark clair). */
+  logoSrcDark?: string;
+  /** Identifiant de mesure d'audience (umami). */
+  analyticsId?: string;
+  /** Applique le thème sombre à la racine. */
+  dark?: boolean;
+  /** Classes supplémentaires sur <body>. */
+  bodyClass?: string;
+  /** Largeur maximale du contenu principal. */
+  wide?: boolean;
+}
+
+const {
+  lang = "fr",
+  title = "Kiveclair",
+  description = "",
+  variant = "espace",
+  spaceName,
+  nav = [],
+  active = "",
+  cta,
+  footerColumns,
+  footerText,
+  logoSrc,
+  logoSrcDark,
+  analyticsId,
+  dark = false,
+  bodyClass = "",
+  wide = false,
+} = Astro.props;
+
+/* --- Préfixe de langue : FR à la racine, EN sous /en --- */
+const base = lang === "en" ? "/en" : "";
+const homeHref = base || "/";
+
+/* --- Sélecteur de langue : échange le préfixe /en de l'URL courante --- */
+const currentPath = Astro.url.pathname;
+const altPath = lang === "en"
+  ? currentPath.replace(/^\/en/, "") || "/"
+  : `/en${currentPath === "/" ? "" : currentPath}`;
+const altLang = lang === "en" ? "fr" : "en";
+const altLabel = altLang === "fr" ? "Français" : "English";
+
+/* --- Pied de page par défaut : écosystème complet --- */
+const SITE = "https://kiveclair.com";
+const defaultColumns: FooterColumn[] = [
+  {
+    title: lang === "en" ? "Explore" : "Explorer",
+    links: [
+      { label: lang === "en" ? "Our pillars" : "Nos piliers", href: `${SITE}/piliers` },
+      { label: lang === "en" ? "Programmes" : "Programmes", href: `${SITE}/programmes` },
+      { label: lang === "en" ? "Resources" : "Ressources", href: `${SITE}/ressources` },
+      { label: lang === "en" ? "Accept Bitcoin" : "Accepter Bitcoin", href: `${SITE}/accepter-bitcoin` },
+    ],
+  },
+  {
+    title: lang === "en" ? "Spaces" : "Espaces",
+    links: [
+      { label: "Academy", href: "https://academy.kiveclair.com" },
+      { label: "Open Hub", href: "https://hub.kiveclair.com" },
+      { label: "Community", href: "https://community.kiveclair.com" },
+      { label: "Events", href: "https://events.kiveclair.com" },
+      { label: "Media", href: "https://media.kiveclair.com" },
+    ],
+  },
+  {
+    title: lang === "en" ? "Organisation" : "Organisation",
+    links: [
+      { label: lang === "en" ? "About" : "À propos", href: `${SITE}/apropos` },
+      { label: lang === "en" ? "Join us" : "Nous rejoindre", href: `${SITE}/rejoindre` },
+      { label: lang === "en" ? "Contact" : "Contact", href: `${SITE}/contact` },
+    ],
+  },
+];
+
+const columns = footerColumns ?? defaultColumns;
+const defaultFooterText = lang === "en"
+  ? "Kiveclair is an organisation based in Goma (DRC) training Africans in Bitcoin, AI, open source and digital entrepreneurship."
+  : "Kiveclair est une organisation basée à Goma (RDC) qui forme les Africains au Bitcoin, à l'IA, à l'open source et à l'entrepreneuriat numérique.";
+const intro = footerText ?? defaultFooterText;
+
+const socials = [
+  { name: "x", href: "https://x.com/kiveclair", label: "X" },
+  { name: "linkedin", href: "https://www.linkedin.com/company/kiveclair", label: "LinkedIn" },
+  { name: "facebook", href: "https://www.facebook.com/profile.php?id=61592445298476", label: "Facebook" },
+  { name: "whatsapp", href: "https://chat.whatsapp.com/LhdmMYt0WUQ2gpGp4ajDqP", label: "WhatsApp" },
+  { name: "youtube", href: "https://www.youtube.com/@kiveclair", label: "YouTube" },
+];
+
+const isActive = (item: NavItem) =>
+  active ? active === item.key || active === item.href : false;
+
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={lang} class:list={[{ dark }, "no-js"]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      // Retire .no-js dès que le JS est disponible : sans lui, les révélations
+      // resteraient visibles (dégradation propre, aucun contenu masqué).
+      document.documentElement.classList.remove("no-js");
+      (function () {
+        try {
+          var stored = localStorage.getItem("kv-theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = stored || (prefersDark ? "dark" : "light");
+          document.documentElement.classList.toggle("dark", theme === "dark");
+        } catch (e) {}
+      })();
+    </script>
+    {analyticsId && (
+      <script defer src="https://stats.kiveclair.com/script.js" data-website-id={analyticsId}></script>
+    )}
+    <!-- Métadonnées propres à l'app : Open Graph, JSON-LD, canonique… -->
+    <slot name="head" />
+  </head>
+
+  <body class:list={["font-body antialiased", bodyClass]}>
+    <a href="#contenu" class="k-skip">Aller au contenu</a>
+
+    {variant === "vitrine" && (
+      <div class="k-topbar">
+        <div class="k-topbar__group">
+          <span class="k-topbar__item">
+            <Icon name="mail" /> contact@kiveclair.com
+          </span>
+          <span class="k-topbar__item">
+            <Icon name="mappin" /> Goma, République Démocratique du Congo
+          </span>
+        </div>
+        <div class="k-topbar__social">
+          {socials.slice(0, 3).map((s) => (
+            <a href={s.href} aria-label={s.label} target="_blank" rel="noopener noreferrer">
+              <Icon name={s.name} />
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <header class="k-header">
+      <nav class="k-header__inner" aria-label="Navigation principale">
+        <a href={homeHref} class="k-brand">
+          {logoSrc ? (
+            <>
+              <img class="k-logo-light" src={logoSrc} alt="Kiveclair" />
+              {logoSrcDark && <img class="k-logo-dark" src={logoSrcDark} alt="Kiveclair" />}
+            </>
+          ) : (
+            <span class="k-brand__word">Kive<span>clair</span></span>
+          )}
+          {spaceName && <span class="k-brand__space">{spaceName}</span>}
+        </a>
+
+        <ul class="k-menu">
+          {nav.map((item) => (
+            <li class="k-menu__item">
+              <a
+                class="k-menu__link"
+                href={item.href}
+                aria-current={isActive(item) ? "page" : undefined}
+                aria-haspopup={item.children ? "true" : undefined}
+              >
+                {item.label}
+                {item.children && <Icon name="chevronDown" />}
+              </a>
+              {item.children && (
+                <div class="k-submenu">
+                  {item.children.map((child) => (
+                    <a href={child.href} aria-current={isActive(child) ? "page" : undefined}>
+                      {child.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        <div class="k-header__actions">
+          {variant === "vitrine" && (
+            <>
+              <button
+                id="kv-theme-toggle"
+                type="button"
+                class="theme-btn"
+                aria-label={lang === "en" ? "Toggle theme" : "Changer de thème"}
+              >
+                <Icon name="sun" class="kv-icon-sun w-5 h-5" />
+                <Icon name="moon" class="kv-icon-moon hidden w-5 h-5" />
+              </button>
+              <span class="k-header__divider"></span>
+            </>
+          )}
+          <a class="lang-chip" href={altPath} hreflang={altLang} aria-label={altLabel}>
+            {altLang.toUpperCase()}
+          </a>
+          {cta && (
+            <a class="btn btn-primary" href={cta.href} style="padding-inline:1.1rem;">
+              {cta.label}
+            </a>
+          )}
+        </div>
+
+        <div class="k-header__actions" style="display:flex;gap:.5rem;">
+          <a class="lang-chip" href={altPath} hreflang={altLang} aria-label={altLabel}>
+            {altLang.toUpperCase()}
+          </a>
+          <button
+            id="kv-burger"
+            type="button"
+            class="k-burger"
+            aria-label={lang === "en" ? "Menu" : "Menu"}
+            aria-expanded="false"
+            aria-controls="kv-drawer"
+          >
+            <Icon name="menu" />
+          </button>
+        </div>
+      </nav>
+
+      <div id="kv-drawer" class="k-drawer" hidden>
+        {nav.map((item) => (
+          <>
+            <a href={item.href} aria-current={isActive(item) ? "page" : undefined}>
+              {item.label}
+            </a>
+            {item.children?.map((child) => (
+              <a class="k-drawer__sub" href={child.href}>{child.label}</a>
+            ))}
+          </>
+        ))}
+        <div class="k-drawer__sep"></div>
+        {cta && <a href={cta.href} style="font-weight:700;">{cta.label}</a>}
+        <a href={altPath} hreflang={altLang}>{altLabel}</a>
+      </div>
+    </header>
+
+    <main id="contenu" class:list={[wide ? "" : "w-full"]}>
+      <slot />
+    </main>
+
+    <footer class="ecosystem-footer">
+      <div class="k-container">
+        <div class="k-footer__grid">
+          <div class="k-footer__brand">
+            <a href={homeHref} class="k-footer__word">Kive<span>clair</span></a>
+            <p class="mt-4 max-w-xs text-sm leading-relaxed" style="color:#d7dce3;">{intro}</p>
+            <div class="k-footer__social">
+              {socials.map((s) => (
+                <a href={s.href} aria-label={s.label} target="_blank" rel="noopener noreferrer">
+                  <Icon name={s.name} />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {columns.map((col) => (
+            <div class="k-footer__col">
+              <h2 class="footer-h">{col.title}</h2>
+              <ul>
+                {col.links.map((link) => (
+                  <li>
+                    <a
+                      class="footer-link"
+                      href={link.href}
+                      aria-current={isActive(link) ? "page" : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div class="k-footer__legal">
+          © {year} Kiveclair — ASBL, Goma, République Démocratique du Congo. ·
+          <a href={altPath} hreflang={altLang}>{altLabel}</a>
+        </div>
+      </div>
+    </footer>
+
+    <ChatwootWidget />
+
+    <!-- Scripts propres à l'app -->
+    <slot name="scripts" />
+
+    <script is:inline>
+      (function () {
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* --- Tiroir mobile --- */
+        var burger = document.getElementById("kv-burger");
+        var drawer = document.getElementById("kv-drawer");
+        if (burger && drawer) {
+          burger.addEventListener("click", function () {
+            var isHidden = drawer.hasAttribute("hidden");
+            if (isHidden) drawer.removeAttribute("hidden");
+            else drawer.setAttribute("hidden", "");
+            burger.setAttribute("aria-expanded", String(isHidden));
+          });
+          drawer.addEventListener("click", function (e) {
+            if (e.target && e.target.tagName === "A") {
+              drawer.setAttribute("hidden", "");
+              burger.setAttribute("aria-expanded", "false");
+            }
+          });
+        }
+
+        /* --- Bascule de thème --- */
+        var toggle = document.getElementById("kv-theme-toggle");
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var root = document.documentElement;
+            var next = root.classList.contains("dark") ? "light" : "dark";
+            root.classList.toggle("dark", next === "dark");
+            try { localStorage.setItem("kv-theme", next); } catch (e) {}
+          });
+        }
+
+        /* --- Révélations au défilement --- */
+        var revealEls = document.querySelectorAll("[data-reveal]");
+        if (reduced || !("IntersectionObserver" in window)) {
+          revealEls.forEach(function (el) { el.classList.add("is-visible"); });
+        } else {
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
+          revealEls.forEach(function (el) { io.observe(el); });
+        }
+
+        /* --- Compteurs animés --- */
+        var counters = document.querySelectorAll("[data-count]");
+        function animateCount(el) {
+          var target = parseFloat(el.getAttribute("data-count")) || 0;
+          if (reduced) { el.textContent = String(target); return; }
+          var dur = 1400, start = null;
+          function step(ts) {
+            if (!start) start = ts;
+            var p = Math.min((ts - start) / dur, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = String(Math.round(target * eased));
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }
+        if (counters.length) {
+          if ("IntersectionObserver" in window && !reduced) {
+            var cio = new IntersectionObserver(function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) { animateCount(entry.target); cio.unobserve(entry.target); }
+              });
+            }, { threshold: 0.4 });
+            counters.forEach(function (el) { cio.observe(el); });
+          } else {
+            counters.forEach(animateCount);
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* Lien d'évitement — visible uniquement au focus clavier */
+  .k-skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 2000;
+    padding: 0.75rem 1.25rem;
+    background: rgb(var(--yellow));
+    color: #111827;
+    font-weight: 700;
+    border-radius: 0 0 8px 0;
+  }
+  .k-skip:focus { left: 0; }
+
+  /* Icône de thème : soleil en clair, lune en sombre */
+  .dark .kv-icon-sun { display: none; }
+  .kv-icon-moon { display: none; }
+  .dark .kv-icon-moon { display: block; }
+
+  /* Logo : variante claire en thème clair, variante blanche en thème sombre.
+     Corrige le défaut P1-5 de l'audit — la vitrine affichait le logo à
+     wordmark blanc sur un en-tête blanc, donc un wordmark invisible. */
+  .k-logo-dark { display: none; }
+  .dark .k-logo-light { display: none; }
+  .dark .k-logo-dark { display: block; }
+</style>

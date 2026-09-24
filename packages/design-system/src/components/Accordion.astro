@@ -1,0 +1,62 @@
+---
+/**
+ * Accordion — liste dépliable accessible.
+ * Utilise grid-template-rows pour une transition fluide sans JS de mesure.
+ *
+ *   <Accordion items={[{ q: "Question", a: "Réponse" }]} />
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  items: { q: string; a: string }[];
+  /** Ouvre le premier élément au chargement. */
+  openFirst?: boolean;
+  class?: string;
+}
+
+const { items, openFirst = false, class: cls = "" } = Astro.props;
+---
+
+<div class={`k-accordion ${cls}`.trim()}>
+  {items.map((item, i) => {
+    const open = openFirst && i === 0;
+    return (
+      <div class="k-accordion__item">
+        <button
+          type="button"
+          class="k-accordion__trigger"
+          aria-expanded={open ? "true" : "false"}
+          aria-controls={`acc-panel-${i}`}
+          id={`acc-trigger-${i}`}
+        >
+          <span>{item.q}</span>
+          <Icon name="chevronDown" />
+        </button>
+        <div
+          class="k-accordion__panel"
+          id={`acc-panel-${i}`}
+          role="region"
+          aria-labelledby={`acc-trigger-${i}`}
+          {...(open ? { "data-open": "" } : {})}
+        >
+          <div>
+            <p>{item.a}</p>
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>(".k-accordion__trigger").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const panel = document.getElementById(btn.getAttribute("aria-controls") ?? "");
+      if (!panel) return;
+      const isOpen = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isOpen));
+      if (isOpen) panel.removeAttribute("data-open");
+      else panel.setAttribute("data-open", "");
+    });
+  });
+</script>

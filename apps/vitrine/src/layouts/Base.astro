@@ -1,454 +1,83 @@
 ---
+/**
+ * Layout de la vitrine (kiveclair.com).
+ *
+ * Coque réelle : packages/design-system/src/layouts/BaseLayout.astro.
+ * Ce fichier ne fait plus que décrire la navigation et les métadonnées
+ * propres à l'espace — les 454 lignes dupliquées ont été supprimées.
+ */
 import { t, type Lang } from "../i18n/utils";
-import "@kiveclair/design-system/styles/premium.css";
-import ChatwootWidget from "../../../../packages/design-system/src/components/ChatwootWidget.astro";
+import BaseLayout from "../../../../packages/design-system/src/layouts/BaseLayout.astro";
 
 interface Props {
   lang?: Lang;
   title?: string;
   description?: string;
 }
+
 const { lang = "fr", title, description } = Astro.props;
 
-// Préfixe de base : FR à la racine, EN sous /en.
 const base = lang === "en" ? "/en" : "";
 const homeHref = base || "/";
 
-const nav = {
-  piliers: `${base}/piliers`,
-  programmes: `${base}/programmes`,
-  ressources: `${base}/ressources`,
-  accepter: `${base}/accepter-bitcoin`,
-  apropos: `${base}/apropos`,
-  rejoindre: `${base}/rejoindre`,
-  contact: `${base}/contact`,
-};
-
-// Sélecteur de langue : on échange simplement le préfixe /en de l'URL courante.
-const currentPath = Astro.url.pathname;
-const altPath = lang === "en"
-  ? (currentPath.replace(/^\/en/, "") || "/")
-  : `/en${currentPath === "/" ? "" : currentPath}`;
-const altLang = lang === "en" ? "fr" : "en";
-const altLabel = t(lang, "langLabel." + altLang) as string;
-
 const metaTitle = title ?? (t(lang, "home.metaTitle") as string);
 const metaDesc = description ?? (t(lang, "home.metaDesc") as string);
-const footerText = t(lang, "footer") as string;
-const currentYear = new Date().getFullYear();
+
+/* --- Navigation de premier niveau --- */
+const nav = [
+  { key: "home", label: t(lang, "nav.home") as string, href: homeHref },
+  {
+    key: "piliers",
+    label: t(lang, "nav.piliers") as string,
+    href: `${base}/piliers`,
+    children: [
+      { label: "Bitcoin", href: `${base}/piliers/bitcoin` },
+      {
+        label: lang === "en" ? "Artificial intelligence" : "Intelligence artificielle",
+        href: `${base}/piliers/intelligence-artificielle`,
+      },
+      { label: t(lang, "nav.openhub") as string, href: "https://hub.kiveclair.com" },
+      {
+        label: lang === "en" ? "Digital entrepreneurship" : "Entrepreneuriat numérique",
+        href: `${base}/piliers/entrepreneuriat-numerique`,
+      },
+      { label: t(lang, "nav.apropos") as string, href: `${base}/apropos` },
+    ],
+  },
+  { key: "programmes", label: t(lang, "nav.programmes") as string, href: `${base}/programmes` },
+  { key: "academy", label: "Academy", href: "https://academy.kiveclair.com" },
+  { key: "events", label: "Events", href: "https://events.kiveclair.com" },
+  { key: "media", label: "Blog", href: "https://media.kiveclair.com" },
+  { key: "contact", label: t(lang, "nav.contact") as string, href: `${base}/contact` },
+];
+
+/* --- État actif déduit de l'URL courante --- */
+const path = Astro.url.pathname;
+const active =
+  path === homeHref || path === base
+    ? "home"
+    : path.includes("/piliers")
+      ? "piliers"
+      : path.includes("/programmes")
+        ? "programmes"
+        : path.includes("/contact")
+          ? "contact"
+          : "";
+
+const cta = { label: t(lang, "nav.rejoindre") as string, href: `${base}/rejoindre` };
 ---
 
-<!doctype html>
-<html lang={lang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{metaTitle}</title>
-    <meta name="description" content={metaDesc} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <style is:inline>
-      [data-reveal] { opacity: 1 !important; transform: none !important; }
-    </style>
-  <script defer src="https://stats.kiveclair.com/script.js" data-website-id="651c9917-e538-4431-9707-857ae4086baf"></script>
-  </head>
-  <body class="bg-bg text-text font-body antialiased transition-colors duration-300">
-    <!-- ======= TOP BAR ======= -->
-    <div class="hidden lg:flex w-full bg-[#111827] text-white/80 py-2 px-6 lg:px-8 text-xs font-medium justify-between items-center z-[1001] relative">
-      <div class="flex items-center gap-6">
-        <span class="flex items-center gap-2"><svg class="w-3.5 h-3.5 text-jaune" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg> contact@kiveclair.com</span>
-        <span class="flex items-center gap-2"><svg class="w-3.5 h-3.5 text-jaune" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg> Goma, République Démocratique du Congo</span>
-      </div>
-      <div class="flex items-center gap-4">
-        <a href="https://www.facebook.com/profile.php?id=61592445298476" class="hover:text-jaune transition" aria-label="Facebook">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-        </a>
-        <a href="https://x.com/kiveclair" class="hover:text-jaune transition" aria-label="X (Twitter)">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-        </a>
-        <a href="https://www.linkedin.com/company/kiveclair" class="hover:text-jaune transition" aria-label="LinkedIn">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-        </a>
-      </div>
-    </div>
-
-    <!-- ======= NAV ======= -->
-    <header class="sticky top-0 z-[1000] w-full glass shadow-sm">
-      <nav class="mx-auto flex max-w-ecran items-center justify-between px-5 py-4 lg:px-8">
-        <a href={homeHref} class="flex items-center gap-2">
-          <img src="/images/logo/LOGO KIVECLAIR whit.png" alt="Kiveclair Logo" class="h-8 lg:h-10 w-auto" />
-        </a>
-
-        <div class="hidden items-center gap-8 lg:flex">
-          <a class="navlink" href={homeHref}>Accueil</a>
-          <div class="group relative">
-            <a class="navlink flex items-center gap-1" href={nav.piliers}>
-              Piliers
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </a>
-            <div class="absolute left-0 top-full mt-2 hidden w-48 flex-col gap-1 rounded-md border border-bord bg-surface p-2 shadow-lg group-hover:flex">
-              <a class="mnavlink text-sm" href="/piliers/bitcoin">Bitcoin</a>
-              <a class="mnavlink text-sm" href="/piliers/intelligence-artificielle">IA</a>
-              <a class="mnavlink text-sm" href="https://hub.kiveclair.com">Open Source</a>
-              <a class="mnavlink text-sm" href="/piliers/entrepreneuriat-numerique">Entrepreneuriat</a>
-              <a class="mnavlink text-sm" href={nav.apropos}>À propos</a>
-            </div>
-          </div>
-          <a class="navlink" href={nav.programmes}>Programme</a>
-          <a class="navlink" href="https://academy.kiveclair.com">Academy</a>
-          <a class="navlink" href="https://events.kiveclair.com">Events</a>
-          <a class="navlink" href="https://media.kiveclair.com">Blog</a>
-          <a class="navlink" href={nav.contact}>Contact</a>
-        </div>
-
-        <div class="hidden items-center gap-5 lg:flex">
-          <button aria-label="Search" class="text-text hover:text-jaune transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          </button>
-          <div class="h-6 w-px bg-bord"></div>
-          <a href={nav.rejoindre} class="btn btn-primary ml-4">
-            Nous rejoindre
-          </a>
-        </div>
-
-        <!-- Boutons mobile -->
-        <div class="flex items-center gap-2 lg:hidden">
-          <a class="lang-chip" href={altPath} hreflang={altLang} aria-label={altLabel}>{altLabel}</a>
-          <button id="menu-toggle" type="button" class="theme-btn" aria-label="Menu" aria-expanded="false">
-            <svg id="icon-open" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <svg id="icon-close" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-      </nav>
-
-      <!-- Menu mobile -->
-      <div id="mobile-menu" class="glass mx-auto mt-2 hidden max-w-ecran flex-col gap-1 rounded-2xl p-4 lg:hidden">
-        <a class="mnavlink" href={homeHref}>Accueil</a>
-        <a class="mnavlink" href={nav.piliers}>Nos Piliers</a>
-        <a class="mnavlink pl-8 text-sm" href="/piliers/bitcoin">- Bitcoin</a>
-        <a class="mnavlink pl-8 text-sm" href="/piliers/intelligence-artificielle">- IA</a>
-        <a class="mnavlink pl-8 text-sm" href="https://hub.kiveclair.com">- Open Source</a>
-        <a class="mnavlink pl-8 text-sm" href="/piliers/entrepreneuriat-numerique">- Entrepreneuriat</a>
-        <a class="mnavlink" href={nav.programmes}>Programme</a>
-        <a class="mnavlink" href="https://media.kiveclair.com">Blog</a>
-        <a class="mnavlink" href="https://academy.kiveclair.com">Academy</a>
-        <a class="mnavlink" href="https://events.kiveclair.com">Events</a>
-        <a class="mnavlink font-semibold text-jaune" href={nav.rejoindre}>Rejoindre</a>
-      </div>
-    </header>
-
-    <main class="w-full">
-      <slot />
-    </main>
-
-    <!-- ======= FOOTER ======= -->
- <footer class="ecosystem-footer">
-      <div class="mx-auto grid max-w-ecran gap-10 px-6 py-14 grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div class="col-span-2 md:col-span-1">
-          <a href={homeHref} class="font-title text-2xl font-extrabold tracking-tight">Kive<span class="text-jaune">clair</span></a>
-          <p class="mt-4 max-w-xs text-sm leading-relaxed text-muted">{footerText}</p>
-          <div class="mt-5 flex gap-4 text-sm text-muted">
-            <a class="transition hover:text-jaune" href="https://x.com/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="X">X</a>
-            <a class="transition hover:text-jaune" href="https://www.linkedin.com/company/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a>
-            <a class="transition hover:text-jaune" href="https://www.facebook.com/profile.php?id=61592445298476" target="_blank" rel="noopener noreferrer" aria-label="Facebook">Facebook</a>
-            <a class="transition hover:text-jaune" href="https://chat.whatsapp.com/LhdmMYt0WUQ2gpGp4ajDqP" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">WhatsApp</a>
-          </div>
-        </div>
-        <div>
-          <h3 class="footer-h">{t(lang, "footerCol.explore")}</h3>
-          <ul class="mt-4 space-y-2 text-sm">
-            <li><a class="footer-link" href={nav.piliers}>{t(lang, "nav.piliers")}</a></li>
-            <li><a class="footer-link" href={nav.programmes}>{t(lang, "nav.programmes")}</a></li>
-            <li><a class="footer-link" href={nav.ressources}>{t(lang, "nav.ressources")}</a></li>
-            <li><a class="footer-link" href={nav.accepter}>{t(lang, "nav.accepter")}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="footer-h">{t(lang, "footerCol.spaces")}</h3>
-          <ul class="mt-4 space-y-2 text-sm">
-            <li><a class="footer-link" href="https://academy.kiveclair.com">Academy</a></li>
-            <li><a class="footer-link" href="https://hub.kiveclair.com">Open Hub</a></li>
-            <li><a class="footer-link" href="https://community.kiveclair.com">Community</a></li>
-            <li><a class="footer-link" href="https://events.kiveclair.com">Events</a></li>
-            <li><a class="footer-link" href="https://media.kiveclair.com">Media</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="footer-h">{t(lang, "footerCol.org")}</h3>
-          <ul class="mt-4 space-y-2 text-sm">
-            <li><a class="footer-link" href={nav.apropos}>{t(lang, "nav.apropos")}</a></li>
-            <li><a class="footer-link" href={nav.rejoindre}>{t(lang, "nav.rejoindre")}</a></li>
-            <li><a class="footer-link" href={nav.contact}>{t(lang, "nav.contact")}</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="border-t border-bord py-6 text-center text-xs text-muted">
-        © {currentYear} Kiveclair — ASBL, Goma, République Démocratique du Congo. · <a href={altPath} hreflang={altLang}>{altLabel}</a>
-      </div>
-    </footer>
-
-    <!-- ======= Scripts ======= -->
-    <script is:inline>
-      (function () {
-
-        // --- Menu mobile ---
-        var menuBtn = document.getElementById("menu-toggle");
-        var mobileMenu = document.getElementById("mobile-menu");
-        var iconOpen = document.getElementById("icon-open");
-        var iconClose = document.getElementById("icon-close");
-        if (menuBtn && mobileMenu) {
-          menuBtn.addEventListener("click", function () {
-            var open = mobileMenu.classList.toggle("hidden");
-            menuBtn.setAttribute("aria-expanded", String(!open));
-            if (iconOpen && iconClose) {
-              iconOpen.classList.toggle("hidden", !open);
-              iconClose.classList.toggle("hidden", open);
-            }
-          });
-        }
-
-        // --- Révélations au scroll (respecte prefers-reduced-motion) ---
-        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        var revealEls = document.querySelectorAll("[data-reveal]");
-        if (reduced) {
-          revealEls.forEach(function (el) { el.classList.add("is-visible"); });
-        } else if ("IntersectionObserver" in window) {
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add("is-visible");
-                io.unobserve(entry.target);
-              }
-            });
-          }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-          revealEls.forEach(function (el) { io.observe(el); });
-        } else {
-          revealEls.forEach(function (el) { el.classList.add("is-visible"); });
-        }
-
-        // --- Compteurs animés ---
-        var counters = document.querySelectorAll("[data-count]");
-        function animateCount(el) {
-          var target = parseFloat(el.getAttribute("data-count")) || 0;
-          if (reduced) { el.textContent = String(target); return; }
-          var dur = 1400, start = null;
-          function step(ts) {
-            if (!start) start = ts;
-            var p = Math.min((ts - start) / dur, 1);
-            var eased = 1 - Math.pow(1 - p, 3);
-            el.textContent = String(Math.round(target * eased));
-            if (p < 1) requestAnimationFrame(step);
-          }
-          requestAnimationFrame(step);
-        }
-        if ("IntersectionObserver" in window) {
-          var cio = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) { animateCount(entry.target); cio.unobserve(entry.target); }
-            });
-          }, { threshold: 0.4 });
-          counters.forEach(function (el) { cio.observe(el); });
-        } else {
-          counters.forEach(animateCount);
-        }
-      })();
-    </script>
-
-<style is:global>
-  /* ============================================================
-     THÈME — variables sémantiques (Cosion Light)
-     ============================================================ */
-  :root, .dark {
-    --bg: 255 255 255;
-    --surface: 249 250 251;
-    --card: 255 255 255;
-    --text: 17 24 39;
-    --muted: 107 114 128;
-    --border: 229 231 235;
-    --glass-bg: 255 255 255;
-    --glass-alpha: 0.95;
-    --hero-grad-a: 242 191 48;   /* jaune */
-    --hero-grad-b: 242 191 48;   /* jaune */
-  }
-
-  html { scroll-behavior: smooth; }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
-  }
-
-  body { -webkit-font-smoothing: antialiased; }
-
-  ::selection { background: rgba(242,191,48,0.32); }
-
-  /* ============================================================
-     GLASS (navbar / menu) — verre dépoli premium
-     ============================================================ */
-  .glass {
-    background-color: rgb(var(--glass-bg) / var(--glass-alpha));
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid rgb(var(--border));
-  }
-
-  /* ============================================================
-     NAV LINKS
-     ============================================================ */
-  .navlink {
-    position: relative;
-    font-family: "Outfit", sans-serif;
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: rgb(var(--muted));
-    transition: color 0.25s;
-  }
-  .navlink::after {
-    content: "";
-    position: absolute;
-    left: 0; bottom: -5px;
-    width: 100%; height: 2px;
-    background: #F2BF30;
-    border-radius: 2px;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .navlink:hover { color: rgb(var(--text)); }
-  .navlink:hover::after { transform: scaleX(1); }
-
-  .navlink-cta {
-    font-family: "Outfit", sans-serif;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: #000;
-    background: #F2BF30;
-    padding: 0.5rem 1.05rem;
-    border-radius: 4px;
-    border: 1px solid #F2BF30;
-    transition: background 0.2s, color 0.2s;
-  }
-  .navlink-cta:hover { background: transparent; color: #F2BF30; }
-
-  .mnavlink {
-    display: block;
-    padding: 0.7rem 0.9rem;
-    border-radius: 10px;
-    font-family: "Outfit", sans-serif;
-    font-weight: 500;
-    color: rgb(var(--text));
-    transition: background 0.2s;
-  }
-  .mnavlink:hover { background: rgb(var(--text) / 0.06); }
-
-  .theme-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.3rem; height: 2.3rem;
-    border-radius: 9px;
-    border: 1px solid rgb(var(--border) / 0.16);
-    color: rgb(var(--text));
-    background: rgb(var(--surface));
-    transition: background 0.2s, border-color 0.2s, transform 0.2s;
-  }
-  .theme-btn:hover { background: rgb(var(--border)); transform: translateY(-1px); }
-
-  .lang-chip {
-    font-family: "Outfit", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 0.35rem 0.75rem;
-    border-radius: 4px;
-    border: 1px solid #F2BF30;
-    color: #F2BF30;
-    transition: background 0.2s;
-    white-space: nowrap;
-  }
-  .lang-chip:hover { background: #F2BF30; color: #000; }
-
-  /* ============================================================
-     FOOTER
-     ============================================================ */
-  .footer-h { font-family: "Outfit", sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: rgb(var(--text)); }
-  .footer-link { color: rgb(var(--muted)); transition: color 0.2s; }
-  .footer-link:hover { color: rgb(var(--text)); }
-
-  /* ============================================================
-     RÉVÉLATION AU SCROLL
-     ============================================================ */
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(26px);
-    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--reveal-delay, 0ms);
-    will-change: opacity, transform;
-  }
-  [data-reveal].is-visible { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) {
-    [data-reveal] { opacity: 1; transform: none; transition: none; }
-  }
-
-  /* ============================================================
-     CARTES / SURFACES PREMIUM
-     ============================================================ */
-  .card-premium {
-    background: rgb(var(--card));
-    border: 1px solid rgb(var(--border));
-    border-radius: 8px;
-    transition: transform 0.2s, border-color 0.2s;
-  }
-  .card-premium:hover {
-    transform: translateY(-2px);
-    border-color: #F2BF30;
-  }
-
-  /* ============================================================
-     BOUTONS
-     ============================================================ */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    font-family: "Outfit", sans-serif;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.75rem 1.5rem;
-    font-size: 0.95rem;
-    transition: background 0.2s, border-color 0.2s, color 0.2s;
-    cursor: pointer;
-  }
-  .btn-primary { background: #F2BF30; color: #000; border: 1px solid #F2BF30; }
-  .btn-primary:hover { background: transparent; color: #F2BF30; }
-  .btn-ghost { background: transparent; border: 1px solid rgb(var(--border)); color: rgb(var(--text)); }
-  .btn-ghost:hover { border-color: #F2BF30; color: #F2BF30; }
-
-  .eyebrow {
-    font-family: "Outfit", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: rgb(var(--muted));
-  }
-
-  .text-gradient {
-    color: #F2BF30;
-  }
-
-  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
-    outline: 2px solid #F2BF30;
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-</style>
-
-    <ChatwootWidget />
-  </body>
-</html>
-
+<BaseLayout
+  lang={lang}
+  title={metaTitle}
+  description={metaDesc}
+  variant="vitrine"
+  nav={nav}
+  active={active}
+  cta={cta}
+  logoSrc="/images/logo/LOGO KIVECLAIR.png"
+  logoSrcDark="/images/logo/LOGO KIVECLAIR whit.png"
+  analyticsId="651c9917-e538-4431-9707-857ae4086baf"
+>
+  <slot />
+</BaseLayout>

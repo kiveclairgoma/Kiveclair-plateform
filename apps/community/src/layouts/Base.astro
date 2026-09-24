@@ -1,333 +1,52 @@
 ---
+/**
+ * Layout de Community (community.kiveclair.com).
+ *
+ * Coque réelle : packages/design-system/src/layouts/BaseLayout.astro.
+ */
 import { t, type Lang } from "../i18n/utils";
-import "@kiveclair/design-system/styles/premium.css";
+import BaseLayout from "../../../../packages/design-system/src/layouts/BaseLayout.astro";
 
 interface Props {
   lang?: Lang;
   title?: string;
   description?: string;
+  active?: string;
 }
-const { lang = "fr", title, description } = Astro.props;
 
-// Préfixe de base : FR à la racine, EN sous /en.
+const { lang = "fr", title, description, active = "" } = Astro.props;
+
 const base = lang === "en" ? "/en" : "";
-const homeHref = base || "/";
 
-const nav = {
-  accueil: `${base}/`,
-  rejoindre: `${base}/rejoindre`,
-  taskForces: `${base}/task-forces`,
-  devenirPartenaire: `${base}/devenir-partenaire`,
-};
-
-// Sélecteur de langue : on échange simplement le préfixe /en de l'URL courante.
-const currentPath = Astro.url.pathname;
-const altPath = lang === "en"
-  ? (currentPath.replace(/^\/en/, "") || "/")
-  : `/en${currentPath === "/" ? "" : currentPath}`;
-const altLang = lang === "en" ? "fr" : "en";
-const altLabel = t(lang, "langLabel." + altLang) as string;
+const nav = [
+  { key: "accueil", href: `${base}/`, label: t(lang, "nav.accueil") as string },
+  { key: "rejoindre", href: `${base}/rejoindre`, label: t(lang, "nav.rejoindre") as string },
+  { key: "taskForces", href: `${base}/task-forces`, label: t(lang, "nav.taskForces") as string },
+  {
+    key: "devenirPartenaire",
+    href: `${base}/devenir-partenaire`,
+    label: t(lang, "nav.devenirPartenaire") as string,
+  },
+];
 
 const metaTitle = title ?? (t(lang, "hero.badge") as string);
 const metaDesc = description ?? (t(lang, "hero.subtitle") as string);
-const footerText = (t(lang, "footer") as string).replace("${new Date().getFullYear()}", String(new Date().getFullYear()));
+const footerText = (t(lang, "footer") as string).replace(
+  "${new Date().getFullYear()}",
+  String(new Date().getFullYear()),
+);
 ---
 
-<!doctype html>
-<html lang={lang} class="dark">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{metaTitle}</title>
-    <meta name="description" content={metaDesc} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
-      rel="stylesheet"
-    />
-    <style is:inline>
-      [data-reveal] { opacity: 1 !important; transform: none !important; }
-    </style>
-      <!-- Anti-FOUC theme -->
-    <script is:inline>
-      (function () {
-        try {
-          var stored = localStorage.getItem("kv-theme");
-          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var theme = stored || (prefersDark ? "dark" : "light");
-          var root = document.documentElement;
-          if (theme === "dark") root.classList.add("dark"); else root.classList.remove("dark");
-        } catch (e) {}
-      })();
-    </script>
-  <script defer src="https://stats.kiveclair.com/script.js" data-website-id="d925c846-dc22-4298-bcb8-83e1f30a5a96"></script>
-  </head>
-  <body class="min-h-screen bg-[#0B0F19] font-body text-white antialiased transition-colors duration-300">
-    <!-- ======= NAV ======= -->
-    <header class="subdomain-header">
-      <nav class="subdomain-nav">
-        <a href={nav.accueil} class="subdomain-brand">
-          <span class="font-title text-lg font-extrabold tracking-tight text-slate-900">Kive<span class="text-jaune">clair</span></span>
-          <span class="subdomain-brand-title">Community</span>
-        </a>
-
-        <!-- Menu Hamburger Mobile Button -->
-        <button id="community-mobile-menu-btn" type="button" class="subdomain-mobile-toggle" aria-label="Menu mobile" aria-controls="community-mobile-menu-panel" aria-expanded="false">
-          <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-
-        <!-- Desktop Links -->
-        <ul class="subdomain-desktop-menu">
-          <li><a href={nav.accueil}>{t(lang, "nav.accueil")}</a></li>
-          <li><a href={nav.rejoindre}>{t(lang, "nav.rejoindre")}</a></li>
-          <li><a href={nav.taskForces}>{t(lang, "nav.taskForces")}</a></li>
-          <li><a href={nav.devenirPartenaire}>{t(lang, "nav.devenirPartenaire")}</a></li>
-          <li><a class="subdomain-btn-site" href="https://kiveclair.com">Retour au site</a></li>
-        </ul>
-      </nav>
-
-      <!-- Mobile Dropdown Menu -->
-      <div id="community-mobile-menu-panel" class="subdomain-mobile-panel" hidden>
-        <ul class="subdomain-mobile-links">
-          <li><a href={nav.accueil}>{t(lang, "nav.accueil")}</a></li>
-          <li><a href={nav.rejoindre}>{t(lang, "nav.rejoindre")}</a></li>
-          <li><a href={nav.taskForces}>{t(lang, "nav.taskForces")}</a></li>
-          <li><a href={nav.devenirPartenaire}>{t(lang, "nav.devenirPartenaire")}</a></li>
-        </ul>
-        <div class="subdomain-mobile-footer">
-          <a class="subdomain-mobile-btn-site" href="https://kiveclair.com">Retour au site principal</a>
-        </div>
-      </div>
-    </header>
-
-    <script is:inline>
-      (function() {
-        var btn = document.getElementById("community-mobile-menu-btn");
-        var panel = document.getElementById("community-mobile-menu-panel");
-        if (btn && panel) {
-          btn.addEventListener("click", function() {
-            var isHidden = panel.hasAttribute("hidden");
-            if (isHidden) panel.removeAttribute("hidden");
-            else panel.setAttribute("hidden", "");
-            btn.setAttribute("aria-expanded", String(isHidden));
-          });
-        }
-      })();
-    </script>
-    <main class="mx-auto max-w-6xl px-4 py-12">
-      <slot />
-    </main>
-    <!-- ======= FOOTER KIVECLAIR UNIFIÉ ======= -->
- <footer class="ecosystem-footer">
-      <div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div class="col-span-2 md:col-span-1">
-          <a href="https://kiveclair.com" class="font-title text-2xl font-extrabold tracking-tight text-slate-900">Kive<span class="text-amber-500">clair</span></a>
-          <p class="mt-4 max-w-xs text-xs leading-relaxed text-slate-500 font-medium">
-            Kiveclair est une organisation basée à Goma (RDC) qui forme les Africains au Bitcoin, à l'IA, à l'open source et à l'entrepreneuriat numérique.
-          </p>
-          <div class="mt-5 flex gap-4 text-xs font-bold text-slate-600">
-            <a class="transition hover:text-amber-500" href="https://x.com/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="X">X</a>
-            <a class="transition hover:text-amber-500" href="https://www.linkedin.com/company/kiveclair" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a>
-            <a class="transition hover:text-amber-500" href="https://www.facebook.com/profile.php?id=61592445298476" target="_blank" rel="noopener noreferrer" aria-label="Facebook">Facebook</a>
-            <a class="transition hover:text-amber-500" href="https://chat.whatsapp.com/LhdmMYt0WUQ2gpGp4ajDqP" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">WhatsApp</a>
-          </div>
-        </div>
-        <div>
-          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Explorer</h3>
-          <ul class="space-y-2 text-xs font-medium">
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/piliers">Nos Piliers</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/programmes">Programmes</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/ressources">Ressources</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/accepter-bitcoin">Accepter Bitcoin</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Espaces</h3>
-          <ul class="space-y-2 text-xs font-medium">
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://academy.kiveclair.com">Academy</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://hub.kiveclair.com">Open Hub</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600 font-bold" href="https://community.kiveclair.com">Community</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://events.kiveclair.com">Events</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://media.kiveclair.com">Media (Blog)</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="font-title text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Organisation</h3>
-          <ul class="space-y-2 text-xs font-medium">
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/apropos">À propos</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/rejoindre">Nous rejoindre</a></li>
-            <li><a class="hover:text-amber-500 transition text-slate-600" href="https://kiveclair.com/contact">Contact</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 font-medium">
-        © {new Date().getFullYear()} Kiveclair — ASBL, Goma, République Démocratique du Congo. · <a href={altPath} hreflang={altLang}>{altLabel}</a>
-      </div>
-    </footer>
-
-<style is:global>
-  .subdomain-header {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    width: 100%;
-    background-color: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  }
-  .subdomain-nav {
-    max-width: 72rem;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.85rem 1rem;
-  }
-  .subdomain-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
-  }
-  .subdomain-brand-title {
-    font-family: Outfit, sans-serif;
-    font-weight: 800;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: #64748b;
-  }
-  .subdomain-desktop-menu {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .subdomain-desktop-menu a {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #0f172a;
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .subdomain-desktop-menu a:hover,
-  .subdomain-desktop-menu a.active {
-    color: #f59e0b;
-  }
-  .subdomain-btn-site {
-    background-color: #fbbf24;
-    color: #0f172a !important;
-    font-weight: 800 !important;
-    padding: 0.4rem 0.85rem;
-    border-radius: 0.5rem;
-    font-size: 0.75rem !important;
-    text-decoration: none;
-  }
-  .subdomain-mobile-toggle {
-    display: none;
-    background: none;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.5rem;
-    padding: 0.4rem;
-    color: #1e293b;
-    cursor: pointer;
-  }
-  .subdomain-mobile-panel {
-    display: block;
-    border-top: 1px solid #e2e8f0;
-    background-color: #ffffff;
-    padding: 1rem;
-  }
-  .subdomain-mobile-panel[hidden] {
-    display: none !important;
-  }
-  .subdomain-mobile-links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .subdomain-mobile-links a {
-    display: block;
-    padding: 0.6rem 0.8rem;
-    border-radius: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: #0f172a;
-    text-decoration: none;
-  }
-  .subdomain-mobile-links a.active,
-  .subdomain-mobile-links a:hover {
-    background-color: #fef3c7;
-    color: #d97706;
-  }
-  .subdomain-mobile-footer {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid #f1f5f9;
-  }
-  .subdomain-mobile-btn-site {
-    display: block;
-    text-align: center;
-    background-color: #fbbf24;
-    color: #0f172a;
-    font-weight: 800;
-    padding: 0.65rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.8rem;
-    text-decoration: none;
-  }
-
-  @media (max-width: 800px) {
-    .subdomain-desktop-menu {
-      display: none !important;
-    }
-    .subdomain-mobile-toggle {
-      display: flex !important;
-      align-items: center;
-      justify-content: center;
-    }
-  }
-  @media (min-width: 801px) {
-    .subdomain-mobile-toggle {
-      display: none !important;
-    }
-    .subdomain-mobile-panel {
-      display: none !important;
-    }
-  }
-</style>
-
-    <script is:inline>
-      (function () {
-        function toggleTheme() {
-          var isDark = document.documentElement.classList.contains("dark");
-          var next = isDark ? "light" : "dark";
-          if (next === "dark") document.documentElement.classList.add("dark");
-          else document.documentElement.classList.remove("dark");
-          try { localStorage.setItem("kv-theme", next); } catch (e) {}
-        }
-        var btn = document.getElementById("theme-toggle");
-        if (btn) btn.addEventListener("click", toggleTheme);
-        var els = document.querySelectorAll("[data-reveal]");
-        els.forEach(function (el) { el.classList.add("is-visible"); });
-        if ("IntersectionObserver" in window) {
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-visible"); } });
-          }, { threshold: 0.05 });
-          els.forEach(function (el) { io.observe(el); });
-        }
-      })();
-    </script>
-  </body>
-</html>
+<BaseLayout
+  lang={lang}
+  title={metaTitle}
+  description={metaDesc}
+  variant="espace"
+  spaceName="Community"
+  nav={nav}
+  active={active}
+  footerText={footerText}
+  analyticsId="d925c846-dc22-4298-bcb8-83e1f30a5a96"
+>
+  <slot />
+</BaseLayout>

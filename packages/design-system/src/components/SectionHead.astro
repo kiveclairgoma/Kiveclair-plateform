@@ -1,0 +1,43 @@
+---
+/**
+ * SectionHead — entête de section normalisée (eyebrow + titre + chapô).
+ *
+ *   <SectionHead eyebrow="Nos piliers" title="Quatre domaines" lead="…" />
+ */
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  lead?: string;
+  /** Centre l'entête. */
+  center?: boolean;
+  /** Niveau du titre. 2 par défaut. */
+  level?: 1 | 2 | 3;
+  accent?: "bitcoin" | "ia" | "opensource" | "entrepreneuriat" | "neutral" | "none";
+  /** Étend l'entête sur toute la largeur disponible. */
+  wide?: boolean;
+  class?: string;
+}
+
+const {
+  eyebrow,
+  title,
+  lead,
+  center = false,
+  level = 2,
+  accent = "none",
+  wide = false,
+  class: cls = "",
+} = Astro.props;
+
+const Heading = `h${level}` as any;
+const accentClass = accent !== "none" ? `k-accent--${accent}` : "";
+const classes = ["k-section-head", center ? "k-section-head--center" : "", accentClass, cls]
+  .filter(Boolean)
+  .join(" ");
+---
+
+<div class={classes} data-reveal>
+  {eyebrow && <span class="k-eyebrow">{eyebrow}</span>}
+  {title && <Heading class="k-section-title">{title}</Heading>}
+  {lead && <p class="k-section-lead" style={wide ? "max-width:none" : undefined}>{lead}</p>}
+</div>

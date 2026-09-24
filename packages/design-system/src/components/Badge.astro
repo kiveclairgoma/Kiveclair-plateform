@@ -1,0 +1,25 @@
+---
+/**
+ * Badge — étiquette compacte.
+ *
+ *   <Badge variant="accent" icon="check">Vérifié</Badge>
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  variant?: "neutral" | "accent" | "solid" | "ink";
+  icon?: string;
+  accent?: "bitcoin" | "ia" | "opensource" | "entrepreneuriat" | "neutral" | "none";
+  class?: string;
+}
+
+const { variant = "neutral", icon, accent = "none", class: cls = "" } = Astro.props;
+
+const accentClass = accent !== "none" ? `k-accent--${accent}` : "";
+const classes = ["k-badge", `k-badge--${variant}`, accentClass, cls].filter(Boolean).join(" ");
+---
+
+<span class={classes}>
+  {icon && <Icon name={icon} />}
+  <slot />
+</span>

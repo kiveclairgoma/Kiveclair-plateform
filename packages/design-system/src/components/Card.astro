@@ -1,0 +1,106 @@
+---
+/**
+ * Card — carte du design system Kiveclair.
+ *
+ * Une seule couche de conteneur (design.md). La profondeur au survol est
+ * produite par une pseudo-couche dont seule l'opacité varie.
+ *
+ * Usage minimal :
+ *   <Card icon="bitcoin" accent="bitcoin" title="Bitcoin">
+ *     <p>Description…</p>
+ *   </Card>
+ *
+ * Usage avec média et lien :
+ *   <Card href="/piliers/bitcoin" media="/images/x.jpg" mediaAlt="…" title="…" />
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  /** Rend la carte cliquable (toute la surface) et affiche l'affordance. */
+  href?: string;
+  /** Cible du lien. */
+  target?: string;
+  /** Accent de pilier — colore l'icône, le filet et l'affordance. */
+  accent?: "bitcoin" | "ia" | "opensource" | "entrepreneuriat" | "neutral" | "none";
+  /** Affiche le filet d'accent de 3 px en haut de carte. */
+  accentBar?: boolean;
+  /** Nom d'icône du jeu design-system. */
+  icon?: string;
+  /** Image de tête (ratio 16/9). */
+  media?: string;
+  mediaAlt?: string;
+  /** Contenu textuel. */
+  eyebrow?: string;
+  title?: string;
+  /** Libellé de l'affordance en pied de carte. */
+  more?: string;
+  /** Compacte la carte (padding réduit). */
+  compact?: boolean;
+  class?: string;
+}
+
+const {
+  href,
+  target,
+  accent = "none",
+  accentBar = false,
+  icon,
+  media,
+  mediaAlt = "",
+  eyebrow,
+  title,
+  more,
+  compact = false,
+  class: cls = "",
+} = Astro.props;
+
+const isLink = Boolean(href);
+const Tag = isLink ? "a" : "div";
+
+const accentClass = accent !== "none" ? `k-accent--${accent}` : "";
+const classes = [
+  "k-card",
+  isLink ? "k-card--interactive" : "",
+  accentBar && accent !== "none" ? "k-card--accent" : "",
+  accentClass,
+  compact ? "k-card--compact" : "",
+  cls,
+].filter(Boolean).join(" ");
+
+const linkProps = isLink
+  ? { href, target, rel: target === "_blank" ? "noopener noreferrer" : undefined }
+  : {};
+
+const hasMedia = Boolean(media);
+const hasBody = Boolean(icon || eyebrow || title || more) || Astro.slots.has("default");
+---
+
+<Tag class={classes} {...linkProps}>
+  {hasMedia && (
+    <div class="k-card__media">
+      <img src={media} alt={mediaAlt} loading="lazy" decoding="async" />
+    </div>
+  )}
+
+  {hasBody && (
+    <div class="k-card__body">
+      {icon && (
+        <div class="k-card__icon">
+          <Icon name={icon} />
+        </div>
+      )}
+
+      {eyebrow && <span class="k-eyebrow k-eyebrow--bare">{eyebrow}</span>}
+
+      {title && <h3 class="k-card__title">{title}</h3>}
+
+      <slot />
+
+      {more && (
+        <span class="k-card__more">
+          {more} <Icon name="arrowRight" />
+        </span>
+      )}
+    </div>
+  )}
+</Tag>
