@@ -3,11 +3,15 @@
  * Layout de Media (media.kiveclair.com).
  *
  * Coque réelle : packages/design-system/src/layouts/BaseLayout.astro.
- * Ce fichier conserve les métadonnées SEO riches (Open Graph, Twitter,
- * JSON-LD) propres à l'espace éditorial, injectées via le slot `head`.
+ *
+ * Depuis le chantier SEO, ce layout ne réécrit plus les balises du `<head>` :
+ * il calcule les valeurs éditoriales (article ou site) et les transmet au
+ * layout partagé, qui émet canonique, robots, Open Graph, Twitter Card,
+ * hreflang et JSON-LD pour les six espaces. Aucune balise n'est dupliquée.
  */
 import { t, type Lang } from "../i18n/utils";
 import BaseLayout from "../../../../packages/design-system/src/layouts/BaseLayout.astro";
+import { SITES, articleSchema } from "../../../../packages/design-system/src/seo";
 
 interface Props {
   lang?: Lang;
@@ -19,6 +23,7 @@ interface Props {
   active?: "accueil" | "veille" | "galerie";
   robots?: string;
   canonical?: string;
+  noindex?: boolean;
   seo?: {
     metaTitle?: string | null;
     metaDescription?: string | null;
@@ -45,12 +50,13 @@ const {
   lang = "fr",
   title,
   description,
-  image = "https://media.kiveclair.com/images/generated/hero_media.png",
+  image,
   imageAlt = "Kiveclair Media",
   type = "website",
   active = "accueil",
-  robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+  robots,
   canonical,
+  noindex = false,
   seo,
   articleMeta,
 } = Astro.props;
@@ -66,52 +72,27 @@ const currentPath = Astro.url.pathname;
 const metaTitle = seo?.metaTitle ?? title ?? (t(lang, "home.metaTitle") as string);
 const metaDesc = seo?.metaDescription ?? description ?? (t(lang, "home.metaDesc") as string);
 const canonicalUrl =
-  canonical ?? seo?.canonicalUrl ?? new URL(currentPath, "https://media.kiveclair.com").href;
+  canonical ?? seo?.canonicalUrl ?? new URL(currentPath, SITES.media).href;
 const socialImage = seo?.ogImage ?? image;
-const ogTitle = seo?.ogTitle ?? metaTitle;
-const ogDescription = seo?.ogDescription ?? metaDesc;
-const twitterImage = seo?.twitterImage ?? socialImage;
-const twitterTitle = seo?.twitterTitle ?? ogTitle;
-const twitterDescription = seo?.twitterDescription ?? ogDescription;
 
-/* --- JSON-LD --- */
+/* JSON-LD spécifique à l'espace : NewsArticle pour un article, sinon le
+   WebSite générique est déjà émis par le layout partagé. */
 const jsonLd =
   type === "article" && articleMeta
-    ? {
-        "@context": "https://schema.org",
-        "@type": "NewsArticle",
+    ? articleSchema({
         headline: metaTitle,
         description: metaDesc,
-        image: [socialImage],
+        image: socialImage,
+        url: canonicalUrl,
         datePublished: articleMeta.datePub?.toISOString(),
         dateModified: articleMeta.dateUpdated?.toISOString(),
+        authorName: articleMeta.auteurNom,
+        authorUrl: articleMeta.auteurUrl,
+        section: articleMeta.categorie,
         keywords: articleMeta.tags,
-        articleSection: articleMeta.categorie,
-        author: [
-          {
-            "@type": "Person",
-            name: articleMeta.auteurNom ?? "Rédaction Kiveclair",
-            ...(articleMeta.auteurUrl ? { url: articleMeta.auteurUrl } : {}),
-          },
-        ],
-        publisher: {
-          "@type": "Organization",
-          name: "Kiveclair Media",
-          url: "https://media.kiveclair.com",
-          logo: {
-            "@type": "ImageObject",
-            url: "https://media.kiveclair.com/images/logo/LOGO%20KIVECLAIR.png",
-          },
-        },
-        mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
-      }
-    : {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: "Kiveclair Media",
-        url: "https://media.kiveclair.com",
-        description: metaDesc,
-      };
+        lang,
+      })
+    : null;
 ---
 
 <BaseLayout
@@ -119,43 +100,30 @@ const jsonLd =
   title={metaTitle}
   description={metaDesc}
   variant="espace"
+  spaceId="media"
   spaceName="Media"
   nav={nav}
   active={active}
+  canonical={canonicalUrl}
+  robots={robots}
+  noindex={noindex}
+  ogType={type}
+  ogImage={socialImage}
+  ogImageAlt={imageAlt}
+  ogTitle={seo?.ogTitle ?? undefined}
+  ogDescription={seo?.ogDescription ?? undefined}
+  twitterTitle={seo?.twitterTitle ?? undefined}
+  twitterDescription={seo?.twitterDescription ?? undefined}
+  twitterImage={seo?.twitterImage ?? undefined}
+  keywords={articleMeta?.tags}
+  publishedTime={articleMeta?.datePub?.toISOString()}
+  modifiedTime={articleMeta?.dateUpdated?.toISOString()}
+  authorName={articleMeta?.auteurNom}
+  articleSection={articleMeta?.categorie}
+  articleTags={articleMeta?.tags}
+  jsonLd={jsonLd}
   logoSrc="/images/logo/LOGO KIVECLAIR.png"
   analyticsId="8b5c54fa-5127-426c-88e7-e946189b7dfe"
 >
-  <Fragment slot="head">
-    <link rel="canonical" href={canonicalUrl} />
-    {articleMeta?.tags?.map((tag) => <meta name="keywords" content={tag} />)}
-    <meta name="robots" content={robots} />
-
-    <meta property="og:type" content={type} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={ogTitle} />
-    <meta property="og:description" content={ogDescription} />
-    <meta property="og:image" content={socialImage} />
-    <meta property="og:image:alt" content={imageAlt} />
-    <meta property="og:site_name" content="Kiveclair Media" />
-    <meta property="og:locale" content={lang === "en" ? "en_US" : "fr_FR"} />
-    {articleMeta?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
-    {articleMeta?.datePub && (
-      <meta property="article:published_time" content={articleMeta.datePub.toISOString()} />
-    )}
-    {articleMeta?.dateUpdated && (
-      <meta property="article:modified_time" content={articleMeta.dateUpdated.toISOString()} />
-    )}
-    {articleMeta?.auteurNom && <meta property="article:author" content={articleMeta.auteurNom} />}
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@kiveclair" />
-    <meta name="twitter:title" content={twitterTitle} />
-    <meta name="twitter:description" content={twitterDescription} />
-    <meta name="twitter:image" content={twitterImage} />
-    <meta name="twitter:image:alt" content={imageAlt} />
-
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  </Fragment>
-
   <slot />
 </BaseLayout>

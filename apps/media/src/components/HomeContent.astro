@@ -19,257 +19,268 @@ const home = (t(lang, "home") as Record<string, string>) ?? {};
 // Séparer l'article à la une (Featured) et les restants (Latest)
 const featuredArticle = articles.length > 0 ? articles[0] : null;
 const latestArticles = articles.length > 1 ? articles.slice(1) : [];
+
+// Accent par pilier : la catégorie éditoriale pilote la couleur du filet.
+function accentFor(cat?: string | null): string {
+  const c = (cat ?? "").toLowerCase();
+  if (c.includes("bitcoin") || c.includes("btc")) return "k-accent--bitcoin";
+  if (c.includes("intelligence") || /\bia\b|\bai\b/.test(c)) return "k-accent--ia";
+  if (c.includes("open") || c.includes("libre") || c.includes("source")) return "k-accent--opensource";
+  if (c.includes("entrepre")) return "k-accent--entrepreneuriat";
+  return "k-accent--neutral";
+}
 ---
 
-<!-- Live Breaking Ticker -->
-<div class="mb-8 flex items-center justify-between rounded-full bg-slate-900 px-5 py-2.5 text-xs text-slate-300 shadow-md">
-  <div class="flex items-center gap-3 overflow-hidden">
-    <span class="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-jaune/20 px-2.5 py-0.5 text-2xs font-extrabold text-jaune uppercase tracking-wider">
-      <span class="h-2 w-2 rounded-full bg-jaune animate-ping"></span>
-      Fil d'actualité
-    </span>
-    <span class="truncate font-medium text-slate-200">
-      {veille.length > 0 ? veille[0].titre : "Veille IA & Bitcoin Kiveclair — Retrouvez nos décryptages et synthèses quotidiennes."}
-    </span>
-  </div>
-  <a href={`${base}/veille`} class="shrink-0 text-jaune font-bold hover:underline hidden sm:inline-block ml-4">
-    Voir tout le fil →
-  </a>
-</div>
+<div class="k-container k-section--tight">
 
-<!-- Header Hero Section -->
-<section class="mb-12 border-b border-slate-200/80 pb-10">
-  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-    <div class="max-w-3xl">
-      <div class="inline-flex items-center gap-2 rounded-md bg-jaune/10 px-3 py-1 text-xs font-bold text-jaune mb-4">
- <Icon name="newspaper" class="h-4 w-4" />
- <span>Journal Kiveclair</span>
-        <span>•</span>
-        <span>Bitcoin, IA & Souveraineté Numérique</span>
+  <!-- Fil d'actualité -->
+  <div class="mb-8 flex items-center justify-between gap-4 rounded-full bg-ink px-5 py-2.5 text-xs text-slate-300" data-reveal="fade">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="k-badge k-badge--solid shrink-0">
+        <span class="h-2 w-2 rounded-full bg-ink animate-ping"></span>
+        Fil d'actualité
+      </span>
+      <span class="truncate font-medium text-slate-200">
+        {veille.length > 0 ? veille[0].titre : "Veille IA & Bitcoin Kiveclair — Retrouvez nos décryptages et synthèses quotidiennes."}
+      </span>
+    </div>
+    <a href={`${base}/veille`} class="hidden shrink-0 items-center gap-1 font-bold text-jaune hover:underline sm:inline-flex">
+      Voir tout le fil <Icon name="arrowRight" class="h-4 w-4" />
+    </a>
+  </div>
+
+  <!-- En-tête -->
+  <section class="mb-12 border-b border-bord pb-10">
+    <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+      <div class="max-w-3xl">
+        <div class="k-pill mb-4" data-reveal="fade">
+          <Icon name="newspaper" class="h-4 w-4" />
+          <span>Journal Kiveclair</span>
+          <span aria-hidden="true">•</span>
+          <span>Bitcoin, IA & Souveraineté Numérique</span>
+        </div>
+        <h1 class="font-title text-4xl font-black leading-tight tracking-tight text-text sm:text-5xl lg:text-6xl" data-reveal>
+          {home.title ?? "L'information indépendante sur le Bitcoin et l'IA en RDC"}
+        </h1>
+        <p class="mt-5 text-lg font-normal leading-relaxed text-muted sm:text-xl" data-reveal style="--reveal-delay:100ms">
+          {home.subtitle ?? "Décryptages de fond, guides pratiques et veille technologique pour comprendre et maîtriser les outils de votre liberté financière."}
+        </p>
       </div>
-      <h1 class="font-title text-4xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight text-slate-900" data-reveal>
-        {home.title ?? "L'information indépendante sur le Bitcoin et l'IA en RDC"}
-      </h1>
-      <p class="mt-5 text-lg sm:text-xl text-slate-600 leading-relaxed font-normal" data-reveal style="--reveal-delay:100ms">
-        {home.subtitle ?? "Décryptages de fond, guides pratiques et veille technologique pour comprendre et maîtriser les outils de votre liberté financière."}
-      </p>
-    </div>
-    <div class="shrink-0 flex flex-wrap gap-3" data-reveal style="--reveal-delay:200ms">
- <a href="https://community.kiveclair.com" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800">
- <Icon name="pen" class="h-4 w-4" />
- <span>Proposer un article</span>
-      </a>
- <a href={`${base}/veille`} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50">
- <Icon name="activity" class="h-4 w-4" />
- <span>Fil de veille</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- Main Architecture: 2 Columns Grid -->
-<div class="flex flex-col lg:flex-row gap-12 lg:gap-16">
-
-  <!-- ==================== LEFT COLUMN (MAIN ARTICLES) ==================== -->
-  <div class="lg:w-2/3 flex flex-col gap-14">
-
-    <!-- À La Une / Featured Article -->
-    {featuredArticle && (
-      <section>
-        <div class="flex items-center justify-between mb-6">
- <h2 class="font-title text-xs font-extrabold uppercase tracking-widest text-slate-500">Article à la une</h2>
-          <span class="text-xs font-semibold text-jaune bg-jaune/10 px-2.5 py-1 rounded-full">{featuredArticle.readTime ?? "5 min"} de lecture</span>
-        </div>
-
- <article class="group card-premium flex flex-col overflow-hidden">
-          <a href={`${base}/article/${featuredArticle.slug}`} class="block aspect-[16/9] md:aspect-[21/10] overflow-hidden bg-slate-900 relative">
-            {featuredArticle.coverImage ? (
-              <img src={featuredArticle.coverImage} alt={featuredArticle.titre} class="h-full w-full object-cover transition duration-700 group-hover:scale-105 opacity-90 group-hover:opacity-100" loading="eager" />
-            ) : (
-              <div class="flex h-full items-end bg-slate-950 p-6 sm:p-8">
-                <p class="max-w-xl font-title text-2xl font-black leading-tight text-white sm:text-4xl">{featuredArticle.titre}</p>
-              </div>
-            )}
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
-            <div class="absolute top-4 left-4 flex gap-2">
-              <span class="rounded-full bg-slate-900/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-jaune shadow-sm border border-jaune/30">
-                {featuredArticle.categorie ?? "Bitcoin"}
-              </span>
-            </div>
-            <div class="absolute bottom-4 left-4 right-4 text-white hidden sm:block">
-              <p class="text-xs font-medium text-slate-300">Publié le {formatDateCourt(featuredArticle.datePub)}</p>
-            </div>
-          </a>
-          <div class="p-6 sm:p-8">
-            <h3 class="font-title text-2xl sm:text-3xl font-black leading-snug text-slate-900 mb-4 group-hover:text-jaune transition">
-              <a href={`${base}/article/${featuredArticle.slug}`}>
-                {featuredArticle.titre}
-              </a>
-            </h3>
-            <p class="text-base text-slate-600 mb-6 leading-relaxed line-clamp-3">
-              {stripMarkdown(featuredArticle.contenu, 300)}
-            </p>
-            <div class="flex items-center justify-between border-t border-slate-100 pt-5 text-sm">
-              <div class="flex items-center gap-3">
-                <div class="h-9 w-9 rounded-full bg-jaune/20 text-slate-900 font-black flex items-center justify-center text-xs border border-jaune/40">
-                  KC
-                </div>
-                <div>
-                  <p class="text-sm font-bold text-slate-900">{featuredArticle.auteurNom ?? "Rédaction Kiveclair"}</p>
-                  <p class="text-2xs text-slate-500">{formatDateCourt(featuredArticle.datePub)} • {featuredArticle.readTime ?? "4 min"}</p>
-                </div>
-              </div>
-              <a href={`${base}/article/${featuredArticle.slug}`} class="inline-flex items-center gap-1 text-sm font-bold text-jaune hover:underline">
-                Lire la suite →
-              </a>
-            </div>
-          </div>
-        </article>
-      </section>
-    )}
-
-    <!-- Derniers Articles Grid -->
-    {latestArticles.length > 0 && (
-      <section>
-        <div class="flex items-center justify-between mb-8 border-b border-slate-200 pb-4">
-          <h2 class="font-title text-2xl font-black tracking-tight text-slate-900">
-            {home.articlesRecentTitle ?? "Analyses & Dossiers récents"}
-          </h2>
-          <span class="text-xs font-semibold text-slate-500">{latestArticles.length} articles disponibles</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {latestArticles.map((a) => (
- <article class="group card-premium flex flex-col justify-between p-5">
-              <div>
-                <a href={`${base}/article/${a.slug}`} class="block aspect-[16/10] overflow-hidden rounded-lg bg-slate-100 relative mb-4">
-                  {a.coverImage ? (
-                    <img src={a.coverImage} alt={a.titre} class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-                  ) : (
-                    <div class="flex h-full items-end bg-slate-900 p-5">
-                      <p class="font-title text-lg font-bold leading-snug text-white">{a.titre}</p>
-                    </div>
-                  )}
-                  <span class="absolute top-3 left-3 rounded-md bg-slate-900/90 backdrop-blur px-2.5 py-1 text-2xs font-extrabold text-jaune">
-                    {a.categorie ?? "Tech"}
-                  </span>
-                </a>
-                <div class="flex items-center gap-2 text-2xs font-semibold text-slate-400 mb-2">
-                  <time datetime={a.datePub.toISOString()}>{formatDateCourt(a.datePub)}</time>
-                  <span>•</span>
-                  <span>{a.readTime ?? "4 min"}</span>
-                </div>
-                <h3 class="font-title text-lg font-bold leading-snug text-slate-900 mb-2 group-hover:text-jaune transition">
-                  <a href={`${base}/article/${a.slug}`}>
-                    {a.titre}
-                  </a>
-                </h3>
-                <p class="text-xs text-slate-600 line-clamp-3 mb-4 leading-relaxed">
-                  {stripMarkdown(a.contenu, 220)}
-                </p>
-              </div>
-              <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
-                <span>{a.auteurNom ?? "Kiveclair Media"}</span>
-                <span class="text-jaune font-bold group-hover:translate-x-1 transition transform inline-block">Lire →</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-    )}
-  </div>
-
-  <!-- ==================== RIGHT COLUMN (SIDEBAR) ==================== -->
-  <aside class="lg:w-1/3 flex flex-col gap-10">
-
-    <!-- Box Veille IA & Bitcoin en Direct -->
-    <div class="rounded-2xl border border-slate-800 bg-slate-950 p-6 text-white shadow-xl relative overflow-hidden">
-      <div class="absolute top-0 right-0 h-32 w-32 bg-jaune/10 rounded-full blur-2xl pointer-events-none"></div>
-
-      <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <span class="h-2.5 w-2.5 rounded-full bg-jaune animate-pulse"></span>
-          <h2 class="font-title text-base font-extrabold text-white tracking-wide">Veille IA & Tech</h2>
-        </div>
-        <a href={`${base}/veille`} class="text-2xs font-bold uppercase tracking-wider text-jaune hover:underline">
-          En direct →
+      <div class="flex shrink-0 flex-wrap gap-3" data-reveal style="--reveal-delay:200ms">
+        <a href="https://community.kiveclair.com" class="btn btn-ink">
+          <Icon name="pen" class="h-4 w-4" />
+          <span>Proposer un article</span>
+        </a>
+        <a href={`${base}/veille`} class="btn btn-ghost">
+          <Icon name="activity" class="h-4 w-4" />
+          <span>Fil de veille</span>
         </a>
       </div>
+    </div>
+  </section>
 
-      {veille.length > 0 ? (
-        <ul class="space-y-5">
-          {veille.map((v) => (
-            <li class="border-b border-slate-800/80 pb-4 last:border-0 last:pb-0">
-              <div class="flex items-center justify-between text-2xs text-slate-400 mb-1">
-                <span class="font-bold text-jaune">{v.source ?? "Veille"}</span>
-                <span>{formatDateCourt(v.date)}</span>
+  <!-- Architecture : 2 colonnes -->
+  <div class="flex flex-col gap-12 lg:flex-row lg:gap-16">
+
+    <!-- ==================== COLONNE PRINCIPALE ==================== -->
+    <div class="flex flex-col gap-14 lg:w-2/3">
+
+      <!-- Article à la une -->
+      {featuredArticle && (
+        <section>
+          <div class="mb-6 flex items-center justify-between">
+            <h2 class="k-eyebrow">Article à la une</h2>
+            <span class="k-badge k-badge--accent">{featuredArticle.readTime ?? "5 min"} de lecture</span>
+          </div>
+
+          <div data-reveal>
+            <a
+              href={`${base}/article/${featuredArticle.slug}`}
+              class={`k-card k-card--interactive k-card--accent ${accentFor(featuredArticle.categorie)}`}
+            >
+              <div class="k-card__media">
+                {featuredArticle.coverImage ? (
+                  <img src={featuredArticle.coverImage} alt={featuredArticle.titre} loading="eager" />
+                ) : (
+                  <div class="flex h-full items-end bg-ink p-6 sm:p-8">
+                    <p class="max-w-xl font-title text-2xl font-black leading-tight text-white sm:text-4xl">{featuredArticle.titre}</p>
+                  </div>
+                )}
+                <span class="k-badge k-badge--solid absolute left-4 top-4">
+                  {featuredArticle.categorie ?? "Bitcoin"}
+                </span>
               </div>
-              <h3 class="font-title text-sm font-bold text-white hover:text-jaune transition leading-snug mb-1.5">
-                <a href={v.liens && v.liens[0] ? v.liens[0] : `${base}/veille`}>
-                  {v.titre}
-                </a>
-              </h3>
-              <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                {v.resume}
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="text-xs text-slate-400">Aucun signal de veille pour le moment.</p>
+              <div class="k-card__body">
+                <p class="k-card__meta">
+                  <Icon name="calendar" class="h-3.5 w-3.5" />
+                  Publié le {formatDateCourt(featuredArticle.datePub)}
+                </p>
+                <h3 class="k-card__title text-2xl sm:text-3xl">
+                  {featuredArticle.titre}
+                </h3>
+                <p class="k-card__text line-clamp-3">
+                  {stripMarkdown(featuredArticle.contenu, 300)}
+                </p>
+                <div class="flex items-center justify-between border-t border-bord pt-5">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-full border border-jaune/40 bg-jaune/20 text-xs font-black text-text">
+                      KC
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold text-text">{featuredArticle.auteurNom ?? "Rédaction Kiveclair"}</p>
+                      <p class="text-xs text-muted">{formatDateCourt(featuredArticle.datePub)} • {featuredArticle.readTime ?? "4 min"}</p>
+                    </div>
+                  </div>
+                  <span class="k-card__more">
+                    Lire la suite <Icon name="arrowRight" class="h-4 w-4" />
+                  </span>
+                </div>
+              </div>
+            </a>
+          </div>
+        </section>
       )}
 
-      <div class="mt-6 pt-4 border-t border-slate-800 text-center">
-        <a href={`${base}/veille`} class="block w-full rounded-xl bg-jaune/15 py-2.5 text-xs font-bold text-jaune hover:bg-jaune hover:text-slate-950 transition">
-          Consulter toute la veille →
-        </a>
+      <!-- Derniers articles -->
+      {latestArticles.length > 0 && (
+        <section>
+          <div class="mb-8 flex items-center justify-between border-b border-bord pb-4">
+            <h2 class="font-title text-2xl font-black tracking-tight text-text">
+              {home.articlesRecentTitle ?? "Analyses & Dossiers récents"}
+            </h2>
+            <span class="text-xs font-semibold text-muted">{latestArticles.length} articles disponibles</span>
+          </div>
+
+          <div class="k-grid k-grid--2">
+            {latestArticles.map((a, i) => (
+              <div class="h-full" data-reveal style={`--reveal-delay:${(i % 2) * 90}ms`}>
+                <a
+                  href={`${base}/article/${a.slug}`}
+                  class={`k-card k-card--interactive h-full ${accentFor(a.categorie)}`}
+                >
+                  <div class="k-card__media">
+                    {a.coverImage ? (
+                      <img src={a.coverImage} alt={a.titre} loading="lazy" />
+                    ) : (
+                      <div class="flex h-full items-end bg-ink p-5">
+                        <p class="font-title text-lg font-bold leading-snug text-white">{a.titre}</p>
+                      </div>
+                    )}
+                    <span class="k-badge k-badge--solid absolute left-3 top-3">{a.categorie ?? "Tech"}</span>
+                  </div>
+                  <div class="k-card__body">
+                    <p class="k-card__meta">
+                      <time datetime={a.datePub.toISOString()}>{formatDateCourt(a.datePub)}</time>
+                      <span aria-hidden="true">•</span>
+                      <span>{a.readTime ?? "4 min"}</span>
+                    </p>
+                    <h3 class="k-card__title">
+                      {a.titre}
+                    </h3>
+                    <p class="k-card__text line-clamp-3">
+                      {stripMarkdown(a.contenu, 220)}
+                    </p>
+                    <div class="flex items-center justify-between border-t border-bord pt-3">
+                      <span class="text-xs font-medium text-muted">{a.auteurNom ?? "Kiveclair Media"}</span>
+                      <span class="k-card__more">
+                        Lire <Icon name="arrowRight" class="h-4 w-4" />
+                      </span>
+                    </div>
+                  </div>
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+
+    <!-- ==================== COLONNE LATÉRALE ==================== -->
+    <aside class="flex flex-col gap-10 lg:w-1/3">
+
+      <!-- Veille IA & Tech en direct -->
+      <div class="rounded-2xl border border-white/10 bg-ink p-6 text-white" data-reveal="right">
+        <div class="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-jaune animate-pulse"></span>
+            <h2 class="font-title text-base font-extrabold tracking-wide text-white">Veille IA & Tech</h2>
+          </div>
+          <a href={`${base}/veille`} class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-jaune hover:underline">
+            En direct <Icon name="arrowRight" class="h-3 w-3" />
+          </a>
+        </div>
+
+        {veille.length > 0 ? (
+          <ul class="space-y-5">
+            {veille.map((v, i) => (
+              <li class="border-b border-white/10 pb-4 last:border-0 last:pb-0" data-reveal="fade" style={`--reveal-delay:${i * 70}ms`}>
+                <div class="mb-1 flex items-center justify-between text-xs text-slate-400">
+                  <span class="font-bold text-jaune">{v.source ?? "Veille"}</span>
+                  <span>{formatDateCourt(v.date)}</span>
+                </div>
+                <h3 class="mb-1.5 font-title text-sm font-bold leading-snug text-white transition hover:text-jaune">
+                  <a href={v.liens && v.liens[0] ? v.liens[0] : `${base}/veille`}>
+                    {v.titre}
+                  </a>
+                </h3>
+                <p class="line-clamp-2 text-xs leading-relaxed text-slate-300">
+                  {v.resume}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="text-xs text-slate-400">Aucun signal de veille pour le moment.</p>
+        )}
+
+        <div class="mt-6 border-t border-white/10 pt-4 text-center">
+          <a href={`${base}/veille`} class="btn btn-primary w-full">
+            Consulter toute la veille <Icon name="arrowRight" class="h-4 w-4" />
+          </a>
+        </div>
       </div>
-    </div>
 
-    <!-- Newsletter Box / Capture Substack Style -->
-    <div class="rounded-2xl border border-jaune/30 bg-gradient-to-b from-jaune/10 to-transparent p-7 text-slate-900 shadow-sm relative">
-      <span class="inline-block rounded-md bg-jaune px-2.5 py-1 text-2xs font-black uppercase text-slate-950 mb-3">
-        Lettre Kiveclair
-      </span>
-      <h3 class="font-title text-xl font-extrabold text-slate-900 mb-2 leading-snug">
-        Recevoir la synthèse hebdomadaire
-      </h3>
-      <p class="text-xs text-slate-600 mb-5 leading-relaxed">
-        Recevez nos synthèses hebdomadaires sur le Bitcoin, l'IA et la souveraineté numérique.
-      </p>
-
-      <a href="mailto:contact@kiveclair.com?subject=Inscription%20à%20la%20lettre%20Kiveclair" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-xs font-extrabold text-white shadow transition hover:bg-slate-800">
-        Demander mon inscription
-      </a>
-      <p class="mt-3 text-center text-3xs text-slate-500">L'inscription automatisée sera disponible prochainement.</p>
-    </div>
-
-    <!-- Pôles & Thématiques -->
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 class="font-title text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-3">
-        Les quatre piliers Kiveclair
-      </h3>
-      <div class="flex flex-col gap-2.5 text-xs font-bold text-slate-700">
-        <a href="https://events.kiveclair.com" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition">
- <span class="flex items-center gap-2"><Icon name="bitcoin" class="h-4 w-4" /> Bitcoin & Souveraineté</span>
-          <span class="text-2xs font-semibold text-slate-400">Pôle Événements</span>
-        </a>
-        <a href="https://admin.kiveclair.com/agents" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition">
- <span class="flex items-center gap-2"><Icon name="brain" class="h-4 w-4" /> Intelligence artificielle</span>
-          <span class="text-2xs font-semibold text-slate-400">Pôle Studio Agents</span>
-        </a>
-        <a href="https://hub.kiveclair.com" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition">
- <span class="flex items-center gap-2"><Icon name="code" class="h-4 w-4" /> Open source & Miroirs</span>
-          <span class="text-2xs font-semibold text-slate-400">Pôle Open Hub</span>
-        </a>
-        <a href="https://academy.kiveclair.com" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 transition">
- <span class="flex items-center gap-2"><Icon name="grad" class="h-4 w-4" /> Formations & Certifications</span>
-          <span class="text-2xs font-semibold text-slate-400">Pôle Academy</span>
-        </a>
+      <!-- Lettre Kiveclair -->
+      <div class="k-card k-card--accent k-accent--bitcoin" data-reveal="right" style="--reveal-delay:80ms">
+        <div class="k-card__body">
+          <span class="k-badge k-badge--solid w-fit">Lettre Kiveclair</span>
+          <h3 class="k-card__title text-xl">Recevoir la synthèse hebdomadaire</h3>
+          <p class="k-card__text text-xs">
+            Recevez nos synthèses hebdomadaires sur le Bitcoin, l'IA et la souveraineté numérique.
+          </p>
+          <a href="mailto:contact@kiveclair.com?subject=Inscription%20à%20la%20lettre%20Kiveclair" class="btn btn-ink w-full">
+            <Icon name="mail" class="h-4 w-4" /> Demander mon inscription
+          </a>
+          <p class="text-center text-xs text-muted">L'inscription automatisée sera disponible prochainement.</p>
+        </div>
       </div>
-    </div>
 
-  </aside>
+      <!-- Pôles & Thématiques -->
+      <div class="rounded-2xl border border-bord bg-card p-6 shadow-sm" data-reveal="right" style="--reveal-delay:160ms">
+        <h3 class="mb-4 border-b border-bord pb-3 font-title text-sm font-extrabold uppercase tracking-wider text-text">
+          Les quatre piliers Kiveclair
+        </h3>
+        <div class="flex flex-col gap-2.5 text-xs font-bold text-text">
+          <a href="https://events.kiveclair.com" class="flex items-center justify-between rounded-lg p-2.5 transition hover:bg-sunken">
+            <span class="flex items-center gap-2"><Icon name="bitcoin" class="h-4 w-4" /> Bitcoin & Souveraineté</span>
+            <span class="text-xs font-semibold text-muted">Pôle Événements</span>
+          </a>
+          <a href="https://admin.kiveclair.com/agents" class="flex items-center justify-between rounded-lg p-2.5 transition hover:bg-sunken">
+            <span class="flex items-center gap-2"><Icon name="brain" class="h-4 w-4" /> Intelligence artificielle</span>
+            <span class="text-xs font-semibold text-muted">Pôle Studio Agents</span>
+          </a>
+          <a href="https://hub.kiveclair.com" class="flex items-center justify-between rounded-lg p-2.5 transition hover:bg-sunken">
+            <span class="flex items-center gap-2"><Icon name="code" class="h-4 w-4" /> Open source & Miroirs</span>
+            <span class="text-xs font-semibold text-muted">Pôle Open Hub</span>
+          </a>
+          <a href="https://academy.kiveclair.com" class="flex items-center justify-between rounded-lg p-2.5 transition hover:bg-sunken">
+            <span class="flex items-center gap-2"><Icon name="grad" class="h-4 w-4" /> Formations & Certifications</span>
+            <span class="text-xs font-semibold text-muted">Pôle Academy</span>
+          </a>
+        </div>
+      </div>
 
+    </aside>
+
+  </div>
 </div>
-

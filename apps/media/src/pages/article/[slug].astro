@@ -76,8 +76,10 @@ const isPreview = previewEnabled;
   }}
 >
   {isPreview && (
-    <div class="mb-6 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="status">
-      Prévisualisation Ghost isolée. Cette page est non indexable et la source publique PostgreSQL reste inchangée.
+    <div class="k-container">
+      <div class="mt-6 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="status">
+        Prévisualisation Ghost isolée. Cette page est non indexable et la source publique PostgreSQL reste inchangée.
+      </div>
     </div>
   )}
   <ArticleContent lang="fr" article={article} source={source} preview={isPreview} />
