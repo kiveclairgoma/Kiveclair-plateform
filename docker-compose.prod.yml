@@ -117,6 +117,14 @@ services:
         ipv4_address: 10.0.1.200
     labels:
       - traefik.enable=true
+      # Redirection 301 de www.kiveclair.com vers kiveclair.com.
+      # Sans elle, les deux hôtes servent le même contenu : Google y voit du
+      # contenu dupliqué et répartit le signal de référencement sur deux URL.
+      # La balise `canonical` émise par le layout atténue le problème, la
+      # redirection le supprime.
+      - traefik.http.middlewares.kiveclair-www-to-apex.redirectregex.regex=^https?://www\.kiveclair\.com/(.*)
+      - traefik.http.middlewares.kiveclair-www-to-apex.redirectregex.replacement=https://kiveclair.com/$${1}
+      - traefik.http.middlewares.kiveclair-www-to-apex.redirectregex.permanent=true
       - traefik.http.routers.kiveclair-vitrine.rule=Host(`kiveclair.com`)
       - traefik.http.routers.kiveclair-vitrine.entrypoints=websecure
       - traefik.http.routers.kiveclair-vitrine.tls.certresolver=letsencrypt
@@ -125,7 +133,7 @@ services:
       - traefik.http.routers.kiveclair-vitrine-www.rule=Host(`www.kiveclair.com`)
       - traefik.http.routers.kiveclair-vitrine-www.entrypoints=websecure
       - traefik.http.routers.kiveclair-vitrine-www.tls.certresolver=letsencrypt
-      - traefik.http.routers.kiveclair-vitrine-www.middlewares=redirect-to-https@file
+      - traefik.http.routers.kiveclair-vitrine-www.middlewares=redirect-to-https@file,kiveclair-www-to-apex
       - traefik.http.services.kiveclair-vitrine-www.loadbalancer.server.port=80
       - traefik.http.routers.kiveclair-vitrine-web.rule=Host(`kiveclair.com`)
       - traefik.http.routers.kiveclair-vitrine-web.entrypoints=web
