@@ -12,7 +12,9 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @kiveclair/db migrate",
-    "db:studio": "pnpm --filter @kiveclair/db studio"
+    "db:studio": "pnpm --filter @kiveclair/db studio",
+    "seo:audit": "node scripts/seo-audit.mjs",
+    "seo:og": "python scripts/generate-og.py"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

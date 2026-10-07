@@ -41,6 +41,18 @@ tmp/
 temp/
 .cache/
 
+# Vérification SEO hors `dist/` (le nettoyage de dist est bloqué sous sandbox)
+dist-seo-check/
+astro.config.seocheck.mjs
+
+# Artefact Windows : fichier littéralement nommé `NUL` (nom de périphérique
+# réservé), issu d'une redirection accidentelle. Impossible à supprimer depuis
+# le bac à sable (l'API de corbeille refuse ce nom) : on l'ignore en attendant.
+NUL
+
+# Pièces jointes locales du poste (état de l'agent, pas du projet).
+.hermes/desktop-attachments/
+
 # État local de l'import Teem (contient des identifiants/emails)
 packages/db/.teem-import-checkpoint.json
 packages/db/teem-password-reset-required.json
