@@ -1,0 +1,10 @@
+# robots.txt — Kiveclair Community (community.kiveclair.com)
+
+User-agent: *
+Allow: /
+
+# Routes techniques et espace membre : jamais indexables.
+Disallow: /api/
+Disallow: /mon-compte/
+
+Sitemap: https://community.kiveclair.com/sitemap.xml

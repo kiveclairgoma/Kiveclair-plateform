@@ -1,0 +1,10 @@
+# robots.txt — site principal Kiveclair (kiveclair.com)
+# Référence : https://developers.google.com/search/docs/crawling-indexing/robots/intro
+
+User-agent: *
+Allow: /
+
+# Routes techniques : jamais indexables.
+Disallow: /api/
+
+Sitemap: https://kiveclair.com/sitemap.xml

@@ -1,0 +1,5 @@
+# robots.txt — back-office Kiveclair (admin.kiveclair.com)
+# Espace strictement interne : aucune page ne doit être indexée.
+
+User-agent: *
+Disallow: /

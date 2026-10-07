@@ -1,0 +1,9 @@
+# robots.txt — Kiveclair Events (events.kiveclair.com)
+
+User-agent: *
+Allow: /
+
+# Routes techniques : jamais indexables.
+Disallow: /api/
+
+Sitemap: https://events.kiveclair.com/sitemap.xml

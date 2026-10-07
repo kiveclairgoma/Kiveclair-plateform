@@ -1,0 +1,11 @@
+# robots.txt — Kiveclair Academy (academy.kiveclair.com)
+
+User-agent: *
+Allow: /
+
+# Routes techniques et espaces personnels : jamais indexables.
+Disallow: /api/
+Disallow: /progression/
+Disallow: /certificat/
+
+Sitemap: https://academy.kiveclair.com/sitemap.xml

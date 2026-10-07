@@ -1,0 +1,9 @@
+# robots.txt — Kiveclair Open Hub (hub.kiveclair.com)
+
+User-agent: *
+Allow: /
+
+# Routes techniques : jamais indexables.
+Disallow: /api/
+
+Sitemap: https://hub.kiveclair.com/sitemap.xml
