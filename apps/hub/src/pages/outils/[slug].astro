@@ -41,7 +41,11 @@ const typeBadgeClass =
       : "k-badge k-badge--accent k-accent--opensource";
 ---
 
-<Base lang={lang}>
+<Base
+  lang={lang}
+  title={`${outil.nom} — ${t(lang, "meta.outilTitleSuffix") as string}`}
+  description={outil.description ?? (t(lang, "meta.outilDescFallback") as string)}
+>
   <div class="k-container k-section">
     <a href="/" class="btn btn-ghost mb-6" data-reveal="left">
       {back}

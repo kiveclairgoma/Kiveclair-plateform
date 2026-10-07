@@ -142,7 +142,11 @@ function sourceBadgeClass(source: Exclude<SourceFilter, "all">) {
 }
 ---
 
-<Base lang={lang}>
+<Base
+  lang={lang}
+  title={t(lang, "meta.homeTitle") as string}
+  description={t(lang, "meta.homeDesc") as string}
+>
   <!-- ======= HERO SECTION ======= -->
   <section class="k-band--paper border-b border-bord">
     <div class="k-container k-section--tight text-center">

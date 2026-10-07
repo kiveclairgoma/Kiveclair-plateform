@@ -1,12 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
 import IndexContent from "../components/IndexContent.astro";
+import { t } from "../i18n/utils";
 import { getParcours } from "../lib/catalogue";
 
 // Récupération résiliente : si la DB est down, on utilise le seed.
 const parcours = await getParcours();
 ---
 
-<Base lang="fr">
+<Base
+  lang="fr"
+  title={t("fr", "meta.title") as string}
+  description={t("fr", "meta.desc") as string}
+>
   <IndexContent lang="fr" parcours={parcours} />
 </Base>

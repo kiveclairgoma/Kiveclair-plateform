@@ -28,7 +28,11 @@ const tagsHint = t(lang, "submit.tagsHint") as string;
 const submitBtn = t(lang, "submit.submitBtn") as string;
 ---
 
-<Base lang={lang}>
+<Base
+  lang={lang}
+  title={t(lang, "meta.soumettreTitle") as string}
+  description={t(lang, "meta.soumettreDesc") as string}
+>
   <div class="k-container k-section">
     <div class="mx-auto max-w-4xl">
       <a href="/" class="btn btn-ghost mb-6" data-reveal="left">

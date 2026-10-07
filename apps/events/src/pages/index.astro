@@ -1,6 +1,7 @@
 ---
 import IndexContent from "../components/IndexContent.astro";
 import Base from "../layouts/Base.astro";
+import { t } from "../i18n/utils";
 import { getEvenements } from "../lib/data";
 
 export const prerender = false;
@@ -8,6 +9,10 @@ export const prerender = false;
 const { rows: evenements } = await getEvenements();
 ---
 
-<Base active="agenda">
+<Base
+  active="agenda"
+  title={t("fr", "metaTitle") as string}
+  description={t("fr", "metaDesc") as string}
+>
   <IndexContent lang="fr" evenements={evenements} />
 </Base>

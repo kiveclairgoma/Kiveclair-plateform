@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import RessourceDetailContent from "../../components/RessourceDetailContent.astro";
+import { t } from "../../i18n/utils";
 import { getRessourceBySlug, jetonValide, RESSOURCES_COOKIE } from "../../lib/ressources";
 
 export const prerender = false;
@@ -18,7 +19,11 @@ const erreur = Astro.url.searchParams.get("erreur") === "1";
 const dejaEnregistre = Astro.url.searchParams.get("ok") === "1";
 ---
 
-<Base active="ressources" title={`${ressource.titre} — Ressources Kiveclair`}>
+<Base
+  active="ressources"
+  title={`${ressource.titre} — Ressources Kiveclair`}
+  description={ressource.description ?? (t("fr", "ressources.metaDesc") as string)}
+>
   <RessourceDetailContent
     lang="fr"
     ressource={ressource}

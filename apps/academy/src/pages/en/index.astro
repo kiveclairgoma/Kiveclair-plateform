@@ -1,11 +1,16 @@
 ---
 import Base from "../../layouts/Base.astro";
 import IndexContent from "../../components/IndexContent.astro";
+import { t } from "../../i18n/utils";
 import { getParcours } from "../../lib/catalogue";
 
 const parcours = await getParcours();
 ---
 
-<Base lang="en">
+<Base
+  lang="en"
+  title={t("en", "meta.title") as string}
+  description={t("en", "meta.desc") as string}
+>
   <IndexContent lang="en" parcours={parcours} />
 </Base>

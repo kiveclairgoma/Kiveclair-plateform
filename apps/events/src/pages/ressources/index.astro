@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import RessourcesContent from "../../components/RessourcesContent.astro";
+import { t } from "../../i18n/utils";
 import { getRessources } from "../../lib/ressources";
 
 export const prerender = false;
@@ -8,6 +9,10 @@ export const prerender = false;
 const { rows: ressources, source } = await getRessources();
 ---
 
-<Base active="ressources" title="Ressources des meetups — Kiveclair Events">
+<Base
+  active="ressources"
+  title="Ressources des meetups — Kiveclair Events"
+  description={t("fr", "ressources.metaDesc") as string}
+>
   <RessourcesContent lang="fr" ressources={ressources} source={source} />
 </Base>

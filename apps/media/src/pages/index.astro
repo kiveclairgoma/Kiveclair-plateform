@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import HomeContent from "../components/HomeContent.astro";
+import { t } from "../i18n/utils";
 import { getPublicArticles } from "../lib/content-source";
 import { getVeille } from "../lib/data";
 
@@ -12,7 +13,10 @@ const veilleRecentes = veille.slice(0, 5);
 const seedActif = srcArticles === "seed" || srcVeille === "seed";
 ---
 
-<Base>
+<Base
+  title={t("fr", "home.metaTitle") as string}
+  description={t("fr", "home.metaDesc") as string}
+>
   <HomeContent
     lang="fr"
     articles={articlesRecents}

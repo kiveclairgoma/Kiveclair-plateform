@@ -1,11 +1,17 @@
 ---
 import Base from "../../layouts/Base.astro";
 import VeilleContent from "../../components/VeilleContent.astro";
+import { t } from "../../i18n/utils";
 import { getVeille } from "../../lib/data";
 
 const { rows: veille, source } = await getVeille();
 ---
 
-<Base lang="en" active="veille">
+<Base
+  lang="en"
+  active="veille"
+  title={t("en", "veille.metaTitle") as string}
+  description={t("en", "veille.metaDesc") as string}
+>
   <VeilleContent lang="en" veille={veille} source={source} />
 </Base>

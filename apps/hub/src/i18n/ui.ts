@@ -8,6 +8,15 @@ export const defaultLang: Lang = "fr";
 
 export const ui = {
   fr: {
+    // Métadonnées SEO — title / description consommés par le layout.
+    meta: {
+      homeTitle: `Kiveclair Open Hub — Outils, agents IA & skills vérifiés`,
+      homeDesc: `Le catalogue curaté d'outils, d'agents IA et de skills vérifiés par Kiveclair : apprendre, construire et opérer avec plus d'autonomie.`,
+      soumettreTitle: `Soumettre un outil, un agent ou un skill — Kiveclair Open Hub`,
+      soumettreDesc: `Propose un outil, un agent IA ou un skill autour de Bitcoin, de l'IA, du libre ou de l'entrepreneuriat. L'équipe relit chaque dépôt avant publication.`,
+      outilTitleSuffix: `Kiveclair Open Hub`,
+      outilDescFallback: `Dépôt vérifié du catalogue Kiveclair Open Hub : outils, agents IA et skills libres à réutiliser.`,
+    },
     nav: {
       accueil: `Accueil`,
       outils: `Outils`,
@@ -113,6 +122,15 @@ export const ui = {
   },
 
   en: {
+    // SEO metadata — title / description consumed by the layout.
+    meta: {
+      homeTitle: `Kiveclair Open Hub — Verified tools, AI agents & skills`,
+      homeDesc: `The curated catalogue of tools, AI agents and skills verified by Kiveclair: learn, build and operate with more autonomy.`,
+      soumettreTitle: `Submit a tool, an AI agent or a skill — Kiveclair Open Hub`,
+      soumettreDesc: `Propose a tool, an AI agent or a skill around Bitcoin, AI, open source or entrepreneurship. The team reviews every repository before publication.`,
+      outilTitleSuffix: `Kiveclair Open Hub`,
+      outilDescFallback: `A verified repository from the Kiveclair Open Hub catalogue: open tools, AI agents and skills ready to reuse.`,
+    },
     nav: {
       accueil: `Home`,
       outils: `Tools`,
