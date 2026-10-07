@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "teem.task.create",
+  "status": "blocked_not_dispatched",
+  "idempotencyKey": "7977554c-ce75-551a-9597-4a0446b68e08",
+  "controlKey": "meetup-control:2026-08-15",
+  "createdAt": "2026-08-11T18:07:45Z",
+  "blockedReason": "Odoo/PostgreSQL de production inaccessibles depuis le runner; aucune écriture locale isolée afin d’éviter une divergence avec Odoo primaire.",
+  "payload": {
+    "titre": "Compléter ou annuler le meetup du samedi 15 août 2026",
+    "detail": "Vérifier avec l’équipe humaine si le meetup est maintenu. S’il est maintenu, renseigner et faire valider le thème, le speaker, le modérateur, l’heure, le lieu précis et l’état logistique dans la source interne. S’il ne l’est pas, consigner explicitement l’annulation. Ne rien publier avant validation humaine.",
+    "responsable": "Bagwell",
+    "deadline": "2026-08-12",
+    "urgent": true,
+    "statut": "todo"
+  },
+  "expectedTargets": [
+    "Odoo project.task via kiveclair.teem.archive/create_runtime_linked",
+    "PostgreSQL teem_task projection",
+    "PostgreSQL audit_log"
+  ],
+  "publicPublicationAllowed": false
+}

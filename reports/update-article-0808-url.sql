@@ -1,0 +1,1 @@
+UPDATE article SET contenu = contenu || E'\n\nPour retrouver la presentation complete du Meetup 0808, avec les prompts et les etapes de configuration :\n\n[https://events.kiveclair.com/ressources/creer-son-premier-agent-ia](https://events.kiveclair.com/ressources/creer-son-premier-agent-ia)' WHERE slug = 'meetup-0808-construire-son-premier-agent-ia';
