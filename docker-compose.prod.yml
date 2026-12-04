@@ -579,31 +579,14 @@ services:
       chatwoot-migrate:
         condition: service_completed_successfully
 
-  odoo-postgres:
-    image: postgres:17
-    restart: always
-    environment:
-      POSTGRES_USER: odoo
-      POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD:-odoo}
-      POSTGRES_DB: postgres
-    volumes:
-      - odoo-postgres-data:/var/lib/postgresql/data
-    networks:
-      - dokploy-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U odoo"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-
   odoo:
     image: odoo:19
     restart: always
     environment:
-      HOST: odoo-postgres
+      HOST: db
       PORT: "5432"
       USER: odoo
-      PASSWORD: ${ODOO_DB_PASSWORD:-odoo}
+      PASSWORD: "${ODOO_DB_PASSWORD:?ODOO_DB_PASSWORD must be supplied}"
     volumes:
       - odoo-data:/var/lib/odoo
       - ./deploy/odoo/kiveclair_teem:/mnt/extra-addons/kiveclair_teem:ro
@@ -612,14 +595,11 @@ services:
       dokploy-network:
         aliases:
           - kiveclair-odoo
-    depends_on:
-      odoo-postgres:
-        condition: service_healthy
+      opays-odoo-internal:
 
 volumes:
   pgdata:
   odoo-data:
-  odoo-postgres-data:
   admin_secrets:
   n8n_data:
   n8n_pgdata:
@@ -632,5 +612,7 @@ volumes:
 
 networks:
   dokploy-network:
+    external: true
+  opays-odoo-internal:
     external: true
 
