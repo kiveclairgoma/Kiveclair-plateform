@@ -4,6 +4,7 @@ import { field, listTeemRows } from "../lib/teem";
 
 export const prerender = false;
 const actor = Astro.locals.membre!;
+const erreurOdoo = Astro.url.searchParams.get("erreur") === "odoo";
 
 if (!["hq", "admin"].includes(actor.role)) return Astro.redirect("/", 302);
 
@@ -225,6 +226,11 @@ for (const group of monthlyGroups) {
 ---
 
 <Admin title="Finances & Trésorerie — Kiveclair Admin" active="finances">
+  {erreurOdoo && (
+    <div class="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">
+      Écriture Odoo non appliquée : l’opération n’a pas été enregistrée. Réessaie, ou signale l’heure exacte à l’administrateur pour retrouver l’erreur dans les journaux.
+    </div>
+  )}
   <div class="space-y-6 sm:space-y-8 max-w-7xl mx-auto overflow-x-hidden">
     <!-- Header avec titre et boutons d'action adaptés mobile -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
