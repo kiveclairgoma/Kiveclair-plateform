@@ -582,7 +582,7 @@ services:
   odoo:
     image: odoo:19
     restart: always
-    command: ["--workers=2", "--db_maxconn=64", "--max-cron-threads=1"]
+    command: ["--workers=4", "--db_maxconn=32", "--max-cron-threads=1", "--limit-time-real=600", "--db-filter=kiveclair_db"]
     environment:
       HOST: db
       PORT: "5432"
