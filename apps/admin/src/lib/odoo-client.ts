@@ -53,7 +53,17 @@ async function jsonRpc<T = unknown>(service: string, method: string, args: unkno
   } catch (error) {
     throw new OdooUnavailableError("Réponse JSON Odoo invalide", { cause: error });
   }
-  if (data.error) throw new Error(`Odoo error: ${JSON.stringify(data.error)}`);
+  if (data.error) {
+    const rpcError = data.error as { message?: unknown; data?: { message?: unknown; name?: unknown } };
+    const detail = typeof rpcError.data?.message === "string" && rpcError.data.message
+      ? rpcError.data.message
+      : typeof rpcError.message === "string" && rpcError.message
+        ? rpcError.message
+        : "Erreur Odoo sans message";
+    const error = new Error(detail.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300));
+    error.name = typeof rpcError.data?.name === "string" && rpcError.data.name ? rpcError.data.name.slice(0, 80) : "OdooRpcError";
+    throw error;
+  }
   if (data.result === undefined) throw new Error("Réponse Odoo sans résultat");
   return data.result;
 }

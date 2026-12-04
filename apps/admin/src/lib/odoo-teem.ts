@@ -915,7 +915,9 @@ export function odooConfigurationState(): "disabled" | "partial" | "ready" {
 }
 
 export function odooTeemMethodError(error: unknown): string {
-  return error instanceof Error ? error.name : "ODOO_ERROR";
+  if (!(error instanceof Error)) return "ODOO_ERROR";
+  const message = error.message.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 300);
+  return message ? `${error.name}: ${message}` : error.name;
 }
 
 export { executeKw };

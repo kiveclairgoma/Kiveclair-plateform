@@ -14,6 +14,19 @@ const REDIRECTS: Record<string,string> = { event:"/agenda", task:"/taches", idea
 type InsertBuilder = (table: object) => { values(value: Record<string,unknown>): { returning(): Promise<TeemRow[]> } };
 type UpdateBuilder = (table: object) => { set(value: Record<string,unknown>): { where(condition: unknown): { returning(): Promise<TeemRow[]> } } };
 
+function odooErrorRedirect(request: Request, operation: string): Response {
+  const fallback = REDIRECTS[operation.split(".")[0]] ?? "/";
+  const referer = request.headers.get("referer");
+  let target = fallback;
+  if (referer) {
+    try {
+      const refUrl = new URL(referer);
+      if (refUrl.origin === new URL(request.url).origin) target = refUrl.pathname;
+    } catch {}
+  }
+  return new Response(null, { status: 303, headers: { Location: `${target}?erreur=odoo` } });
+}
+
 function validSourceId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value) && value === value.toLowerCase();
 }
@@ -622,10 +635,10 @@ export const POST: APIRoute = async ({ request, locals, params, redirect }) => {
         }
         return redirect(REDIRECTS[operationRaw.split(".")[0]] ?? "/", 303);
       }
-      if (process.env.TEEM_LEGACY_FALLBACK !== "true") return new Response("Opération Odoo non disponible", { status: 409 });
+      if (process.env.TEEM_LEGACY_FALLBACK !== "true") return odooErrorRedirect(request, operationRaw);
     } catch (error) {
       console.error("[teem] mutation Odoo échouée", { operation: operationRaw, error: odooTeemMethodError(error) });
-      return new Response("Écriture Odoo non appliquée", { status: 409 });
+      return odooErrorRedirect(request, operationRaw);
     }
   }
   if (process.env.TEEM_LEGACY_FALLBACK !== "true") return new Response("Odoo non configuré", { status: 409 });
