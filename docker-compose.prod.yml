@@ -587,6 +587,7 @@ services:
       PORT: "5432"
       USER: odoo
       PASSWORD: "${ODOO_DB_PASSWORD:?ODOO_DB_PASSWORD must be supplied}"
+      ODOO_RUNTIME_CAPABILITY: "${ODOO_RUNTIME_CAPABILITY:?ODOO_RUNTIME_CAPABILITY must be supplied}"
     volumes:
       - odoo-data:/var/lib/odoo
       - ./deploy/odoo/kiveclair_teem:/mnt/extra-addons/kiveclair_teem:ro
